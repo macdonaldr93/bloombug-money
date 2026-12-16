@@ -1,0 +1,300 @@
+# Upgrading from v4 to v5
+
+v5 is a rewrite of the core. The ideas are the same (a Mint creates Money,
+Money is immutable), but a few v4 behaviours were easy to get wrong and are
+gone:
+
+- `Money(100)` meant 100 cents, but `Money('1.00')` meant one dollar.
+- Money in different currencies was silently converted through the Mint's
+  exchange when you added or compared it.
+- Amounts were exposed as bigdecimal.js objects in minor units, and
+  `toJSON()` used floats.
+
+In v5, amounts are always major units, stored exactly and exposed as decimal
+strings. Mixing currencies throws. Conversion is something you ask for.
+
+## Quick reference
+
+| v4                                             | v5                                                                   |
+| ---------------------------------------------- | -------------------------------------------------------------------- |
+| `new Mint()`                                   | `new Mint({ currencies: { USD }, defaultCurrency: USD })`            |
+| `defaultPrecision`, `defaultRoundingMode`      | `precision`, `roundingMode` (a string such as `'halfEven'`)          |
+| `Money()` (zero)                               | `zero()` or `Money(0)`                                               |
+| `Money(1999)` (minor units)                    | `fromMinor(1999)` or `Money('19.99')`                                |
+| `Money('19.99')`                               | `Money('19.99')` (unchanged)                                         |
+| `money.amount` (BigDecimal, minor units)       | `money.amount` (string, major units)                                 |
+| `toNumber()`, `toDecimal()`, `toFractional()`  | `money.amount`                                                       |
+| `toMinorUnit()`, `toBigInt()`                  | `toMinor()` (a rounded `bigint`)                                     |
+| `clone()`                                      | Not needed: Money is frozen                                          |
+| `compareTo(other)`                             | `compare(other)`, which returns `-1`, `0` or `1`                     |
+| `a < b`, `a == b`, `a + 0`                     | `a.lt(b)`, `a.equals(b)`; arithmetic methods                         |
+| `'Total: ' + money`                            | `` `Total: ${money}` `` or `'Total: ' + money.toString()`            |
+| `toJSON()` → `{ amount: 1999, currency }`      | `toJSON()` → `{ amount: '19.99', currencyCode: 'USD' }`              |
+| `a.add(moneyInOtherCurrency)`                  | Throws `CurrencyMismatchError`; convert first                        |
+| `a.multiply(money)`, `a.divide(money)`         | `a.ratio(money)` for money ÷ money; `multiply`/`divide` take numbers |
+| `mint.exchange.addRate(USD, CAD, 1.26)`        | `new Exchange(new StaticRateProvider({ USD: { CAD: '1.26' } }))`     |
+| `mint.exchange.convert(money, CAD)`            | `exchange.convert(money, CAD)` or `money.convert(CAD, '1.26')`       |
+| `format({ currencyDisplay: 'code' })`          | `format(undefined, { currencyDisplay: 'code' })`                     |
+| `initGlobalMint(config)`                       | Removed: create a Mint and import it where you need it               |
+| `Big`, `BigDecimal`, `RoundingMode` re-exports | Removed                                                              |
+
+## Creating a Mint
+
+`currencies` is now required, and there's no implicit USD default. Leaving the
+currency out of `Money()` uses `defaultCurrency`, and throws
+`MissingCurrencyError` if you didn't set one.
+
+```js
+import { Mint, currencies } from '@bloombug/money';
+
+// v4: new Mint()
+const { Money } = new Mint({ currencies, defaultCurrency: 'USD' });
+
+Money('5').format(); // => '$5.00'
+```
+
+`defaultPrecision` and `defaultRoundingMode` are now `precision` and
+`roundingMode`. The rounding mode is a string (`'up'`, `'down'`, `'ceiling'`,
+`'floor'`, `'halfUp'`, `'halfDown'` or `'halfEven'`) instead of a bigdecimal.js
+enum. `precision` only affects `divide()` and `ratio()`, and now defaults to
+34 significant digits instead of 16. Everything else is exact.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+// v4: new Mint({ defaultPrecision: 16, defaultRoundingMode: RoundingMode.HALF_EVEN })
+const mint = new Mint({
+  currencies: { USD },
+  defaultCurrency: USD,
+  roundingMode: 'halfEven',
+});
+
+mint.Money('0.125').round().amount; // => '0.12'
+```
+
+`initGlobalMint` is gone. Export a Mint from a module of your own and import
+it where you need it.
+
+## Amounts are major units
+
+In v4, numbers and strings without a decimal point were minor units, and
+strings with one were major units. In v5 the amount is always in major units,
+and an amount is required.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money, fromMinor, zero } = new Mint({
+  currencies: { USD },
+  defaultCurrency: USD,
+});
+
+// v4: Money(1999) was $19.99
+Money(1999).format(); // => '$1,999.00'
+fromMinor(1999).format(); // => '$19.99'
+
+// v4: Money() was $0.00
+zero().format(); // => '$0.00'
+Money(); // throws InvalidAmountError
+```
+
+If your amounts come from cart.js, Liquid or a database column in cents, use
+`fromMinor`. If they come from the Shopify Admin or Storefront API, use
+`fromMoneyV2`.
+
+## Reading amounts
+
+`money.amount` is now a decimal string in major units, padded to the
+currency's minor unit and never rounded. It replaces `toNumber()`,
+`toDecimal()` and `toFractional()`. For integer minor units, `toMinor()`
+replaces `toMinorUnit()` and `toBigInt()` and returns a `bigint` rounded with
+the Mint's rounding mode.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const money = Money('29.999');
+
+money.amount; // => '29.999'
+money.round().amount; // => '30.00'
+money.toMinor(); // => 3000n
+Number(money.amount); // => 29.999
+```
+
+`clone()` is gone because Money is frozen and can be shared freely.
+
+## Comparison and coercion
+
+`compareTo()` is now `compare()`. Comparing money in different currencies
+throws instead of converting.
+
+v4 Money coerced to its formatted string, so `a < b` compared text and
+`a - b` gave `NaN` without complaint. In v5, coercing Money to a number throws
+a `TypeError`, so these fail loudly. Replace them with methods:
+
+| v4                  | v5                     |
+| ------------------- | ---------------------- |
+| `a < b`, `a > b`    | `a.lt(b)`, `a.gt(b)`   |
+| `a <= b`, `a >= b`  | `a.lte(b)`, `a.gte(b)` |
+| `a == b`, `a === b` | `a.equals(b)`          |
+| `a - b` in a sort   | `a.compare(b)`         |
+| `'' + money`        | `` `${money}` ``       |
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const prices = [Money('5'), Money('1.50'), Money('3')];
+
+prices.sort((a, b) => a.compare(b)).map((m) => m.amount); // => ['1.50', '3.00', '5.00']
+`Cheapest: ${prices[0]}`; // => 'Cheapest: $1.50'
+prices[0] < prices[1]; // throws TypeError
+'Cheapest: ' + prices[0]; // throws TypeError
+```
+
+Template literals and `String(money)` still work: they call `toString()`. The
+`+` operator doesn't, because it asks for a number first.
+
+## Arithmetic
+
+`add` and `subtract` only accept Money in the same currency, and no longer
+accept plain numbers. Mixing currencies throws `CurrencyMismatchError`, where
+v4 converted through the Mint's exchange.
+
+`multiply` and `divide` only take a number, string or bigint. To divide money
+by money (to get a percentage, say), use `ratio()`, which returns a string.
+
+```js
+import { Mint, CAD, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { CAD, USD }, defaultCurrency: USD });
+
+Money('30').ratio(Money('120')); // => '0.25'
+Money('30').multiply('1.5').amount; // => '45.00'
+Money('30').add(Money('10', 'CAD')); // throws CurrencyMismatchError
+Money('30').divide(Money('2')); // throws TypeError
+```
+
+New in v5: `abs()`, `round()`, `isPositive()`, `isNegative()`, `allocate()`,
+`split()` and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.
+
+## Exchange rates
+
+The Mint no longer has an `exchange`. Build an `Exchange` from a
+`RateProvider` and pass money to it, or call `money.convert(to, rate)` with a
+rate you already have. `ExchangeStore`, `InMemoryExchangeStore`, `Rate`,
+`addRate` and `refreshRates` are gone.
+
+```js
+import { Exchange, Mint, StaticRateProvider, CAD, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { CAD, USD }, defaultCurrency: USD });
+
+// v4: mint.exchange.addRate(USD, CAD, 1.26)
+const exchange = new Exchange(
+  new StaticRateProvider({ USD: { CAD: '1.26' }, CAD: { USD: '0.79' } })
+);
+
+// v4: mint.exchange.convert(Money(1000), CAD)
+exchange.convert(Money('10'), CAD).amount; // => '12.60'
+Money('10').convert(CAD, '1.26').amount; // => '12.60'
+```
+
+Rates in a `StaticRateProvider` are decimal strings. A missing rate throws
+`UnknownRateError`. Conversion is synchronous; if your rates come from an API,
+fetch them first and build a new `StaticRateProvider` from the result each
+time you refresh, or write your own `RateProvider` over your cache. See
+[Live rates](README.md#live-rates).
+
+## Formatting
+
+`format()` and `toLocaleString()` now take `(locales?, options?)` only. v4 also
+accepted options as the first argument; in v5, pass `undefined` for the
+locale. An options object in the first position is not read as options.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+
+// v4: Money(1000).format({ currencyDisplay: 'code' })
+Money('10').format(undefined, { currencyDisplay: 'code' }); // => 'USD 10.00'
+```
+
+Formatting is now done from the exact decimal string, so large amounts keep
+every digit. Display rounds with the Mint's rounding mode, never shows
+`-$0.00`, and rounds currencies with a non-decimal `base` to a whole minor
+unit first.
+
+## JSON
+
+`toJSON()` now returns Shopify's `MoneyV2` shape, with the amount as a decimal
+string in major units and the code under `currencyCode`. Read it back with
+`fromJSON` or `fromMoneyV2`.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const mint = new Mint({ currencies: { USD }, defaultCurrency: USD });
+
+// v4: { amount: 1999, currency: 'USD' }
+mint.Money('19.99').toJSON(); // => { amount: '19.99', currencyCode: 'USD' }
+mint.fromJSON({ amount: '19.99', currencyCode: 'USD' }).format(); // => '$19.99'
+```
+
+If you stored v4 JSON, convert it with
+`mint.fromMinor(json.amount, json.currency)`.
+
+## Currencies
+
+The currency list is now generated from the official ISO 4217 data, which
+changes a few entries:
+
+- `MGA` and `MRU` follow ISO and have `exponent: 2` with base 10. v4 used
+  base 5 with exponent 1.
+- `ANG`, `BGN`, `HRK`, `SLL` and `ZWL` were replaced and are now historical.
+  Their successors `XCG`, `SLE` and `ZWG` were added (`BGN` and `HRK` moved to
+  `EUR`).
+- `VED` is now the current Venezuelan bolívar digital. The bolívar fuerte it
+  stood for in v4 is `VEF`, in the historical group, alongside `MRO`.
+- `XAD` was added. `XXX` moved to the non-standard group.
+
+Every currency is still a named export and part of `currencies`.
+
+`Currency.base` is now optional and defaults to 10. A custom base can only
+have 2 and 5 as prime factors. Custom currency objects are copied and frozen
+by the Mint, and their `isoCode` must equal the key they're registered under.
+
+## Errors
+
+All library errors now extend `MoneyError`. New errors:
+`CurrencyMismatchError`, `MissingCurrencyError`, `InvalidAmountError`,
+`InvalidCurrencyError`, `InvalidRoundingModeError`, `InvalidAllocationError`,
+`DivisionByZeroError` and `ResultTooLargeError`. `UnknownCurrencyError` and
+`UnknownRateError` remain. `MintMissingError` and `ExchangeMissingError` are
+gone. Programming mistakes, like passing a non-Money value to `add` or
+coercing Money to a number, throw `TypeError`; an out-of-range Mint
+`precision` throws `RangeError`.
+
+## Testing
+
+`@bloombug/jest-money` targets v4. In v5, compare with `equals()` or with the
+JSON shape:
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+
+Money('10').add(Money('5')).equals(Money('15')); // => true
+Money('10').toJSON(); // => { amount: '10.00', currencyCode: 'USD' }
+```
+
+## Runtimes and packaging
+
+- Node 22 or later, or an ES2022 browser.
+- The package ships ESM (`dist/index.js`), CommonJS (`dist/index.cjs`) and
+  types for both, through `exports`. Deep imports into `dist` aren't
+  supported.
+- bigdecimal.js is an internal dependency and no longer part of the API.
