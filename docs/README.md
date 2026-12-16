@@ -283,8 +283,10 @@ Money('100').convert('EUR', '0.92').amount; // => '92.00'
 ```
 
 To look rates up, use an `Exchange` with a `RateProvider`.
-`StaticRateProvider` is an in-memory table of `{ from: { to: rate } }` with
-rates as decimal strings:
+`StaticRateProvider` is an in-memory table of `{ from: { to: rate } }`. Rates
+are positive decimal strings or finite numbers; numbers are read the same way
+`Money` reads them, through `String(rate)`, so `151.2` becomes `'151.2'`.
+Prefer strings when a rate has more digits than a float can hold.
 
 ```js
 import {
@@ -313,6 +315,14 @@ exchange.convert(Money('5', 'CAD'), 'USD'); // throws UnknownRateError
 The converted amount isn't rounded; call `round()` when you need it settled.
 Converting to the same currency returns the money unchanged. Rates aren't
 inverted for you: list both directions if you need both.
+
+```js
+import { StaticRateProvider } from '@bloombug/money';
+
+const rates = new StaticRateProvider({ USD: { JPY: 151.2 } });
+rates.getRate('USD', 'JPY'); // => '151.2'
+new StaticRateProvider({ USD: { JPY: 0 } }); // throws InvalidAmountError
+```
 
 ### Live rates
 

@@ -13,7 +13,10 @@ export interface RateProvider {
 
 /**
  * An in-memory RateProvider built from a `{ from: { to: rate } }` table, copied
- * at construction. Every rate must be a positive decimal string (InvalidAmountError).
+ * at construction. Every rate must be a positive decimal string or a finite
+ * positive number (InvalidAmountError); numbers are stored as String(rate), so
+ * getRate() always returns a string. Prefer strings for exact rates: a number
+ * is only as exact as its shortest round-trip form.
  *
  * @example
  * const rates = new StaticRateProvider({ USD: { JPY: '151.20', CAD: '1.3542' } });
@@ -22,17 +25,17 @@ export interface RateProvider {
 export class StaticRateProvider implements RateProvider {
   readonly #rates = new Map<string, Map<string, string>>();
 
-  constructor(table: Record<string, Record<string, string>>) {
+  constructor(table: Record<string, Record<string, string | number>>) {
     assertPlainObject(table, 'rate table');
     for (const [from, targets] of Object.entries(table)) {
       assertPlainObject(targets, `rates for '${from}'`);
       const row = new Map<string, string>();
       for (const [to, rate] of Object.entries(targets)) {
-        if (typeof rate !== 'string') {
-          throw new InvalidAmountError(rate, 'is not a rate string');
+        if (typeof rate !== 'string' && typeof rate !== 'number') {
+          throw new InvalidAmountError(rate, 'is not a rate');
         }
         parseRate(rate);
-        row.set(to, rate);
+        row.set(to, String(rate));
       }
       this.#rates.set(from, row);
     }

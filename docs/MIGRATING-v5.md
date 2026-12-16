@@ -201,7 +201,8 @@ exchange.convert(Money('10'), CAD).amount; // => '12.60'
 Money('10').convert(CAD, '1.26').amount; // => '12.60'
 ```
 
-Rates in a `StaticRateProvider` are decimal strings. A missing rate throws
+Rates in a `StaticRateProvider` are positive decimal strings or finite numbers
+(read with `String(rate)`, like `Money` amounts). A missing rate throws
 `UnknownRateError`. Conversion is synchronous; if your rates come from an API,
 fetch them first and build a new `StaticRateProvider` from the result each
 time you refresh, or write your own `RateProvider` over your cache. See

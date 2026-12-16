@@ -98,8 +98,8 @@ describe('StaticRateProvider', () => {
     ).toThrow(TypeError);
   });
 
-  it.each([151.2, null, undefined, {}, 10n])(
-    'rejects a non-string rate %s',
+  it.each([null, undefined, {}, 10n, true])(
+    'rejects a rate that is not a string or number: %s',
     (rate) => {
       expect(
         () =>
@@ -125,6 +125,31 @@ describe('StaticRateProvider rate validation', () => {
     const p = new StaticRateProvider({ USD: { JPY: '1.512e2', CAD: '.5' } });
     expect(p.getRate('USD', 'JPY')).toBe('1.512e2');
     expect(p.getRate('USD', 'CAD')).toBe('.5');
+  });
+
+  it('accepts finite number rates and returns them as strings', () => {
+    const p = new StaticRateProvider({
+      USD: { JPY: 151.2, CAD: 1.3542, EUR: 1e-7 },
+    });
+    expect(p.getRate('USD', 'JPY')).toBe('151.2');
+    expect(p.getRate('USD', 'CAD')).toBe('1.3542');
+    expect(p.getRate('USD', 'EUR')).toBe('1e-7');
+  });
+
+  it.each([NaN, Infinity, -Infinity, 0, -0, -1.5])(
+    'rejects the number %s at construction',
+    (rate) => {
+      expect(() => new StaticRateProvider({ USD: { JPY: rate } })).toThrow(
+        InvalidAmountError
+      );
+    }
+  );
+
+  it('converts with a number rate', () => {
+    const exchange = new Exchange(
+      new StaticRateProvider({ USD: { JPY: 151.2 } })
+    );
+    expect(exchange.convert(Money('19.99'), 'JPY').amount).toBe('3022.488');
   });
 });
 
