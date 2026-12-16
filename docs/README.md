@@ -389,7 +389,12 @@ Money('1234.5', 'CAD').format('en-US'); // => 'CA$1,234.50'
 Money('1234.5', 'CAD').format('en-CA'); // => '$1,234.50'
 Money('10').format(undefined, { currencyDisplay: 'code' }); // => 'USD 10.00'
 Money('10').format('en-US', { minimumFractionDigits: 0 }); // => '$10'
+Money('10').format({ currencyDisplay: 'code' }); // throws TypeError
 ```
+
+Options always go second: pass `undefined` as the locale to use the Mint's
+default. An options object in the first position throws a `TypeError`, in
+`format()`, `toLocaleString()` and `formatter()` alike.
 
 Options are `Intl.NumberFormat` options, minus `style` and `currency`. A few
 things are done for you:
@@ -510,7 +515,8 @@ so one `instanceof` check catches them all.
 Programming mistakes throw native errors instead, the way `Intl` does:
 `TypeError` for passing something that isn't Money where Money is expected (or
 Money where a number is expected), coercing Money to a number, calling `min()`
-or `max()` with nothing, or a rate table that isn't an object; `RangeError`
+or `max()` with nothing, a rate table that isn't an object, or format options
+passed in place of the locale; `RangeError`
 for a Mint `precision` out of range, or a locale or format option Intl rejects.
 
 ```js

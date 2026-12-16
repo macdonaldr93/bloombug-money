@@ -221,6 +221,7 @@ export class Money {
    * Currencies whose minor unit isn't a power of ten (base 5, say) are rounded to
    * a whole minor unit first, so the display always equals round().format().
    * Codes Intl can't format (not three letters) render as "<number> <CODE>".
+   * Options passed as the first argument throw TypeError.
    */
   format(locales?: string | string[], options?: CurrencyFormatOptions): string {
     const opts = withDefaults(options, this.#mint.roundingMode);

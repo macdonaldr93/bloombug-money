@@ -98,8 +98,19 @@ export function formatterCacheSize(): number {
 }
 
 // Canonicalise so Intl.Locale objects (which JSON-serialise as {}) and tag casing can't collide.
-// Invalid tags throw RangeError, as Intl does.
+// Invalid tags throw RangeError, as Intl does. A plain object is almost
+// certainly options in the v4 position, which Intl would silently ignore.
 function canonical(locales: Locales): string[] {
+  if (
+    typeof locales === 'object' &&
+    locales !== null &&
+    !Array.isArray(locales) &&
+    !((locales as unknown) instanceof Intl.Locale)
+  ) {
+    throw new TypeError(
+      'format() takes (locales, options); pass options as the second argument'
+    );
+  }
   return locales === undefined ? [] : Intl.getCanonicalLocales(locales);
 }
 

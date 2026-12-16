@@ -3,8 +3,9 @@
  * Programming errors throw native errors instead, as Intl does for bad
  * options. TypeError: a non-Money operand (or Money where a number is
  * expected), constructing Money directly, coercing Money to a number, an
- * empty min()/max(), and a rate table that isn't an object. RangeError: a
- * Mint precision that isn't an integer between 1 and 1000.
+ * empty min()/max(), a rate table that isn't an object, and format() options
+ * passed in place of locales. RangeError: a Mint precision that isn't an
+ * integer between 1 and 1000.
  */
 export class MoneyError extends Error {
   constructor(message: string) {

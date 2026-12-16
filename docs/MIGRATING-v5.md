@@ -211,7 +211,7 @@ time you refresh, or write your own `RateProvider` over your cache. See
 
 `format()` and `toLocaleString()` now take `(locales?, options?)` only. v4 also
 accepted options as the first argument; in v5, pass `undefined` for the
-locale. An options object in the first position is not read as options.
+locale. An options object in the first position throws a `TypeError`.
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -220,6 +220,7 @@ const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
 
 // v4: Money(1000).format({ currencyDisplay: 'code' })
 Money('10').format(undefined, { currencyDisplay: 'code' }); // => 'USD 10.00'
+Money('10').format({ currencyDisplay: 'code' }); // throws TypeError
 ```
 
 Formatting is now done from the exact decimal string, so large amounts keep

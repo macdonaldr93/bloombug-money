@@ -87,6 +87,29 @@ describe('Money#format', () => {
       Money('1', 'POPS').format('en-US', { minimumFractionDigits: 101 })
     ).toThrow(RangeError);
   });
+
+  describe('options passed in place of locales', () => {
+    const message =
+      'format() takes (locales, options); pass options as the second argument';
+    const options = { currencyDisplay: 'code' } as never;
+
+    it.each(['USD', 'POPS'])('throws TypeError for %s', (code) => {
+      const m = Money('1', code);
+      expect(() => m.format(options)).toThrow(new TypeError(message));
+      expect(() => m.toLocaleString(options)).toThrow(new TypeError(message));
+      expect(() => m.formatter(options)).toThrow(new TypeError(message));
+    });
+
+    it('still accepts arrays, Intl.Locale objects and undefined', () => {
+      const m = Money('1', 'USD');
+      expect(m.format(['en-US'])).toBe('$1.00');
+      expect(m.format(new Intl.Locale('en-US') as never)).toBe('$1.00');
+      expect(m.format(undefined)).toBe('$1.00');
+      expect(m.formatter(new Intl.Locale('en-US') as never)).toBe(
+        m.formatter('en-US')
+      );
+    });
+  });
 });
 
 describe('Money#format rounding', () => {
