@@ -8,7 +8,7 @@ To run one against this checkout instead of the published package, build the
 library first:
 
 ```shell
-yarn install && yarn build
+npm ci && npm run build
 cd examples/getting-started
 npm install --no-save ../..
 npm start

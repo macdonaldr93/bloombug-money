@@ -231,7 +231,7 @@ async function main() {
   if (process.argv.includes('--check')) {
     if (!(await checkUpToDate(OUTPUT, output))) {
       console.error(
-        'src/currencies/iso-4217.ts is out of date. Run: yarn currencies'
+        'src/currencies/iso-4217.ts is out of date. Run: npm run currencies'
       );
       process.exit(1);
     }

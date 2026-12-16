@@ -1,5 +1,5 @@
 dist
 coverage
 docs/index.html
-yarn.lock
+package-lock.json
 src/currencies/iso-4217.ts

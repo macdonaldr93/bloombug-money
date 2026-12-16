@@ -34,12 +34,12 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match package.json $version"
             exit 1
           fi
-      - run: yarn install --frozen-lockfile --ignore-scripts
-      - run: yarn lint
-      - run: yarn typecheck
-      - run: yarn test
-      - run: yarn build
-      - run: yarn check:package
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:package
       - run: mkdir release && npm pack --ignore-scripts --pack-destination release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

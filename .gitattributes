@@ -13,7 +13,7 @@
 
 # Generated
 src/currencies/iso-4217.ts linguist-generated=true
-yarn.lock                  linguist-generated=true -diff
+package-lock.json          linguist-generated=true -diff
 
 # Documentation
 docs/**     linguist-documentation

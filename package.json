@@ -52,7 +52,7 @@
     "size": "size-limit",
     "currencies": "node scripts/generate-currencies.mjs && prettier --write src/currencies/iso-4217.ts",
     "currencies:check": "node scripts/generate-currencies.mjs --check",
-    "prepublishOnly": "yarn lint && yarn typecheck && yarn test && yarn build",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
     "check:package": "publint --pack npm && attw --pack . --profile node16"
   },
   "dependencies": {
@@ -124,6 +124,5 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
-  },
-  "packageManager": "yarn@1.22.22"
+  }
 }

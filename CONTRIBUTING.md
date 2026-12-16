@@ -5,20 +5,23 @@ Thanks for helping out. Bug reports and pull requests are welcome on
 
 ## Setup
 
-You need Node 22 or later and Yarn 1.
+You need Node 22 or later and the npm that comes with it.
 
 ```sh
-yarn install
+npm ci
 ```
+
+The committed `.npmrc` turns off dependency install scripts and saves exact
+versions; nothing in the toolchain needs an install script.
 
 ## Checks
 
 ```sh
-yarn test       # vitest, including the code samples in the docs
-yarn lint       # eslint and prettier (`yarn format` fixes formatting)
-yarn typecheck
-yarn build
-yarn size       # bundle size limits
+npm test            # vitest, including the code samples in the docs
+npm run lint        # eslint and prettier (`npm run format` fixes formatting)
+npm run typecheck
+npm run build
+npm run size        # bundle size limits
 ```
 
 Please add a test for any bug fix or new behaviour.
@@ -30,8 +33,8 @@ have, like a database driver.
 ## Currencies
 
 `src/currencies/iso-4217.ts` is generated from the official ISO 4217 list.
-Don't edit it by hand; run `yarn currencies` to regenerate it, or
-`yarn currencies:check` to see whether it's out of date.
+Don't edit it by hand; run `npm run currencies` to regenerate it, or
+`npm run currencies:check` to see whether it's out of date.
 
 ## Commits
 
