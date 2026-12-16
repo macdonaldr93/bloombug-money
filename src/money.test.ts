@@ -1,5 +1,5 @@
 import { CAD, JPY, USD } from './currencies';
-import { CurrencyMismatchError } from './errors';
+import { CurrencyMismatchError, DivisionByZeroError } from './errors';
 import { Mint } from './mint';
 import { Money as MoneyClass } from './money';
 
@@ -112,6 +112,107 @@ describe('Money', () => {
     it('rejects null and look-alikes', () => {
       expect(MoneyClass.isMoney(null)).toBe(false);
       expect(MoneyClass.isMoney({ amount: '1', currency: USD })).toBe(false);
+    });
+  });
+  describe('arithmetic', () => {
+    it('adds without changing its inputs', () => {
+      const a = Money('4', 'CAD');
+      const b = Money('4', 'CAD');
+      expect(a.add(b).amount).toBe('8.00');
+      expect(a.amount).toBe('4.00');
+      expect(b.amount).toBe('4.00');
+    });
+
+    it('subtracts', () => {
+      expect(Money('10', 'CAD').subtract(Money('2.50', 'CAD')).amount).toBe(
+        '7.50'
+      );
+    });
+
+    it.each(['add', 'subtract'] as const)(
+      '%s throws across currencies',
+      (method) => {
+        expect(() => Money('1', 'USD')[method](Money('1', 'CAD'))).toThrow(
+          CurrencyMismatchError
+        );
+      }
+    );
+
+    it.each<[string | number | bigint, string]>([
+      ['2.5', '25.00'],
+      [2.5, '25.00'],
+      [2n, '20.00'],
+    ])('multiplies 10 by %s', (factor, expected) => {
+      expect(Money('10', 'CAD').multiply(factor).amount).toBe(expected);
+    });
+
+    it('multiplies exactly without rounding', () => {
+      expect(Money('19.99', 'CAD').multiply('1.3542').amount).toBe('27.070458');
+    });
+
+    it('divides to 34 significant digits', () => {
+      expect(Money('100', 'USD').divide(3).amount).toBe(
+        '33.33333333333333333333333333333333'
+      );
+    });
+
+    it('divides by a fraction', () => {
+      expect(Money('100', 'USD').divide('0.5').amount).toBe('200.00');
+    });
+
+    it('throws when dividing by zero', () => {
+      expect(() => Money('100', 'USD').divide(0)).toThrow(DivisionByZeroError);
+    });
+
+    it.each(['multiply', 'divide'] as const)(
+      '%s rejects Money as the scalar',
+      (method) => {
+        expect(() => Money('1')[method](Money('2') as never)).toThrow(
+          TypeError
+        );
+      }
+    );
+
+    it('negates and takes the absolute value', () => {
+      expect(Money('5', 'USD').negate().amount).toBe('-5.00');
+      expect(Money('-5', 'USD').negate().amount).toBe('5.00');
+      expect(Money('-5', 'USD').abs().amount).toBe('5.00');
+      expect(Money('5', 'USD').abs().amount).toBe('5.00');
+    });
+
+    it("uses the left operand's Mint", () => {
+      const mintA = new Mint({ currencies: { USD }, precision: 5 });
+      const mintB = new Mint({ currencies: { USD } });
+      const a = mintA.Money('100', 'USD');
+      const b = mintB.Money('3', 'USD');
+      expect(a.divide(3).amount).toBe('33.333');
+      expect(a.add(b).divide(3).amount).toBe('34.333');
+      expect(b.add(a).divide(3).amount).toBe(
+        '34.33333333333333333333333333333333'
+      );
+    });
+  });
+
+  describe('ratio', () => {
+    it('divides money by money as a plain decimal string', () => {
+      expect(Money('50', 'USD').ratio(Money('200', 'USD'))).toBe('0.25');
+    });
+
+    it('throws when the divisor is zero', () => {
+      expect(() => Money('50', 'USD').ratio(Money('0', 'USD'))).toThrow(
+        DivisionByZeroError
+      );
+    });
+
+    it('throws across currencies', () => {
+      expect(() => Money('50', 'USD').ratio(Money('1', 'CAD'))).toThrow(
+        CurrencyMismatchError
+      );
+    });
+
+    it("uses the left operand's precision", () => {
+      const mintA = new Mint({ currencies: { USD }, precision: 5 });
+      expect(mintA.Money('1', 'USD').ratio(Money('3', 'USD'))).toBe('0.33333');
     });
   });
 });

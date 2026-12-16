@@ -1,18 +1,18 @@
 import type { BigDecimal } from 'bigdecimal.js';
 import type { Currency } from './currency';
-import { toCanonical } from './decimal';
-import { CurrencyMismatchError } from './errors';
+import { parseDecimal, type Scalar, toCanonical } from './decimal';
+import { CurrencyMismatchError, DivisionByZeroError } from './errors';
 import type { Mint } from './mint';
 
 export class Money {
   readonly amount: string;
   readonly currency: Currency;
   readonly #value: BigDecimal;
+  readonly #mint: Mint;
 
-  // The mint is kept as #mint once arithmetic needs it (B4.3).
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  private constructor(value: BigDecimal, currency: Currency, _mint: Mint) {
+  private constructor(value: BigDecimal, currency: Currency, mint: Mint) {
     this.#value = value;
+    this.#mint = mint;
     this.currency = currency;
     this.amount = toCanonical(value, currency.exponent);
     Object.freeze(this);
@@ -62,6 +62,45 @@ export class Money {
     return this.#value.signum() < 0;
   }
 
+  // ── arithmetic
+  add(other: Money): Money {
+    this.#assertSameCurrency(other);
+    return this.#with(this.#value.add(other.#value));
+  }
+  subtract(other: Money): Money {
+    this.#assertSameCurrency(other);
+    return this.#with(this.#value.subtract(other.#value));
+  }
+  multiply(factor: Scalar): Money {
+    return this.#with(this.#value.multiply(parseScalar(factor)));
+  }
+  divide(divisor: Scalar): Money {
+    const d = parseScalar(divisor);
+    if (d.signum() === 0) throw new DivisionByZeroError();
+    return this.#with(
+      this.#value.divideWithMathContext(d, this.#mint.mathContext)
+    );
+  }
+  /** Ratio of two same-currency amounts as a plain decimal string. */
+  ratio(other: Money): string {
+    this.#assertSameCurrency(other);
+    if (other.#value.signum() === 0) throw new DivisionByZeroError();
+    return toCanonical(
+      this.#value.divideWithMathContext(other.#value, this.#mint.mathContext),
+      0
+    );
+  }
+  negate(): Money {
+    return this.#with(this.#value.negate());
+  }
+  abs(): Money {
+    return this.#with(this.#value.abs());
+  }
+
+  #with(value: BigDecimal, currency: Currency = this.currency): Money {
+    return new Money(value, currency, this.#mint);
+  }
+
   #assertSameCurrency(other: Money): void {
     if (!(other instanceof Money))
       throw new TypeError('Expected a Money value');
@@ -72,4 +111,13 @@ export class Money {
       );
     }
   }
+}
+
+function parseScalar(value: Scalar): BigDecimal {
+  if ((value as unknown) instanceof Money) {
+    throw new TypeError(
+      'Expected a number, not Money. Use ratio() to divide money by money.'
+    );
+  }
+  return parseDecimal(value);
 }
