@@ -31,4 +31,8 @@ jobs:
       - run: yarn typecheck
       - run: yarn test --coverage
       - run: yarn build
+      - run: yarn check:package
+      - name: Run the getting-started example against the build
+        working-directory: examples/getting-started
+        run: npm install --no-audit --no-fund && node main.js
       - run: yarn size

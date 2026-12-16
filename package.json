@@ -52,12 +52,14 @@
     "size": "size-limit",
     "currencies": "node scripts/generate-currencies.mjs && prettier --write src/currencies/iso-4217.ts",
     "currencies:check": "node scripts/generate-currencies.mjs --check",
-    "prepublishOnly": "yarn lint && yarn typecheck && yarn test && yarn build"
+    "prepublishOnly": "yarn lint && yarn typecheck && yarn test && yarn build",
+    "check:package": "publint --pack npm && attw --pack . --profile node16"
   },
   "dependencies": {
     "bigdecimal.js": "^1.7.2"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.6",
     "@eslint/js": "10.0.1",
     "@size-limit/preset-small-lib": "14.3.0",
     "@types/node": "22.20.8",
@@ -67,6 +69,7 @@
     "fast-check": "4.11.0",
     "globals": "17.15.0",
     "prettier": "3.10.3",
+    "publint": "0.3.25",
     "size-limit": "14.3.0",
     "tsup": "9.0.0",
     "typescript": "6.0.3",

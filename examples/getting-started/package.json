@@ -7,6 +7,6 @@
     "start": "node main.js"
   },
   "dependencies": {
-    "@bloombug/money": "^5.0.0"
+    "@bloombug/money": "file:../.."
   }
 }
