@@ -3,9 +3,12 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <title>@bloombug/money - exact, immutable money for JavaScript and TypeScript</title>
   <meta name="description" content="Exact, immutable money for JavaScript and TypeScript">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+  <link rel="icon" type="image/png" href="logo.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/themes/vue.css"
     integrity="sha384-jCK82M2ExfkqAO/MYBKMjP1qC4AvZ4/Duf2gVWOy3RPn26uz+KW5I+9S39za1Fqv"
     crossorigin="anonymous">
@@ -13,17 +16,7 @@
 
 <body>
   <div id="app"></div>
-  <script>
-    window.$docsify = {
-      name: '@bloombug/money',
-      repo: 'macdonaldr93/bloombug-money',
-      coverpage: true,
-      loadSidebar: true,
-      subMaxLevel: 2,
-      auto2top: true,
-      maxLevel: 3,
-    }
-  </script>
+  <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/docsify.min.js"
     integrity="sha384-KaHhgnx/OTLoJ4J33SSJsF4x1pk4I7q3s5ZOfIDHJYl6IG7Oyn2vNDsHiWJe46fD"
     crossorigin="anonymous"></script>
