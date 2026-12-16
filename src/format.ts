@@ -57,16 +57,19 @@ const INTL_ROUNDING_MODES: Record<RoundingMode, IntlRoundingMode> = {
 };
 
 /**
- * Adds the Intl equivalent of `mode` to `options`, so displayed digits are
- * rounded the way round() would; an explicit `options.roundingMode` wins.
+ * Fills in the display defaults: the Intl equivalent of `mode`, so displayed
+ * digits are rounded the way round() would, and `signDisplay: 'negative'`, so
+ * an amount that rounds to zero never shows as "-$0.00". Explicit options win.
  */
-export function withRoundingMode(
+export function withDefaults(
   options: CurrencyFormatOptions | undefined,
   mode: RoundingMode
 ): CurrencyFormatOptions {
-  return options?.roundingMode === undefined
-    ? { ...options, roundingMode: INTL_ROUNDING_MODES[mode] }
-    : options;
+  return {
+    ...options,
+    roundingMode: options?.roundingMode ?? INTL_ROUNDING_MODES[mode],
+    signDisplay: options?.signDisplay ?? 'negative',
+  };
 }
 
 /** @internal Number of cached formatters, for tests. */

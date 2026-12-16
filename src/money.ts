@@ -31,7 +31,7 @@ import {
   type CurrencyFormatOptions,
   formatMoney,
   getFormatter,
-  withRoundingMode,
+  withDefaults,
 } from './format';
 import { type Mint, mathContextOf, type MoneyV2 } from './mint';
 
@@ -221,7 +221,7 @@ export class Money {
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
       decimalPlaces(this.currency),
-      withRoundingMode(options, this.#mint.roundingMode)
+      withDefaults(options, this.#mint.roundingMode)
     );
   }
   /** Same as format(). */
@@ -256,7 +256,7 @@ export class Money {
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
       decimalPlaces(this.currency),
-      withRoundingMode(options, this.#mint.roundingMode)
+      withDefaults(options, this.#mint.roundingMode)
     );
   }
 

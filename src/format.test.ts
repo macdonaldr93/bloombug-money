@@ -148,6 +148,37 @@ describe('Money#format rounding', () => {
   });
 });
 
+describe('Money#format negative zero', () => {
+  it('never displays a negative zero', () => {
+    expect(Money('-0.001', 'USD').format()).toBe('$0.00');
+    expect(Money('-0.4', 'JPY').format()).toBe('¥0');
+    expect(Money('-0.001', 'USD').formatter().format('-0.001')).toBe('$0.00');
+    expect(`${Money('-0.001', 'USD')}`).toBe('$0.00');
+  });
+
+  it('still displays negative amounts', () => {
+    expect(Money('-1', 'USD').format()).toBe('-$1.00');
+    expect(Money('-0.005', 'USD').format()).toBe('-$0.01');
+  });
+
+  it('applies to the "<number> <CODE>" fallback', () => {
+    expect(Money('-0.001', 'POPS').format()).toBe('0.00 POPS');
+    expect(Money('-1', 'POPS').format()).toBe('-1.00 POPS');
+  });
+
+  it('lets options.signDisplay override the default', () => {
+    const m = Money('-0.001', 'USD');
+    expect(m.format('en-US', { signDisplay: 'auto' })).toBe('-$0.00');
+    expect(m.format('en-US', { signDisplay: 'auto' })).not.toBe(m.format());
+    expect(m.formatter('en-US', { signDisplay: 'auto' }).format('-0.001')).toBe(
+      '-$0.00'
+    );
+    expect(Money('1', 'USD').format('en-US', { signDisplay: 'always' })).toBe(
+      '+$1.00'
+    );
+  });
+});
+
 describe('Money#toLocaleString / toString', () => {
   it('toLocaleString is format', () => {
     const m = Money('19.99', 'USD');
