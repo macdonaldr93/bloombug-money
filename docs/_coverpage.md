@@ -1,4 +1,4 @@
-# @bloombug/money <small>5.0.0</small>
+# @bloombug/money
 
 > Exact, immutable money for JavaScript and TypeScript
 
