@@ -1,11 +1,12 @@
 {
-  "include": ["src", "test", "scripts", "*.config.ts"],
+  "include": ["src", "test", "scripts", "*.config.ts", "*.config.mjs"],
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2023"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "types": ["node", "vitest/globals"],
+    "allowJs": true,
     "strict": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
