@@ -1,4 +1,4 @@
-import type { BigDecimal, MathContext } from 'bigdecimal.js';
+import type { MathContext } from 'bigdecimal.js';
 import type { Currency } from './currency';
 import { minorUnitBase } from './currency';
 import {
@@ -51,15 +51,16 @@ export class Mint {
     if (!currencies || Object.keys(currencies).length === 0) {
       throw new MoneyError('A Mint needs at least one currency');
     }
+    const registry: Record<string, Currency> = {};
     for (const [key, currency] of Object.entries(currencies)) {
-      validateCurrency(key, currency);
+      registry[key] = copyCurrency(key, currency);
     }
     if (!Number.isInteger(precision) || precision < 1 || precision > 1000) {
       throw new MoneyError('precision must be an integer between 1 and 1000');
     }
     toBigRoundingMode(roundingMode); // validates
 
-    this.currencies = Object.freeze({ ...currencies });
+    this.currencies = Object.freeze(registry);
     this.defaultLocale = defaultLocale;
     this.precision = precision;
     this.roundingMode = roundingMode;
@@ -124,21 +125,27 @@ export class Mint {
   }
 }
 
-function validateCurrency(key: string, c: Currency) {
+/** Reads each field once, validates the values read, and returns a frozen copy. */
+function copyCurrency(key: string, c: Currency): Currency {
+  if (typeof c !== 'object' || c === null) invalid(key);
+  const { isoCode, exponent, base } = c;
   const ok =
-    typeof c === 'object' &&
-    c !== null &&
-    c.isoCode === key &&
-    /^[A-Za-z0-9_]{1,16}$/.test(c.isoCode) &&
-    Number.isInteger(c.exponent) &&
-    c.exponent >= 0 &&
-    c.exponent <= 18 &&
-    (c.base === undefined ||
-      (Number.isInteger(c.base) &&
-        c.base >= 2 &&
-        c.base <= 1000 &&
-        isDecimalFriendlyBase(c.base)));
-  if (!ok) throw new MoneyError(`Invalid currency definition for '${key}'`);
+    isoCode === key &&
+    /^[A-Za-z0-9_]{1,16}$/.test(isoCode) &&
+    Number.isInteger(exponent) &&
+    exponent >= 0 &&
+    exponent <= 18 &&
+    (base === undefined ||
+      (Number.isInteger(base) &&
+        base >= 2 &&
+        base <= 1000 &&
+        isDecimalFriendlyBase(base)));
+  if (!ok) invalid(key);
+  return Object.freeze(
+    base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
+  );
 }
 
-export type { BigDecimal };
+function invalid(key: string): never {
+  throw new MoneyError(`Invalid currency definition for '${key}'`);
+}

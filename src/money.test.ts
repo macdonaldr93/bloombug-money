@@ -35,7 +35,7 @@ describe('Money', () => {
     it('defaults to zero in the default currency', () => {
       const m = Money();
       expect(m.amount).toBe('0.00');
-      expect(m.currency).toBe(USD);
+      expect(m.currency).toEqual(USD);
     });
   });
 
@@ -299,7 +299,7 @@ describe('Money', () => {
     it('multiplies by an explicit rate exactly', () => {
       const cad = Money('19.99', 'USD').convert('CAD', '1.3542');
       expect(cad.amount).toBe('27.070458');
-      expect(cad.currency).toBe(CAD);
+      expect(cad.currency).toEqual(CAD);
     });
 
     it('returns the same instance for the same currency', () => {
@@ -362,7 +362,7 @@ describe('Money', () => {
 
     it('keeps the currency', () => {
       for (const part of Money('10', 'CAD').split(2)) {
-        expect(part.currency).toBe(CAD);
+        expect(part.currency).toEqual(CAD);
       }
     });
 

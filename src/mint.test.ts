@@ -9,6 +9,7 @@ import {
 import { Mint } from './mint';
 
 const currencies = { USD, CAD, JPY, BHD };
+const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
 
 describe('Mint', () => {
   describe('constructor', () => {
@@ -40,7 +41,7 @@ describe('Mint', () => {
 
     it('resolves a default currency given as a string', () => {
       const mint = new Mint({ currencies, defaultCurrency: 'CAD' });
-      expect(mint.defaultCurrency).toBe(CAD);
+      expect(mint.defaultCurrency).toEqual(CAD);
     });
 
     it('is frozen', () => {
@@ -67,6 +68,44 @@ describe('Mint', () => {
         make({ isoCode: 'MRU', exponent: 1, base: 5 })
       ).not.toThrow();
     });
+
+    it('keeps its own copy, unaffected by later mutation', () => {
+      const usd = { isoCode: 'USD', exponent: 2 };
+      const mint = new Mint({ currencies: { USD: usd }, defaultCurrency: usd });
+      usd.exponent = 6;
+      usd.isoCode = 'X->Y';
+
+      const money = mint.Money(1, 'USD');
+      expect(money.amount).toBe('1.00');
+      expect(money.currency).toEqual({ isoCode: 'USD', exponent: 2 });
+      expect(mint.defaultCurrency).toEqual({ isoCode: 'USD', exponent: 2 });
+    });
+
+    it('reads each field once, so getters cannot bypass validation', () => {
+      let reads = 0;
+      const tricky = {
+        isoCode: 'USD',
+        get exponent() {
+          return reads++ % 2 === 0 ? 2 : 1e9;
+        },
+      };
+      const mint = new Mint({ currencies: { USD: tricky } });
+
+      expect(mint.Money(1, 'USD').currency.exponent).toBe(2);
+      expect(mint.Money(1, 'USD').amount).toBe('1.00');
+    });
+
+    it('stores frozen currencies', () => {
+      const mint = new Mint({
+        currencies: { USD: { isoCode: 'USD', exponent: 2 }, XB5 },
+        defaultCurrency: 'USD',
+      });
+
+      expect(Object.isFrozen(mint.toCurrency('USD'))).toBe(true);
+      expect(Object.isFrozen(mint.defaultCurrency)).toBe(true);
+      expect(Object.isFrozen(mint.Money(1, 'XB5').currency)).toBe(true);
+      expect(mint.toCurrency('XB5')).toEqual(XB5);
+    });
   });
 
   describe('Money', () => {
@@ -77,7 +116,7 @@ describe('Mint', () => {
 
     it('uses the default currency', () => {
       const mint = new Mint({ currencies, defaultCurrency: USD });
-      expect(mint.Money('10').currency).toBe(USD);
+      expect(mint.Money('10').currency).toEqual(USD);
     });
 
     it('rejects unknown currencies', () => {
