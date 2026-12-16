@@ -1,0 +1,35 @@
+# Contributing
+
+Thanks for helping out. Bug reports and pull requests are welcome on
+[GitHub](https://github.com/macdonaldr93/bloombug-money).
+
+## Setup
+
+You need Node 22 or later and Yarn 1.
+
+```sh
+yarn install
+```
+
+## Checks
+
+```sh
+yarn test       # vitest, including the code samples in the docs
+yarn lint       # eslint and prettier (`yarn format` fixes formatting)
+yarn typecheck
+yarn build
+yarn size       # bundle size limits
+```
+
+Please add a test for any bug fix or new behaviour.
+
+## Currencies
+
+`src/currencies/iso-4217.ts` is generated from the official ISO 4217 list.
+Don't edit it by hand; run `yarn currencies` to regenerate it, or
+`yarn currencies:check` to see whether it's out of date.
+
+## Commits
+
+Use one-line [conventional commits](https://www.conventionalcommits.org/),
+e.g. `fix(format): round non-decimal currencies before display`.

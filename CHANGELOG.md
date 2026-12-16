@@ -1,0 +1,87 @@
+# Changelog
+
+All notable changes to this project are documented here. The format is based
+on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+follows [Semantic Versioning](https://semver.org/).
+
+## [5.0.0] - Unreleased
+
+v5 rewrites the core. See [Upgrading from v4 to v5](docs/MIGRATING-v5.md) for
+before-and-after examples of every change below.
+
+### Breaking
+
+- Amounts are always major units: `Money(100)` is 100 dollars, not 100 cents.
+  Use `fromMinor()` for minor units.
+- `money.amount` is an exact decimal string in major units instead of a
+  bigdecimal.js object in minor units.
+- `toJSON()` returns Shopify's `MoneyV2` shape,
+  `{ amount: '19.99', currencyCode: 'USD' }`, and `fromJSON()` /
+  `fromMoneyV2()` require both fields.
+- Money in different currencies can't be added, subtracted or compared; it
+  throws `CurrencyMismatchError` instead of converting through the Mint.
+- `multiply()` and `divide()` take numbers only; use `ratio()` to divide money
+  by money.
+- Coercing Money to a number (`a < b`, `'' + money`) throws `TypeError`.
+- `new Mint()` needs `currencies`, and there is no implicit USD default.
+  `defaultPrecision` and `defaultRoundingMode` are now `precision` and
+  `roundingMode`, and rounding modes are strings such as `'halfEven'`.
+- `Money()` with no amount throws instead of returning zero.
+- `format()` takes `(locales, options)`; options in the first position throw
+  `TypeError`.
+- `MGA` and `MRU` now follow ISO 4217 (exponent 2, base 10). `ANG`, `BGN`,
+  `HRK`, `SLL` and `ZWL` moved to the historical group, and `VED` is now the
+  current Venezuelan bolívar digital.
+- Requires Node 22 or later. The package ships ESM and CommonJS through
+  `exports`; deep imports into `dist` aren't supported.
+
+### Added
+
+- `Exchange`, `StaticRateProvider` and the `RateProvider` interface for
+  explicit conversion, plus `money.convert(to, rate)`.
+- `allocate()` and `split()` with `roundRobin`, `roundRobinReverse` and
+  `nearest` strategies.
+- `abs()`, `round()`, `ratio()`, `toMinor()`, `isPositive()`, `isNegative()`,
+  `formatter()`, and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.
+- `MoneyError` and specific errors: `CurrencyMismatchError`,
+  `MissingCurrencyError`, `InvalidAmountError`, `InvalidCurrencyError`,
+  `InvalidRoundingModeError`, `InvalidAllocationError`, `DivisionByZeroError`
+  and `ResultTooLargeError`.
+- The currency list is generated from the official ISO 4217 data, adding
+  `XCG`, `SLE`, `ZWG`, `XAD` and the historical `VEF`. Every currency is a
+  tree-shakeable named export.
+- Formatting works from the exact decimal string, uses the Mint's rounding
+  mode, and never shows negative zero.
+
+### Removed
+
+- `toNumber()`, `toDecimal()`, `toFractional()`, `toMinorUnit()`, `toBigInt()`
+  and `clone()`. Use `amount` and `toMinor()`; Money is frozen, so it never
+  needs copying.
+- `mint.exchange`, `ExchangeStore`, `InMemoryExchangeStore`, `Rate`,
+  `addRate` and `refreshRates`.
+- `initGlobalMint`, `MintMissingError` and `ExchangeMissingError`.
+- The `Big`, `BigDecimal` and `RoundingMode` re-exports from bigdecimal.js.
+
+### Fixed
+
+- Conversion and display are exact for currencies whose minor unit isn't a
+  power of ten.
+- Large amounts no longer lose digits to floats when formatted or serialized.
+- Hostile or oversized input can't hang parsing or arithmetic; results that
+  grow too large throw `ResultTooLargeError`.
+
+## [4.1.1] - 2026-12-16
+
+### Fixed
+
+- Conversion uses both currencies' bases and divides exactly, so converting
+  to or from a currency with a non-decimal minor unit gives the right amount.
+- Scalar arguments to `multiply` and `divide` are treated as plain numbers.
+- Comparisons between currencies agree with `compareTo`.
+- `initGlobalMint` works without options.
+- `isMoney` is safe to call with `null` and primitives.
+- Examples and docs no longer show operations mutating Money.
+
+[5.0.0]: https://github.com/macdonaldr93/bloombug-money/compare/v4.1.1...HEAD
+[4.1.1]: https://github.com/macdonaldr93/bloombug-money/compare/v4.1.0...v4.1.1
