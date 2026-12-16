@@ -1,5 +1,3 @@
-import type { Currency } from './currency';
-
 export class MoneyError extends Error {
   constructor(message: string) {
     super(message);
@@ -25,13 +23,8 @@ export class MissingCurrencyError extends MoneyError {
 }
 
 export class UnknownCurrencyError extends MoneyError {
-  readonly code: string;
-
-  // Accepts a v4 Currency object until B4 removes its callers.
-  constructor(currency: Currency | string) {
-    const code = typeof currency === 'string' ? currency : currency.isoCode;
+  constructor(readonly code: string) {
     super(`Unknown currency '${code}'`);
-    this.code = code;
     this.name = 'UnknownCurrencyError';
   }
 }
@@ -78,19 +71,4 @@ function describe(input: unknown): string {
           : 'object'
         : String(input);
   return text.length > 64 ? `${text.slice(0, 61)}...` : text;
-}
-
-// v4 errors, kept until B4 deletes their callers.
-export class MintMissingError extends MoneyError {
-  constructor() {
-    super('You must provide a Mint context');
-    this.name = 'ContextMissingError';
-  }
-}
-
-export class ExchangeMissingError extends MoneyError {
-  constructor() {
-    super('You must provide an exchange to convert currencies');
-    this.name = 'ExchangeMissingError';
-  }
 }

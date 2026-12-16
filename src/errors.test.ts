@@ -54,16 +54,6 @@ describe('errors', () => {
     expect(new UnknownCurrencyError('XYZ').code).toBe('XYZ');
   });
 
-  it('accepts a currency object for UnknownCurrencyError', () => {
-    const error = new UnknownCurrencyError({
-      isoCode: 'XYZ',
-      base: 10,
-      exponent: 2,
-    });
-    expect(error.code).toBe('XYZ');
-    expect(error.message).toBe("Unknown currency 'XYZ'");
-  });
-
   describe('InvalidAmountError input description', () => {
     it('truncates long input', () => {
       expect(
