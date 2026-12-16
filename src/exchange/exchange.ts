@@ -30,9 +30,12 @@ export class Exchange {
     }
 
     const rate = this.getRate(money.currency, to);
-    const exponent = to.exponent - money.currency.exponent;
-    const factor = to.base ** exponent;
-    const amount = money.amount.multiply(rate).multiply(factor);
+    const fromFactor = Big(money.currency.base).pow(money.currency.exponent);
+    const toFactor = Big(to.base).pow(to.exponent);
+    const amount = money.amount
+      .multiply(rate)
+      .multiply(toFactor)
+      .divideWithMathContext(fromFactor, this.mint.mathContext);
 
     return this.mint.Money(amount, to);
   }

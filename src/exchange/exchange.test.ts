@@ -1,9 +1,9 @@
 import { Big } from 'bigdecimal.js';
-import { CAD, ISK, MRU, USD } from '../currencies';
+import { CAD, ISK, JPY, MRU, USD } from '../currencies';
 import { Mint } from '../mint';
 
 describe('Exchange', () => {
-  const currencies = { CAD, USD };
+  const currencies = { CAD, JPY, USD };
 
   it('adds the rate as number', () => {
     const { exchange } = new Mint({ currencies });
@@ -85,12 +85,25 @@ describe('Exchange', () => {
         defaultLocale: 'en-US',
       });
 
-      exchange.addRate(USD, MRU, '39.5500');
+      exchange.addRate(USD, MRU, '39.55');
       exchange.addRate(MRU, USD, '0.0253');
 
-      const money = exchange.convert(Money(3599, MRU), USD);
+      const usd = exchange.convert(Money(3599, MRU), USD); // 719.8 MRU
+      expect(usd.toMinorUnit()).toBe(1821);
+      expect(usd.toString()).toEqual('$18.21');
 
-      expect(money.toString()).toEqual('$9.11');
+      const mru = exchange.convert(Money(100, USD), MRU); // $1.00
+      expect(mru.toNumber()).toBe(39.55);
+    });
+
+    it('converts between currencies with different exponents', () => {
+      const { exchange, Money } = new Mint({ currencies });
+
+      exchange.addRate(USD, JPY, '150');
+
+      expect(exchange.convert(Money(10000, USD), JPY).toMinorUnit()).toBe(
+        15000
+      );
     });
 
     it('throws if rate is unknown', () => {
