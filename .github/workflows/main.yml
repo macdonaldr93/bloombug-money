@@ -27,9 +27,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: yarn
       - run: yarn install --frozen-lockfile --ignore-scripts
-      # Formatting is platform independent; skip it where git checks out CRLF
-      - if: runner.os == 'Linux'
-        run: yarn lint
+      - run: yarn lint
       - run: yarn typecheck
       - run: yarn test --coverage
       - run: yarn build
