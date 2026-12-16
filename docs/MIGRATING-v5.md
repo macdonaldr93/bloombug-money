@@ -233,7 +233,8 @@ unit first.
 
 `toJSON()` now returns Shopify's `MoneyV2` shape, with the amount as a decimal
 string in major units and the code under `currencyCode`. Read it back with
-`fromJSON` or `fromMoneyV2`.
+`fromJSON` or `fromMoneyV2`; both need a `currencyCode` and throw
+`MissingCurrencyError` without one, whatever the Mint's default currency.
 
 ```js
 import { Mint, USD } from '@bloombug/money';

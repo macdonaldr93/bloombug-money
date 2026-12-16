@@ -426,14 +426,32 @@ describe('Mint', () => {
       ).toBe('5.00');
     });
 
-    it('needs a currencyCode unless the Mint has a default currency', () => {
-      expect(() => mint.fromMoneyV2({ amount: '1' } as never)).toThrow(
+    it('needs a currencyCode even when the Mint has a default currency', () => {
+      const withDefault = new Mint({ currencies, defaultCurrency: 'CAD' });
+      for (const m of [mint, withDefault]) {
+        for (const input of [
+          { amount: '1' },
+          { amount: '1', currencyCode: undefined },
+        ]) {
+          expect(() => m.fromMoneyV2(input as never)).toThrow(
+            MissingCurrencyError
+          );
+          expect(() => m.fromJSON(input as never)).toThrow(
+            'MoneyV2 object has no currencyCode'
+          );
+        }
+      }
+    });
+
+    it('suggests currencyCode for a snake_case payload', () => {
+      const withDefault = new Mint({ currencies, defaultCurrency: USD });
+      const payload = { amount: '1', currency_code: 'CAD' };
+      expect(() => withDefault.fromMoneyV2(payload as never)).toThrow(
         MissingCurrencyError
       );
-      const withDefault = new Mint({ currencies, defaultCurrency: 'CAD' });
-      const money = withDefault.fromMoneyV2({ amount: '1' } as never);
-      expect(money.currency).toBe(CAD);
-      expect(money.amount).toBe('1.00');
+      expect(() => withDefault.fromMoneyV2(payload as never)).toThrow(
+        'MoneyV2 object has no currencyCode; did you mean currencyCode instead of currency_code?'
+      );
     });
 
     it('rejects a currencyCode that is not a string', () => {

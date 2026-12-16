@@ -105,8 +105,23 @@ fromMinor(1999, 'JPY').amount; // => '1999'
 fromMoneyV2({ amount: '29.99', currencyCode: 'USD' }).format(); // => '$29.99'
 ```
 
-`fromMoneyV2` also takes an object with no `currencyCode`, in which case the
-default currency applies. `mint.fromJSON` is the same function.
+`fromMoneyV2` needs both fields, even when the Mint has a default currency: a
+payload you stored or received has to say what currency it's in, so a missing
+`currencyCode` throws `MissingCurrencyError` rather than quietly becoming the
+default. A snake_case `currency_code` gets a hint in the message. Map other
+shapes to `{ amount, currencyCode }` yourself. `mint.fromJSON` is the same
+function.
+
+```js
+import { Mint, CAD, USD } from '@bloombug/money';
+
+const { fromMoneyV2 } = new Mint({
+  currencies: { CAD, USD },
+  defaultCurrency: USD,
+});
+
+fromMoneyV2({ amount: '1', currency_code: 'CAD' }); // throws MissingCurrencyError
+```
 
 Strings must be plain decimals: `'1000.50'`, `'-3'` and `'1e3'` are fine, while
 `'1,000.50'`, `'$5'` and `' 5'` throw `InvalidAmountError`. Parse user input
@@ -509,18 +524,18 @@ definition.
 Everything the library throws about bad values or config extends `MoneyError`,
 so one `instanceof` check catches them all.
 
-| Error                      | When                                                                                    |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| `InvalidAmountError`       | An amount, rate or `MoneyV2` object can't be read.                                      |
-| `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `currency` is the key. |
-| `InvalidRoundingModeError` | A rounding mode isn't one of the seven listed above. `mode` is the value given.         |
-| `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                           |
-| `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.   |
-| `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`.                            |
-| `UnknownCurrencyError`     | The currency isn't registered with the Mint. `code` is the code given.                  |
-| `UnknownRateError`         | The rate provider has no rate for the pair. `from` and `to` are the codes.              |
-| `DivisionByZeroError`      | `divide(0)`, or `ratio()` with a zero amount.                                           |
-| `ResultTooLargeError`      | A result is too large or too precise to represent.                                      |
+| Error                      | When                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `InvalidAmountError`       | An amount, rate or `MoneyV2` object can't be read.                                                        |
+| `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `currency` is the key.                   |
+| `InvalidRoundingModeError` | A rounding mode isn't one of the seven listed above. `mode` is the value given.                           |
+| `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                                             |
+| `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.                     |
+| `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`, or a `MoneyV2` object has no `currencyCode`. |
+| `UnknownCurrencyError`     | The currency isn't registered with the Mint. `code` is the code given.                                    |
+| `UnknownRateError`         | The rate provider has no rate for the pair. `from` and `to` are the codes.                                |
+| `DivisionByZeroError`      | `divide(0)`, or `ratio()` with a zero amount.                                                             |
+| `ResultTooLargeError`      | A result is too large or too precise to represent.                                                        |
 
 Programming mistakes throw native errors instead, the way `Intl` does:
 `TypeError` for passing something that isn't Money where Money is expected (or

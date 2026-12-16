@@ -77,9 +77,12 @@ export class ResultTooLargeError extends MoneyError {
   }
 }
 
+/** No currency was given where one is needed: no defaultCurrency to fall back on, or a MoneyV2 object without a currencyCode. */
 export class MissingCurrencyError extends MoneyError {
-  constructor() {
-    super('No currency given and the Mint has no defaultCurrency');
+  constructor(
+    message = 'No currency given and the Mint has no defaultCurrency'
+  ) {
+    super(message);
     this.name = 'MissingCurrencyError';
   }
 }

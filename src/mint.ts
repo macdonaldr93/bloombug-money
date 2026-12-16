@@ -127,8 +127,9 @@ export class Mint {
 
   /**
    * Creates money from Shopify's MoneyV2 shape, which is also what Money#toJSON() returns.
-   * A missing currencyCode falls back to the Mint's defaultCurrency
-   * (MissingCurrencyError if there is none); a missing amount is an error.
+   * Both fields are required: a stored or sent payload must say its currency,
+   * so a missing currencyCode is a MissingCurrencyError even when the Mint has a
+   * defaultCurrency (use Money(amount) for that fallback).
    */
   readonly fromMoneyV2 = (input: MoneyV2): Money => {
     if (typeof input !== 'object' || input === null) {
@@ -142,7 +143,15 @@ export class Mint {
     if (typeof amount !== 'string' && typeof amount !== 'number') {
       throw new InvalidAmountError(amount, 'is not a MoneyV2 amount');
     }
-    if (currencyCode !== undefined && typeof currencyCode !== 'string') {
+    if (currencyCode === undefined) {
+      const hint = Object.hasOwn(input, 'currency_code')
+        ? '; did you mean currencyCode instead of currency_code?'
+        : '';
+      throw new MissingCurrencyError(
+        `MoneyV2 object has no currencyCode${hint}`
+      );
+    }
+    if (typeof currencyCode !== 'string') {
       throw new InvalidAmountError(input, 'is not a MoneyV2 object');
     }
     return this.Money(amount, currencyCode);
