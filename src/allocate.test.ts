@@ -1,5 +1,18 @@
+import fc from 'fast-check';
 import { type AllocationStrategy, allocateMinor } from './allocate';
-import { parseDecimal } from './decimal';
+import {
+  add,
+  cmp,
+  type Decimal,
+  divToScale,
+  fromBigInt,
+  mul,
+  parseDecimal,
+  roundToScale,
+  sign,
+  sub,
+  toBigInt,
+} from './decimal';
 import { InvalidAllocationError } from './errors';
 
 const w = (...values: (string | number)[]) =>
@@ -88,5 +101,69 @@ describe('allocateMinor', () => {
       'Invalid allocation: unknown strategy object'
     );
     expect(toString).not.toHaveBeenCalled();
+  });
+});
+
+/** The straightforward decimal version: floor each exact share at 40 digits. */
+function referenceAllocate(
+  total: bigint,
+  weights: Decimal[],
+  strategy: AllocationStrategy
+): bigint[] {
+  const sum = weights.reduce(add, fromBigInt(0n));
+  const negative = total < 0n;
+  const absTotal = fromBigInt(negative ? -total : total);
+  const exact = weights.map((x) =>
+    divToScale(mul(absTotal, x), sum, 40, 'down')
+  );
+  const shares = exact.map((e) => toBigInt(roundToScale(e, 0, 'down')));
+  const remainders = exact.map((e, i) => sub(e, fromBigInt(shares[i])));
+  let leftover = toBigInt(absTotal) - shares.reduce((a, b) => a + b, 0n);
+  const eligible = weights.map((_, i) => i).filter((i) => sign(weights[i]) > 0);
+  const order =
+    strategy === 'roundRobin'
+      ? eligible
+      : strategy === 'roundRobinReverse'
+        ? [...eligible].reverse()
+        : [...eligible].sort((a, b) => {
+            const order = cmp(remainders[b], remainders[a]);
+            return order !== 0 ? order : a - b;
+          });
+  for (const i of order) {
+    if (leftover === 0n) break;
+    shares[i] += 1n;
+    leftover -= 1n;
+  }
+  return negative ? shares.map((x) => -x) : shares;
+}
+
+describe('allocateMinor matches the plain decimal computation', () => {
+  const weight = fc
+    .tuple(
+      fc.oneof(
+        fc.bigInt({ min: 0n, max: 1000n }),
+        fc.bigInt({ min: 0n, max: 10n ** 60n })
+      ),
+      fc.oneof(
+        fc.integer({ min: -3, max: 8 }),
+        fc.integer({ min: -1000, max: 1000 })
+      )
+    )
+    .map(([c, e]) => parseDecimal(`${c}e${e}`));
+  it('for weights at mixed scales in every strategy', () => {
+    fc.assert(
+      fc.property(
+        fc.bigInt({ min: -(10n ** 20n), max: 10n ** 20n }),
+        fc.array(weight, { minLength: 1, maxLength: 12 }),
+        fc.constantFrom(...strategies),
+        (total, weights, strategy) => {
+          fc.pre(weights.some((x) => sign(x) > 0));
+          expect(allocateMinor(total, weights, strategy)).toEqual(
+            referenceAllocate(total, weights, strategy)
+          );
+        }
+      ),
+      { numRuns: 1000 }
+    );
   });
 });

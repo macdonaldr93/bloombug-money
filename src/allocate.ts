@@ -1,25 +1,19 @@
-import {
-  add,
-  cmp,
-  type Decimal,
-  divToScale,
-  fromBigInt,
-  mul,
-  roundToScale,
-  sign,
-  sub,
-  toBigInt,
-} from './decimal';
+import { type Decimal, decimalParts } from './decimal';
 import { describeInput, InvalidAllocationError } from './errors';
 
 export type AllocationStrategy = 'roundRobin' | 'roundRobinReverse' | 'nearest';
 
 /** Digits kept when computing exact shares; only the integer part and remainder order matter. */
-const SHARE_SCALE = 40;
+const SHARE_UNIT = 10n ** 40n;
 
 /**
  * Splits an integer number of minor units by relative weights without losing or inventing units.
  * Each share is floored; leftover units go one at a time to non-zero-weight parts in strategy order.
+ *
+ * Works on integers: every weight is brought to the largest weight scale, with
+ * each distinct power of ten computed once, so many weights at mixed scales
+ * don't recompute thousand-digit powers. Share i is then total·c_i / Σc,
+ * floored at 40 decimal places, exactly as the decimal division would be.
  */
 export function allocateMinor(
   total: bigint,
@@ -27,26 +21,46 @@ export function allocateMinor(
   strategy: AllocationStrategy = 'roundRobin'
 ): bigint[] {
   if (weights.length === 0) throw new InvalidAllocationError('no ratios given');
-  if (weights.some((w) => sign(w) < 0)) {
-    throw new InvalidAllocationError('ratios must not be negative');
+  const parts = weights.map(decimalParts);
+  let scale = parts[0].scale;
+  for (const part of parts) {
+    if (part.coefficient < 0n) {
+      throw new InvalidAllocationError('ratios must not be negative');
+    }
+    if (part.scale > scale) scale = part.scale;
   }
-  const sum = weights.reduce(add, fromBigInt(0n));
-  if (sign(sum) === 0) {
+  const powers = new Map<number, bigint>();
+  const coefficients = parts.map(({ coefficient, scale: own }) => {
+    const shift = scale - own;
+    if (shift === 0 || coefficient === 0n) return coefficient;
+    let power = powers.get(shift);
+    if (power === undefined) {
+      power = 10n ** BigInt(shift);
+      powers.set(shift, power);
+    }
+    return coefficient * power;
+  });
+  const sum = coefficients.reduce((a, b) => a + b, 0n);
+  if (sum === 0n) {
     throw new InvalidAllocationError('ratios must not all be zero');
   }
 
   const negative = total < 0n;
   const absTotal = negative ? -total : total;
-  const bigTotal = fromBigInt(absTotal);
+  const scaledTotal = absTotal * SHARE_UNIT;
 
-  const exact = weights.map((w) =>
-    divToScale(mul(bigTotal, w), sum, SHARE_SCALE, 'down')
-  );
-  const shares = exact.map((e) => toBigInt(roundToScale(e, 0, 'down')));
-  const remainders = exact.map((e, i) => sub(e, fromBigInt(shares[i])));
+  const shares: bigint[] = [];
+  const remainders: bigint[] = [];
+  for (const c of coefficients) {
+    const exact = (scaledTotal * c) / sum;
+    shares.push(exact / SHARE_UNIT);
+    remainders.push(exact % SHARE_UNIT);
+  }
 
   let leftover = absTotal - shares.reduce((a, b) => a + b, 0n);
-  const eligible = weights.map((_, i) => i).filter((i) => sign(weights[i]) > 0);
+  const eligible = coefficients
+    .map((_, i) => i)
+    .filter((i) => coefficients[i] > 0n);
 
   for (const i of distributionOrder(eligible, remainders, strategy)) {
     if (leftover === 0n) break;
@@ -58,7 +72,7 @@ export function allocateMinor(
 
 function distributionOrder(
   eligible: number[],
-  remainders: Decimal[],
+  remainders: bigint[],
   strategy: AllocationStrategy
 ): number[] {
   switch (strategy) {
@@ -68,8 +82,8 @@ function distributionOrder(
       return [...eligible].reverse();
     case 'nearest':
       return [...eligible].sort((a, b) => {
-        const order = cmp(remainders[b], remainders[a]);
-        return order !== 0 ? order : a - b;
+        const [x, y] = [remainders[a], remainders[b]];
+        return x === y ? a - b : x < y ? 1 : -1;
       });
     default:
       return invalidStrategy(strategy);
