@@ -32,9 +32,17 @@ function safeComment(s) {
     .trim();
 }
 
+/** Quotes untrusted text for an error message, truncated and escaped. */
+function quote(value) {
+  return JSON.stringify(String(value).slice(0, 20));
+}
+
 /** Downloads `url` as UTF-8 text, refusing redirects and bodies over MAX_BYTES. */
 export async function download(url) {
-  const res = await fetch(url, { redirect: 'error' });
+  const res = await fetch(url, {
+    redirect: 'error',
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!res.ok) {
     throw new Error(`Failed to download ISO 4217 list: HTTP ${res.status}`);
   }
@@ -60,23 +68,34 @@ export function parseList(xml, { minCurrencies = MIN_CURRENCIES } = {}) {
   if (!published) throw new Error('Could not find publication date');
 
   const byCode = new Map();
-  for (const [, entry] of xml.matchAll(/<CcyNtry>([\s\S]*?)<\/CcyNtry>/g)) {
+  for (const piece of xml.split('<CcyNtry>').slice(1)) {
+    const end = piece.indexOf('</CcyNtry>');
+    if (end === -1) {
+      throw new Error('Malformed ISO 4217 list: unterminated entry');
+    }
+    const entry = piece.slice(0, end);
     const code = entry.match(/<Ccy>([^<]*)<\/Ccy>/)?.[1];
     const units = entry.match(/<CcyMnrUnts>([^<]*)<\/CcyMnrUnts>/)?.[1];
-    const name = entry.match(/<CcyNm[^>]*>([^<]*)<\/CcyNm>/)?.[1] ?? '';
-    if (!code) continue; // e.g. Antarctica has no currency
+    const name = entry.match(/<CcyNm(?:\s[^<>]*)?>([^<]*)<\/CcyNm>/)?.[1] ?? '';
+    if (code === undefined) {
+      if (/<Ccy(?![A-Za-z])/.test(entry)) {
+        throw new Error('Unparseable currency code in entry');
+      }
+      continue; // e.g. Antarctica has no currency
+    }
     if (!/^[A-Z]{3}$/.test(code)) {
-      throw new Error(`Unexpected currency code: ${code}`);
+      throw new Error(`Unexpected currency code: ${quote(code)}`);
     }
     if (units === 'N.A.') continue; // precious metals, testing codes, XXX
     if (!/^\d$/.test(units ?? '')) {
-      throw new Error(`Unexpected minor units for ${code}: ${units}`);
+      throw new Error(`Unexpected minor units for ${code}: ${quote(units)}`);
     }
-    byCode.set(code, {
-      code,
-      exponent: Number(units),
-      name: safeComment(name),
-    });
+    const exponent = Number(units);
+    const existing = byCode.get(code);
+    if (existing && existing.exponent !== exponent) {
+      throw new Error(`Conflicting minor units for ${code}`);
+    }
+    byCode.set(code, { code, exponent, name: safeComment(name) });
   }
   if (byCode.size < minCurrencies) {
     throw new Error(`Only ${byCode.size} currencies parsed; refusing to write`);

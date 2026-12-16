@@ -55,6 +55,58 @@ describe('parseList', () => {
     );
   });
 
+  it('rejects a code that reappears with different minor units', () => {
+    expect(() =>
+      parse(list(entry('Euro', 'EUR', '2'), entry('Euro', 'EUR', '3')))
+    ).toThrow('Conflicting minor units for EUR');
+  });
+
+  it('does not echo raw network text in errors', () => {
+    expect(() => parse(list(entry('Bad', 'X\n::error::pwned', '2')))).toThrow(
+      /^Unexpected currency code: "X\\n::error::pwned"$/
+    );
+    expect(() => parse(list(entry('Bad', 'USD', '1\n::error::pwned')))).toThrow(
+      /^Unexpected minor units for USD: "1\\n::error::pwned"$/
+    );
+  });
+
+  it('rejects an entry whose currency code cannot be parsed', () => {
+    const attr =
+      '<CcyNtry><CcyNm>Euro</CcyNm><Ccy x="1">EUR</Ccy><CcyMnrUnts>2</CcyMnrUnts></CcyNtry>';
+    const cdata =
+      '<CcyNtry><CcyNm>Euro</CcyNm><Ccy><![CDATA[EUR]]></Ccy><CcyMnrUnts>2</CcyMnrUnts></CcyNtry>';
+
+    expect(() => parse(list(attr))).toThrow(
+      'Unparseable currency code in entry'
+    );
+    expect(() => parse(list(cdata))).toThrow(
+      'Unparseable currency code in entry'
+    );
+  });
+
+  it('rejects an unterminated entry', () => {
+    expect(() =>
+      parse(list(entry('Euro', 'EUR', '2'), '<CcyNtry><Ccy>USD</Ccy>'))
+    ).toThrow('Malformed ISO 4217 list: unterminated entry');
+  });
+
+  it('fails fast on many unterminated entries', { timeout: 2000 }, () => {
+    const start = performance.now();
+    expect(() => parse(list('<CcyNtry>'.repeat(222000)))).toThrow(
+      'unterminated entry'
+    );
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it('parses a pathological name quickly', { timeout: 2000 }, () => {
+    const hostile = `<CcyNtry><Ccy>EUR</Ccy><CcyMnrUnts>2</CcyMnrUnts>${'<CcyNm'.repeat(330000)}</CcyNtry>`;
+    const start = performance.now();
+    const { currencies } = parse(list(hostile));
+
+    expect(performance.now() - start).toBeLessThan(1000);
+    expect(currencies).toEqual([{ code: 'EUR', exponent: 2, name: '' }]);
+  });
+
   it('refuses a suspiciously short list by default', () => {
     expect(() => parseList(list(entry('Euro', 'EUR', '2')))).toThrow(
       'Only 1 currencies parsed'
