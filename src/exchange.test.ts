@@ -51,8 +51,8 @@ describe('StaticRateProvider', () => {
       USD: { JPY: '151.20' },
     };
     const p = new StaticRateProvider(table);
-    table.USD!.JPY = '1';
-    table.USD!.CAD = '2';
+    table.USD.JPY = '1';
+    table.USD.CAD = '2';
     table.CAD = { USD: '3' };
     expect(p.getRate('USD', 'JPY')).toBe('151.20');
     expect(p.getRate('USD', 'CAD')).toBeUndefined();
@@ -104,7 +104,7 @@ describe('StaticRateProvider', () => {
       expect(
         () =>
           new StaticRateProvider({
-            USD: { JPY: rate as unknown as string },
+            USD: { JPY: rate as string },
           })
       ).toThrow(InvalidAmountError);
     }
@@ -198,7 +198,7 @@ describe('Exchange', () => {
   });
 
   it('throws UnknownRateError when the provider returns null', () => {
-    const ex = new Exchange({ getRate: () => null as never });
+    const ex = new Exchange({ getRate: () => null });
     expect(() => ex.convert(Money('1', 'USD'), 'CAD')).toThrow(
       UnknownRateError
     );

@@ -236,6 +236,7 @@ describe('Money#format negative zero', () => {
     expect(Money('-0.001', 'USD').format()).toBe('$0.00');
     expect(Money('-0.4', 'JPY').format()).toBe('¥0');
     expect(Money('-0.001', 'USD').formatter().format('-0.001')).toBe('$0.00');
+    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- testing template literal coercion
     expect(`${Money('-0.001', 'USD')}`).toBe('$0.00');
   });
 
@@ -278,6 +279,7 @@ describe('Money#toLocaleString / toString', () => {
     const m = Money('19.99', 'USD');
     expect(m.toString()).toBe('$19.99');
     expect(String(m)).toBe('$19.99');
+    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- testing template literal coercion
     expect(`${m}`).toBe('$19.99');
   });
 

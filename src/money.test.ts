@@ -10,7 +10,7 @@ import {
   ResultTooLargeError,
   UnknownCurrencyError,
 } from './errors';
-import { Mint } from './mint';
+import { Mint, type MoneyV2 } from './mint';
 import { Money as MoneyClass } from './money';
 
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
@@ -92,7 +92,7 @@ describe('Money', () => {
     });
 
     it('is false for things that are not Money', () => {
-      expect(Money('1').equals({} as MoneyClass)).toBe(false);
+      expect(Money('1').equals(Object.create(null) as MoneyClass)).toBe(false);
     });
   });
 
@@ -395,7 +395,8 @@ describe('Money', () => {
       ['0.1', 'XB5', undefined, '0.2'],
     ])('rounds %s %s (%s) to %s', (input, code, mode, expected) => {
       const m = Money(input, code);
-      const rounded = mode ? m.round(mode as 'halfEven') : m.round();
+      const rounded =
+        mode === undefined ? m.round() : m.round(mode as RoundingMode);
       expect(rounded.amount).toBe(expected);
     });
   });
@@ -535,7 +536,7 @@ describe('Money', () => {
 
     it('keeps large values exact', () => {
       const m = Money('90071992547409.93', 'USD');
-      const parsed = JSON.parse(JSON.stringify(m));
+      const parsed = JSON.parse(JSON.stringify(m)) as MoneyV2;
       expect(parsed.amount).toBe('90071992547409.93');
       expect(mint.fromJSON(parsed).equals(m)).toBe(true);
     });
@@ -550,8 +551,10 @@ describe('Money', () => {
     it.each<[string, () => unknown]>([
       ['>', () => loose > 5],
       ['<', () => loose < 5],
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- testing numeric coercion
       ['unary +', () => +loose],
       ['== 5', () => (loose as unknown) == 5],
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- testing string concatenation
       ["'' +", () => '' + (m as unknown as string)],
       ['valueOf()', () => m.valueOf()],
       ['Number()', () => Number(m)],
@@ -560,6 +563,7 @@ describe('Money', () => {
     });
 
     it('converts to a string through template literals and String()', () => {
+      // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- testing template literal coercion
       expect(`${m}`).toBe('$19.99');
       expect(String(m)).toBe('$19.99');
       expect(m.toString()).toBe('$19.99');
@@ -726,7 +730,7 @@ describe('Money', () => {
 
     it('rejects more than 100000 ratios', () => {
       expect(() =>
-        Money('1', 'USD').allocate(new Array(100_001).fill(1))
+        Money('1', 'USD').allocate(new Array<number>(100_001).fill(1))
       ).toThrow(InvalidAllocationError);
     });
 

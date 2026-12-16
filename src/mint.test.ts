@@ -27,7 +27,7 @@ const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
 
 describe('mathContextOf', () => {
   it('throws for anything that is not a Mint', () => {
-    expect(() => mathContextOf({} as Mint)).toThrow(TypeError);
+    expect(() => mathContextOf(Object.create(null) as Mint)).toThrow(TypeError);
   });
 });
 
@@ -207,7 +207,10 @@ describe('Mint', () => {
         },
       };
       const sneaky = Object.freeze(
-        Object.assign(Object.create(proto), { isoCode: 'USD', exponent: 2 })
+        Object.assign(Object.create(proto) as object, {
+          isoCode: 'USD',
+          exponent: 2,
+        })
       );
       const mint = new Mint({ currencies: { USD: sneaky } });
 

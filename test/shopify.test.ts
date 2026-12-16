@@ -4,6 +4,7 @@ import {
   currencies,
   InvalidAmountError,
   Mint,
+  type MoneyV2,
   USD,
 } from '../src';
 import { cart, moneyV2, restOrder } from './fixtures/shopify';
@@ -27,9 +28,9 @@ describe('GraphQL MoneyV2', () => {
   it('round-trips through toJSON', () => {
     const money = mint.fromMoneyV2(moneyV2);
     expect(money.toJSON()).toEqual(moneyV2);
-    expect(mint.fromJSON(JSON.parse(JSON.stringify(money))).equals(money)).toBe(
-      true
-    );
+    expect(
+      mint.fromJSON(JSON.parse(JSON.stringify(money)) as MoneyV2).equals(money)
+    ).toBe(true);
   });
 });
 

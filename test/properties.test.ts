@@ -8,6 +8,7 @@ import {
   InvalidAmountError,
   JPY,
   Mint,
+  type MoneyV2,
   USD,
 } from '../src';
 
@@ -70,7 +71,7 @@ describe('arithmetic', () => {
         expect(a.gt(b)).toBe(c === 1);
         expect(a.lt(b)).toBe(c === -1);
         expect(a.equals(b)).toBe(c === 0);
-        expect(b.compare(a)).toBe(-c || 0);
+        expect(b.compare(a)).toBe(c === 0 ? 0 : -c);
       }),
       params
     );
@@ -193,7 +194,7 @@ describe('serialisation', () => {
   it('round-trips through JSON text', () => {
     fc.assert(
       fc.property(money, (m) =>
-        mint.fromJSON(JSON.parse(JSON.stringify(m))).equals(m)
+        mint.fromJSON(JSON.parse(JSON.stringify(m)) as MoneyV2).equals(m)
       ),
       params
     );

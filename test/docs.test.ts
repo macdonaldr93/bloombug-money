@@ -33,7 +33,7 @@ interface Sample {
 function samples(file: string): Sample[] {
   const text = readFileSync(join(root, file), 'utf8');
   return [...text.matchAll(BLOCK)]
-    .filter((match) => match[2] === undefined)
+    .filter((match) => match[2] !== ' no-run')
     .map((match) => ({
       file,
       line: text.slice(0, match.index).split('\n').length,
@@ -78,7 +78,9 @@ function __throws(fn, name) {
 `;
 
 const dir = mkdtempSync(join(tmpdir(), 'money-docs-'));
-afterAll(() => rmSync(dir, { recursive: true, force: true }));
+afterAll(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
 
 describe.each(files)('%s', (file) => {
   const list = samples(file);
