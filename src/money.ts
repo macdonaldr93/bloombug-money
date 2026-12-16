@@ -71,7 +71,7 @@ export class Money {
   equals(other: Money): boolean {
     return (
       other instanceof Money &&
-      other.currency.isoCode === this.currency.isoCode &&
+      sameCurrency(this.currency, other.currency) &&
       this.#value.compareTo(other.#value) === 0
     );
   }
@@ -260,11 +260,11 @@ export class Money {
   #assertSameCurrency(other: Money): void {
     if (!(other instanceof Money))
       throw new TypeError('Expected a Money value');
-    if (other.currency.isoCode !== this.currency.isoCode) {
-      throw new CurrencyMismatchError(
-        this.currency.isoCode,
-        other.currency.isoCode
-      );
+    const [a, b] = [this.currency, other.currency];
+    if (!sameCurrency(a, b)) {
+      throw a.isoCode === b.isoCode
+        ? new CurrencyMismatchError(describeUnits(a), describeUnits(b))
+        : new CurrencyMismatchError(a.isoCode, b.isoCode);
     }
   }
 }
@@ -286,6 +286,22 @@ export function createMoney(
     mint: Mint
   ) => Money;
   return new Ctor(TOKEN, value, currency, mint);
+}
+
+/** Same code, exponent and minor-unit base: Mints can register different definitions under one code. */
+function sameCurrency(a: Currency, b: Currency): boolean {
+  return (
+    a === b ||
+    (a.isoCode === b.isoCode &&
+      a.exponent === b.exponent &&
+      minorUnitBase(a) === minorUnitBase(b))
+  );
+}
+
+/** e.g. "USD (exponent 2)", or "XB5 (exponent 1, base 5)" for non-decimal minor units. */
+function describeUnits(c: Currency): string {
+  const base = minorUnitBase(c);
+  return `${c.isoCode} (exponent ${c.exponent}${base === 10 ? '' : `, base ${base}`})`;
 }
 
 function parseScalar(value: Scalar): BigDecimal {

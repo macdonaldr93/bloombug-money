@@ -71,6 +71,45 @@ describe('Money', () => {
     });
   });
 
+  describe('same code from different Mints', () => {
+    const other = new Mint({
+      currencies: { USD: { isoCode: 'USD', exponent: 6 }, XB5: XB5 },
+    });
+    const base10 = new Mint({
+      currencies: { XB5: { isoCode: 'XB5', exponent: 1 } },
+    });
+    const twin = new Mint({ currencies: { USD } });
+
+    it('treats a different exponent as a mismatch', () => {
+      const a = Money('1', 'USD');
+      const b = other.Money('1', 'USD');
+
+      expect(a.equals(b)).toBe(false);
+      expect(() => a.add(b)).toThrow(CurrencyMismatchError);
+      expect(() => a.subtract(b)).toThrow(CurrencyMismatchError);
+      expect(() => a.compare(b)).toThrow(CurrencyMismatchError);
+      expect(() => a.ratio(b)).toThrow(CurrencyMismatchError);
+      expect(() => a.add(b)).toThrow(/exponent 2.*exponent 6/);
+    });
+
+    it('treats a different minor-unit base as a mismatch', () => {
+      const a = Money('1', 'XB5');
+      const b = base10.Money('1', 'XB5');
+
+      expect(a.equals(b)).toBe(false);
+      expect(() => a.add(b)).toThrow(CurrencyMismatchError);
+    });
+
+    it('works for identical definitions', () => {
+      const a = Money('1', 'USD');
+      const b = twin.Money('1', 'USD');
+
+      expect(a.equals(b)).toBe(true);
+      expect(a.add(b).amount).toBe('2.00');
+      expect(Money('1', 'XB5').equals(other.Money('1', 'XB5'))).toBe(true);
+    });
+  });
+
   describe('comparison', () => {
     const one = Money('1.00');
     const two = Money('2.00');
