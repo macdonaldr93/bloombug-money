@@ -342,4 +342,157 @@ describe('Mint', () => {
       expect(mint.fromJSON).toBe(mint.fromMoneyV2);
     });
   });
+
+  describe('zero, sum, min and max', () => {
+    const mint = new Mint({ currencies: { ...currencies, XB5 } });
+    const withDefault = new Mint({ currencies, defaultCurrency: USD });
+    const { Money } = mint;
+    const usd = (a: string) => Money(a, 'USD');
+
+    describe('zero', () => {
+      it('is Money(0) in the given or default currency', () => {
+        expect(mint.zero('JPY').amount).toBe('0');
+        expect(mint.zero(BHD).currency).toBe(BHD);
+        expect(withDefault.zero().equals(withDefault.Money(0))).toBe(true);
+      });
+
+      it('needs a currency unless the Mint has a default', () => {
+        expect(() => mint.zero()).toThrow(MissingCurrencyError);
+        expect(() => mint.zero('EUR')).toThrow(UnknownCurrencyError);
+      });
+
+      it('works destructured', () => {
+        const { zero } = withDefault;
+        expect(zero().amount).toBe('0.00');
+      });
+    });
+
+    describe('sum', () => {
+      it('is zero for an empty list', () => {
+        expect(mint.sum([], 'CAD').equals(Money(0, 'CAD'))).toBe(true);
+        expect(withDefault.sum([]).currency).toBe(USD);
+        expect(() => mint.sum([])).toThrow(MissingCurrencyError);
+      });
+
+      it('returns an equal Money for one item', () => {
+        expect(mint.sum([usd('1.5')]).equals(usd('1.5'))).toBe(true);
+      });
+
+      it('adds many items exactly', () => {
+        const list = [usd('0.1'), usd('0.2'), usd('-0.05'), usd('29.999')];
+        const total = mint.sum(list);
+        expect(total.amount).toBe('30.249');
+        expect(total.equals(list.reduce((a, b) => a.add(b)))).toBe(true);
+        expect(mint.sum(list, 'USD').equals(total)).toBe(true);
+        expect(
+          mint.sum([Money('0.6', 'XB5'), Money('0.8', 'XB5')]).amount
+        ).toBe('1.4');
+      });
+
+      it('accepts any iterable, such as a generator', () => {
+        function* items() {
+          yield usd('1');
+          yield usd('2');
+        }
+        expect(mint.sum(items()).amount).toBe('3.00');
+        expect(mint.sum(new Set([usd('1'), usd('4')])).amount).toBe('5.00');
+      });
+
+      it('rejects mixed currencies', () => {
+        expect(() => mint.sum([usd('1'), Money('1', 'CAD')])).toThrow(
+          CurrencyMismatchError
+        );
+        expect(() => mint.sum([usd('1')], 'CAD')).toThrow(
+          CurrencyMismatchError
+        );
+      });
+
+      it('rejects items that are not Money', () => {
+        expect(() => mint.sum([usd('1'), 1 as never])).toThrow(TypeError);
+        expect(() => mint.sum([{ amount: '1' } as never], 'USD')).toThrow(
+          TypeError
+        );
+        expect(() => mint.sum('12' as never, 'USD')).toThrow(TypeError);
+      });
+
+      it('accepts Money from another Mint with the same definition', () => {
+        const other = new Mint({ currencies: { USD }, roundingMode: 'down' });
+        const total = mint.sum([usd('1'), other.Money('2', 'USD')]);
+        expect(total.amount).toBe('3.00');
+        // the result belongs to this Mint: it rounds with halfUp
+        expect(mint.sum([other.Money('0.005', 'USD')]).toMinor()).toBe(1n);
+      });
+
+      it('rejects Money whose code this Mint lacks or defines differently', () => {
+        const other = new Mint({
+          currencies: {
+            EUR: { isoCode: 'EUR', exponent: 2 },
+            USD: { isoCode: 'USD', exponent: 3 },
+          },
+        });
+        expect(() => mint.sum([other.Money('1', 'EUR')])).toThrow(
+          UnknownCurrencyError
+        );
+        expect(() => mint.sum([other.Money('1', 'USD')])).toThrow(
+          CurrencyMismatchError
+        );
+        expect(() => mint.sum([usd('1'), other.Money('1', 'USD')])).toThrow(
+          CurrencyMismatchError
+        );
+      });
+
+      it('is bounded', () => {
+        const precise = [usd('1e1000'), usd('1e-1000')];
+        expect(() => precise[0].add(precise[1])).toThrow(MoneyError);
+        expect(() => mint.sum(precise)).toThrow(MoneyError);
+      });
+
+      it('works destructured', () => {
+        const { sum } = mint;
+        expect(sum([usd('1')]).amount).toBe('1.00');
+      });
+    });
+
+    describe.each(['min', 'max'] as const)('%s', (name) => {
+      const pick = (...list: ReturnType<typeof usd>[]) => mint[name](...list);
+
+      it('returns the smallest or largest original instance', () => {
+        const [a, b, c] = [usd('1'), usd('-2'), usd('3')];
+        expect(pick(a)).toBe(a);
+        expect(pick(a, b, c)).toBe(name === 'min' ? b : c);
+      });
+
+      it('returns the first of equal values', () => {
+        const [a, b] = [usd('1'), usd('1.00')];
+        expect(pick(a, b)).toBe(a);
+        expect(pick(b, a)).toBe(b);
+        const z = usd('0');
+        expect(pick(z, a, b)).toBe(name === 'min' ? z : a);
+      });
+
+      it('needs at least one argument', () => {
+        expect(() => pick()).toThrow(TypeError);
+      });
+
+      it('rejects mixed currencies and non-Money', () => {
+        expect(() => pick(usd('1'), Money('1', 'CAD'))).toThrow(
+          CurrencyMismatchError
+        );
+        expect(() => pick(1 as never)).toThrow(TypeError);
+        expect(() => pick(usd('1'), 1 as never)).toThrow(TypeError);
+      });
+
+      it('accepts Money from another Mint with the same definition', () => {
+        const other = new Mint({ currencies: { USD } }).Money('5', 'USD');
+        const one = usd('1');
+        expect(pick(one, other)).toBe(name === 'min' ? one : other);
+      });
+
+      it('works destructured', () => {
+        const fn = mint[name];
+        const a = usd('1');
+        expect(fn(a)).toBe(a);
+      });
+    });
+  });
 });

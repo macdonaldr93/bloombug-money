@@ -19,7 +19,7 @@ import {
   MoneyError,
   UnknownCurrencyError,
 } from './errors';
-import { createMoney, type Money } from './money';
+import { createMoney, type Money, pickMoney, sumMoney } from './money';
 
 export interface MintConfig {
   currencies: Record<string, Currency>;
@@ -139,6 +139,52 @@ export class Mint {
   };
 
   readonly fromJSON = this.fromMoneyV2;
+
+  /**
+   * Zero in `currency`, or the Mint's defaultCurrency (MissingCurrencyError if there is none).
+   *
+   * @example
+   * zero('USD').format(); // '$0.00'
+   */
+  readonly zero = (currency?: Currency | string): Money =>
+    this.Money(0, currency);
+
+  /**
+   * Adds every Money in `list` exactly. All items must share a currency, and
+   * match `currency` when given (CurrencyMismatchError); an empty list is
+   * zero(currency). The result belongs to this Mint, which must register the
+   * same definition of the currency.
+   *
+   * @example
+   * sum([Money('1.50', 'USD'), Money('2.25', 'USD')]).amount; // '3.75'
+   * sum([], 'USD').amount; // '0.00'
+   */
+  readonly sum = (list: Iterable<Money>, currency?: Currency | string): Money =>
+    sumMoney(
+      list,
+      currency === undefined || currency === null
+        ? undefined
+        : this.toCurrency(currency),
+      this
+    );
+
+  /**
+   * The smallest of one or more same-currency Money values: the original
+   * instance, the first one on ties.
+   *
+   * @example
+   * min(Money('3', 'USD'), Money('1', 'USD')).amount; // '1.00'
+   */
+  readonly min = (...list: Money[]): Money => pickMoney(list, -1);
+
+  /**
+   * The largest of one or more same-currency Money values: the original
+   * instance, the first one on ties.
+   *
+   * @example
+   * max(Money('3', 'USD'), Money('1', 'USD')).amount; // '3.00'
+   */
+  readonly max = (...list: Money[]): Money => pickMoney(list, 1);
 
   /**
    * Returns the registered currency for a code or currency object. An object

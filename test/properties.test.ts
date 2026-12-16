@@ -74,6 +74,24 @@ describe('arithmetic', () => {
       params
     );
   });
+
+  it('sum equals adding one by one, and min and max bound every item', () => {
+    const sameCurrencyList = fc
+      .tuple(code, fc.array(decimalString, { minLength: 1, maxLength: 20 }))
+      .map(([c, amounts]) => amounts.map((a) => mint.Money(a, c)));
+    fc.assert(
+      fc.property(sameCurrencyList, (list) => {
+        expect(mint.sum(list).equals(list.reduce((a, b) => a.add(b)))).toBe(
+          true
+        );
+        const [lo, hi] = [mint.min(...list), mint.max(...list)];
+        expect(list).toContain(lo);
+        expect(list).toContain(hi);
+        expect(list.every((m) => m.gte(lo) && m.lte(hi))).toBe(true);
+      }),
+      params
+    );
+  });
 });
 
 describe('allocation', () => {

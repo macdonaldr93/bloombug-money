@@ -50,6 +50,9 @@ export interface AllocateOptions {
 const NOT_A_NUMBER =
   'Money cannot be converted to a primitive number; use compare(), gt(), lt() or equals()';
 
+/** Reads a Money's exact value from module code outside the class; never exported. */
+const VALUE: unique symbol = Symbol('value');
+
 /** Proves a constructor call came from createMoney(); never exported. */
 const TOKEN: unique symbol = Symbol('createMoney');
 
@@ -273,6 +276,11 @@ export class Money {
     );
   }
 
+  /** @internal The exact value, for sumMoney(). */
+  [VALUE](): Decimal {
+    return this.#value;
+  }
+
   #with(value: Decimal, currency: Currency = this.currency): Money {
     return createMoney(guardResult(value), currency, this.#mint);
   }
@@ -280,13 +288,45 @@ export class Money {
   #assertSameCurrency(other: Money): void {
     if (!(other instanceof Money))
       throw new TypeError('Expected a Money value');
-    const [a, b] = [this.currency, other.currency];
-    if (!sameCurrency(a, b)) {
-      throw a.isoCode === b.isoCode
-        ? new CurrencyMismatchError(describeUnits(a), describeUnits(b))
-        : new CurrencyMismatchError(a.isoCode, b.isoCode);
-    }
+    assertSameCurrency(this.currency, other.currency);
   }
+}
+
+/**
+ * Adds `list` exactly into one Money of `mint`. Items must share a currency
+ * (and match `currency` when given); an empty list is `mint.zero(currency)`.
+ * @internal Not exported from the package; use mint.sum().
+ */
+export function sumMoney(
+  list: Iterable<Money>,
+  currency: Currency | undefined,
+  mint: Mint
+): Money {
+  let target = currency;
+  let total: Decimal | undefined;
+  for (const item of list) {
+    if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
+    if (target === undefined) target = mint.toCurrency(item.currency);
+    assertSameCurrency(target, item.currency);
+    total = guardResult(
+      total === undefined ? item[VALUE]() : add(total, item[VALUE]())
+    );
+  }
+  if (total === undefined || target === undefined) return mint.zero(currency);
+  return createMoney(total, target, mint);
+}
+
+/** Returns the first smallest (`sign` -1) or largest (`sign` 1) Money in `list`. */
+export function pickMoney(list: Money[], sign: -1 | 1): Money {
+  if (list.length === 0) {
+    throw new TypeError('Expected at least one Money value');
+  }
+  let best: Money | undefined;
+  for (const item of list) {
+    if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
+    if (best === undefined || item.compare(best) === sign) best = item;
+  }
+  return best as Money;
 }
 
 /**
@@ -315,6 +355,14 @@ export function createMoney(
     mint: Mint
   ) => Money;
   return new Ctor(TOKEN, value, currency, mint);
+}
+
+function assertSameCurrency(a: Currency, b: Currency): void {
+  if (!sameCurrency(a, b)) {
+    throw a.isoCode === b.isoCode
+      ? new CurrencyMismatchError(describeUnits(a), describeUnits(b))
+      : new CurrencyMismatchError(a.isoCode, b.isoCode);
+  }
 }
 
 /** Same code, exponent and minor-unit base: Mints can register different definitions under one code. */
