@@ -51,6 +51,12 @@ describe('currencies', () => {
     expect((iso4217 as Record<string, Currency>)[code].exponent).toBe(exponent);
   });
 
+  it('freezes every exported currency', () => {
+    for (const currency of Object.values(currencies)) {
+      expect(Object.isFrozen(currency)).toBe(true);
+    }
+  });
+
   it('uses base 10 for every ISO currency', () => {
     for (const currency of Object.values(currencies)) {
       expect(currency.base ?? 10).toBe(10);

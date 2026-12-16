@@ -1,10 +1,22 @@
 import type { Currency } from '../currency';
 
 /** Cuban convertible peso */
-export const CUC: Currency = { isoCode: 'CUC', exponent: 2 };
+export const CUC: Currency = /*#__PURE__*/ Object.freeze({
+  isoCode: 'CUC',
+  exponent: 2,
+});
 /** Jersey pound */
-export const JEP: Currency = { isoCode: 'JEP', exponent: 2 };
+export const JEP: Currency = /*#__PURE__*/ Object.freeze({
+  isoCode: 'JEP',
+  exponent: 2,
+});
 /** Kiribati dollar */
-export const KID: Currency = { isoCode: 'KID', exponent: 2 };
+export const KID: Currency = /*#__PURE__*/ Object.freeze({
+  isoCode: 'KID',
+  exponent: 2,
+});
 /** No currency */
-export const XXX: Currency = { isoCode: 'XXX', exponent: 0 };
+export const XXX: Currency = /*#__PURE__*/ Object.freeze({
+  isoCode: 'XXX',
+  exponent: 0,
+});

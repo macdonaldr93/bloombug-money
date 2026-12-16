@@ -112,7 +112,7 @@ export function renderModule(published, currencies) {
   const body = currencies
     .map(
       (c) =>
-        `/** ${c.name} */\nexport const ${c.code}: Currency = { isoCode: '${c.code}', exponent: ${c.exponent} };`
+        `/** ${c.name} */\nexport const ${c.code}: Currency = /*#__PURE__*/ Object.freeze({\n  isoCode: '${c.code}',\n  exponent: ${c.exponent},\n});`
     )
     .join('\n\n');
 

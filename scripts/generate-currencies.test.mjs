@@ -122,7 +122,7 @@ describe('renderModule', () => {
 
     expect(output).toContain('list published 2026-01-01');
     expect(output).toContain(
-      "/** Euro */\nexport const EUR: Currency = { isoCode: 'EUR', exponent: 2 };"
+      "/** Euro */\nexport const EUR: Currency = /*#__PURE__*/ Object.freeze({\n  isoCode: 'EUR',\n  exponent: 2,\n});"
     );
   });
 });
