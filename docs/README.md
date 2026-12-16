@@ -9,9 +9,14 @@ Exact, immutable money for JavaScript and TypeScript.
 npm install @bloombug/money
 ```
 
-Requires Node 22 or later, or any ES2022 browser. The package ships ESM,
-CommonJS and TypeScript types, with no runtime dependencies: `Mint` and
-`Money` together are about 5.3 kB minified and brotlied. Upgrading from v4? Read the
+Works in any browser or runtime with native `BigInt`, ES2022 and
+`Intl.NumberFormat` v3: Chrome and Edge 106+, Firefox 116+, Safari 15.4+
+(iOS 15.4+) and Node 22+. `BigInt` can't be polyfilled, so there is no
+fallback for older browsers.
+
+The package ships ESM, CommonJS and TypeScript types, with no runtime
+dependencies: `Mint` and `Money` together are about 5.4 kB minified and
+brotlied. Upgrading from v4? Read the
 [migration guide](MIGRATING-v5.md). Saving money to a database or sending it to
 the browser? Read [Storing money](STORING-MONEY.md).
 

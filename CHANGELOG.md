@@ -62,7 +62,7 @@ once 5.0.0 is published.
 ### Changed
 
 - No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
-  of bigdecimal.js. `Mint` and `Money` together are about 5.3 kB minified and
+  of bigdecimal.js. `Mint` and `Money` together are about 5.4 kB minified and
   brotlied, down from 14.3 kB.
 
 ### Removed

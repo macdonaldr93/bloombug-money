@@ -35,9 +35,13 @@ npm install @bloombug/money
 yarn add @bloombug/money
 ```
 
-Requires Node 22 or later, or any ES2022 browser. Ships ESM, CommonJS and
-TypeScript types, with no runtime dependencies: `Mint` and `Money` together
-are about 5.3 kB minified and brotlied.
+Works in any browser or runtime with native `BigInt`, ES2022 and
+`Intl.NumberFormat` v3: Chrome and Edge 106+, Firefox 116+, Safari 15.4+
+(iOS 15.4+) and Node 22+. `BigInt` can't be polyfilled, so there is no
+fallback for older browsers.
+
+Ships ESM, CommonJS and TypeScript types, with no runtime dependencies: `Mint`
+and `Money` together are about 5.4 kB minified and brotlied.
 
 ## Docs
 

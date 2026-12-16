@@ -320,7 +320,10 @@ Money('10').toJSON(); // => { amount: '10.00', currencyCode: 'USD' }
 
 ## Runtimes and packaging
 
-- Node 22 or later, or an ES2022 browser.
+- Node 22 or later, or a browser with native `BigInt`, ES2022 and
+  `Intl.NumberFormat` v3: Chrome and Edge 106+, Firefox 116+, Safari 15.4+.
+  Formatting passes `roundingMode` and `signDisplay: 'negative'`, which older
+  engines reject.
 - The package ships ESM (`dist/index.js`), CommonJS (`dist/index.cjs`) and
   types for both, through `exports`. Deep imports into `dist` aren't
   supported.
