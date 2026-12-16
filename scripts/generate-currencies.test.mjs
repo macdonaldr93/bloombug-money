@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseList, renderModule } from './generate-currencies.mjs';
+import {
+  assertNothingDropped,
+  exportedCodes,
+  parseList,
+  renderModule,
+} from './generate-currencies.mjs';
 
 const entry = (name, code, units) =>
   `<CcyNtry><CtryNm>X</CtryNm><CcyNm>${name}</CcyNm><Ccy>${code}</Ccy><CcyNbr>1</CcyNbr><CcyMnrUnts>${units}</CcyMnrUnts></CcyNtry>`;
@@ -134,6 +139,42 @@ describe('renderModule', () => {
 
     expect(output).toContain(
       'export default /*#__PURE__*/ Object.freeze({\n  EUR,\n  USD,\n});'
+    );
+  });
+});
+
+describe('assertNothingDropped', () => {
+  const module = (...codes) =>
+    renderModule(
+      '2026-01-01',
+      codes.map((code) => ({ code, exponent: 2, name: code }))
+    );
+  const currencies = (...codes) =>
+    codes.map((code) => ({ code, exponent: 2, name: code }));
+
+  it('reads the exported codes of a currency module', () => {
+    expect(exportedCodes(module('EUR', 'USD'))).toEqual(['EUR', 'USD']);
+  });
+
+  it('allows adding codes and dropping ones already in historical.ts', () => {
+    expect(() =>
+      assertNothingDropped(
+        module('ANG', 'USD'),
+        module('ANG'),
+        currencies('USD', 'XCG')
+      )
+    ).not.toThrow();
+  });
+
+  it('refuses to drop an exported code that is not in historical.ts', () => {
+    expect(() =>
+      assertNothingDropped(
+        module('HRK', 'SLL', 'USD'),
+        module('ANG'),
+        currencies('USD')
+      )
+    ).toThrow(
+      'HRK, SLL are no longer in the ISO 4217 list. Move them to src/currencies/historical.ts first'
     );
   });
 });

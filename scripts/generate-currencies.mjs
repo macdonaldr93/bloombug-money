@@ -9,6 +9,9 @@ const SOURCE =
 const OUTPUT = fileURLToPath(
   new URL('../src/currencies/iso-4217.ts', import.meta.url)
 );
+const HISTORICAL = fileURLToPath(
+  new URL('../src/currencies/historical.ts', import.meta.url)
+);
 const MAX_BYTES = 2_000_000;
 const MIN_CURRENCIES = 150;
 
@@ -130,6 +133,32 @@ ${group}
 `;
 }
 
+/** Codes exported as `export const XXX` from a currency module's source. */
+export function exportedCodes(source) {
+  return [...source.matchAll(/^export const (\w+): Currency\b/gm)].map(
+    (m) => m[1]
+  );
+}
+
+/**
+ * Throws if a code `previous` exported is missing from `currencies` and from
+ * historical.ts, so regenerating can't silently remove a public export.
+ */
+export function assertNothingDropped(previous, historical, currencies) {
+  const kept = new Set([
+    ...currencies.map((c) => c.code),
+    ...exportedCodes(historical),
+  ]);
+  const dropped = exportedCodes(previous).filter((code) => !kept.has(code));
+  if (dropped.length > 0) {
+    throw new Error(
+      `${dropped.join(', ')} ${dropped.length === 1 ? 'is' : 'are'} no longer in the ISO 4217 list. ` +
+        `Move ${dropped.length === 1 ? 'it' : 'them'} to src/currencies/historical.ts first ` +
+        '(with a "replaced by" note), then run this again.'
+    );
+  }
+}
+
 /** Returns whether the file at `path` already matches `output`. */
 async function checkUpToDate(path, output) {
   const current = await readFile(path, 'utf8').catch(() => '');
@@ -145,6 +174,11 @@ async function write(path, output) {
 async function main() {
   const xml = await download(SOURCE);
   const { published, currencies } = parseList(xml);
+  assertNothingDropped(
+    await readFile(OUTPUT, 'utf8').catch(() => ''),
+    await readFile(HISTORICAL, 'utf8'),
+    currencies
+  );
   const output = renderModule(published, currencies);
 
   if (process.argv.includes('--check')) {
