@@ -1,4 +1,4 @@
-import { Money } from '../money';
+import { Money } from '../money/index';
 
 export function isMoney(object: unknown): object is Money {
   return (

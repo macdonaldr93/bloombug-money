@@ -1,7 +1,7 @@
 import { Big } from 'bigdecimal.js';
 import { CAD, ISK, JPY, USD } from '../currencies';
 import type { Currency } from '../currency';
-import { Mint } from '../mint';
+import { Mint } from '../mint/index';
 
 describe('Exchange', () => {
   const currencies = { CAD, JPY, USD };

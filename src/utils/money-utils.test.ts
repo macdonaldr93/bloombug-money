@@ -1,5 +1,5 @@
 import { CAD, USD } from '../currencies';
-import { Mint } from '../mint';
+import { Mint } from '../mint/index';
 import { isMoney } from './money-utils';
 
 describe('utils/money-utils', () => {

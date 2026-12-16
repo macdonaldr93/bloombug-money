@@ -1,7 +1,7 @@
 import { Big, BigDecimal } from 'bigdecimal.js';
 import { Currency, minorUnitBase } from '../currency';
 import { ExchangeMissingError } from '../errors';
-import { Mint } from '../mint';
+import { Mint } from '../mint/index';
 import { Amount, CurrencyFormatOptions } from '../types';
 import { createIntlNumberFormatter, isLocales } from '../utils/intl-utils';
 

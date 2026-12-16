@@ -1,5 +1,5 @@
 import { CAD, EUR, GBP, ISK, USD } from '../currencies';
-import { Mint } from '../mint';
+import { Mint } from '../mint/index';
 
 describe('Money', () => {
   const currencies = { CAD, EUR, GBP, ISK, USD };

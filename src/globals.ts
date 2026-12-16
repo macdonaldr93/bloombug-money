@@ -1,4 +1,4 @@
-import { Mint, MintConfig } from './mint';
+import { Mint, MintConfig } from './mint/index';
 
 export interface GlobalMintOptions {
   /**

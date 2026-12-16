@@ -1,7 +1,7 @@
 import { Big, BigDecimal } from 'bigdecimal.js';
 import { Currency, minorUnitBase } from '../currency';
-import { Mint } from '../mint';
-import { Money } from '../money';
+import { Mint } from '../mint/index';
+import { Money } from '../money/index';
 import { Amount } from '../types';
 import { InMemoryExchangeStore } from './inMemoryExchangeStore';
 import { ExchangeStore } from './exchangeStore';

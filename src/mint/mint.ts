@@ -3,7 +3,7 @@ import { USD } from '../currencies';
 import { Currency } from '../currency';
 import { UnknownCurrencyError } from '../errors';
 import { Exchange, ExchangeStore } from '../exchange';
-import { Money, MoneyOptions } from '../money';
+import { Money, MoneyOptions } from '../money/index';
 import { Amount } from '../types';
 
 const defaultCurrencies = {

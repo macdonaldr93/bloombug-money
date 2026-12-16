@@ -1,0 +1,144 @@
+import type { BigDecimal, MathContext } from 'bigdecimal.js';
+import type { Currency } from './currency';
+import { minorUnitBase } from './currency';
+import {
+  fromMinorUnits,
+  isDecimalFriendlyBase,
+  mathContext,
+  parseDecimal,
+  type RoundingMode,
+  type Scalar,
+  toBigRoundingMode,
+} from './decimal';
+import {
+  InvalidAmountError,
+  MissingCurrencyError,
+  MoneyError,
+  UnknownCurrencyError,
+} from './errors';
+import { Money } from './money';
+
+export interface MintConfig {
+  currencies: Record<string, Currency>;
+  defaultCurrency?: Currency | string;
+  defaultLocale?: string;
+  /** Significant digits used by divide() and ratio(). Default 34. */
+  precision?: number;
+  roundingMode?: RoundingMode;
+}
+
+export interface MoneyV2 {
+  amount: string;
+  currencyCode: string;
+}
+
+export class Mint {
+  readonly currencies: Readonly<Record<string, Currency>>;
+  readonly defaultCurrency?: Currency;
+  readonly defaultLocale: string;
+  readonly precision: number;
+  readonly roundingMode: RoundingMode;
+  /** @internal */
+  readonly mathContext: MathContext;
+
+  constructor({
+    currencies,
+    defaultCurrency,
+    defaultLocale = 'en-US',
+    precision = 34,
+    roundingMode = 'halfUp',
+  }: MintConfig) {
+    if (!currencies || Object.keys(currencies).length === 0) {
+      throw new MoneyError('A Mint needs at least one currency');
+    }
+    for (const [key, currency] of Object.entries(currencies)) {
+      validateCurrency(key, currency);
+    }
+    if (!Number.isInteger(precision) || precision < 1 || precision > 1000) {
+      throw new MoneyError('precision must be an integer between 1 and 1000');
+    }
+    toBigRoundingMode(roundingMode); // validates
+
+    this.currencies = Object.freeze({ ...currencies });
+    this.defaultLocale = defaultLocale;
+    this.precision = precision;
+    this.roundingMode = roundingMode;
+    this.mathContext = mathContext(precision, roundingMode);
+    if (defaultCurrency !== undefined) {
+      this.defaultCurrency = this.toCurrency(defaultCurrency);
+    }
+    Object.freeze(this);
+  }
+
+  /** Creates money from an amount in major units, e.g. Money('19.99', 'USD'). */
+  readonly Money = (amount: Scalar = 0, currency?: Currency | string): Money =>
+    Money.create(parseDecimal(amount), this.resolve(currency), this);
+
+  /** Creates money from an integer amount in minor units, e.g. fromMinor(1999, 'USD'). */
+  readonly fromMinor = (minor: Scalar, currency?: Currency | string): Money => {
+    const resolved = this.resolve(currency);
+    const value = parseDecimal(minor);
+    if (value.stripTrailingZeros().scale() > 0) {
+      throw new InvalidAmountError(
+        minor,
+        'is not a whole number of minor units'
+      );
+    }
+    return Money.create(
+      // exact, never precision-bounded
+      fromMinorUnits(value, minorUnitBase(resolved), resolved.exponent),
+      resolved,
+      this
+    );
+  };
+
+  /** Creates money from Shopify's MoneyV2 shape, which is also what Money#toJSON() returns. */
+  readonly fromMoneyV2 = (input: MoneyV2): Money => {
+    if (
+      typeof input !== 'object' ||
+      input === null ||
+      typeof input.currencyCode !== 'string'
+    ) {
+      throw new InvalidAmountError(input, 'is not a MoneyV2 object');
+    }
+    return this.Money(input.amount, input.currencyCode);
+  };
+
+  readonly fromJSON = this.fromMoneyV2;
+
+  readonly toCurrency = (currency: Currency | string): Currency => {
+    const code = typeof currency === 'string' ? currency : currency?.isoCode;
+    const found = Object.prototype.hasOwnProperty.call(this.currencies, code)
+      ? this.currencies[code]
+      : undefined;
+    if (!found) throw new UnknownCurrencyError(String(code));
+    return found;
+  };
+
+  private resolve(currency: Currency | string | undefined): Currency {
+    if (currency === undefined || currency === null) {
+      if (!this.defaultCurrency) throw new MissingCurrencyError();
+      return this.defaultCurrency;
+    }
+    return this.toCurrency(currency);
+  }
+}
+
+function validateCurrency(key: string, c: Currency) {
+  const ok =
+    typeof c === 'object' &&
+    c !== null &&
+    c.isoCode === key &&
+    /^[A-Za-z0-9_]{1,16}$/.test(c.isoCode) &&
+    Number.isInteger(c.exponent) &&
+    c.exponent >= 0 &&
+    c.exponent <= 18 &&
+    (c.base === undefined ||
+      (Number.isInteger(c.base) &&
+        c.base >= 2 &&
+        c.base <= 1000 &&
+        isDecimalFriendlyBase(c.base)));
+  if (!ok) throw new MoneyError(`Invalid currency definition for '${key}'`);
+}
+
+export type { BigDecimal };
