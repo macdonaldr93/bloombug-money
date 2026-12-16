@@ -3,37 +3,41 @@
 ![NPM](https://img.shields.io/npm/l/@bloombug/money)
 ![npm bundle size (scoped)](https://img.shields.io/bundlephobia/min/@bloombug/money)
 
-A simple and consistent library for dealing with JavaScript money and currency in a browser & Node.js.
+Exact, immutable money for JavaScript and TypeScript. Amounts are decimal
+strings in major units, the same shape Shopify's `MoneyV2` uses, so nothing
+is lost to floating point and nothing is converted behind your back.
 
 ```js
-import { Mint, USD } from '@bloombug/money';
+import { Mint, USD, CAD } from '@bloombug/money';
 
-const { Money } = new Mint();
+const { Money } = new Mint({ currencies: { USD, CAD }, defaultCurrency: USD });
 
-const wallet = Money();
-//=> Money { amount: 0, currency: 'USD' }
+const price = Money('19.99');
+const total = price.add(Money('5.01'));
+total.format(); // => '$25.00'
 
-const payment = Money(100, USD);
-//=> Money { amount: 100, currency: 'USD' }
+total.split(3).map((share) => share.amount); // => ['8.34', '8.33', '8.33']
 
-const total = wallet.add(payment);
-//=> Money { amount: 100, currency: 'USD' }
+total.toJSON(); // => { amount: '25.00', currencyCode: 'USD' }
+
+price.add(Money('10', 'CAD')); // throws CurrencyMismatchError
 ```
 
 ## Installation
 
 ```shell
-npm install @bloombug/money --save
+npm install @bloombug/money
 ```
 
 ```shell
 yarn add @bloombug/money
 ```
 
+Requires Node 22 or later, or any ES2022 browser. Ships ESM, CommonJS and
+TypeScript types.
+
 ## Docs
 
-See [docs site](https://macdonaldr93.github.io/bloombug-money/#/) for more details, API, and other docs.
-
-## Examples
-
-[View examples](./examples)
+- [Guide and API](https://macdonaldr93.github.io/bloombug-money/#/)
+- [Upgrading from v4](./docs/MIGRATING-v5.md)
+- [Examples](./examples)

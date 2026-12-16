@@ -3,327 +3,540 @@
 ![NPM](https://img.shields.io/npm/l/@bloombug/money)
 ![npm bundle size (scoped)](https://img.shields.io/bundlephobia/min/@bloombug/money)
 
-A simple and consistent library for dealing with JavaScript money and currency in a browser & Node.js.
-
-```js
-import { Mint, USD } from '@bloombug/money';
-
-const { Money } = new Mint();
-
-const wallet = Money();
-//=> Money { amount: 0, currency: 'USD' }
-
-const payment = Money(100, USD);
-//=> Money { amount: 100, currency: 'USD' }
-
-const total = wallet.add(payment);
-//=> Money { amount: 100, currency: 'USD' }
-```
-
-## Installation
+Exact, immutable money for JavaScript and TypeScript.
 
 ```shell
-npm install @bloombug/money --save
+npm install @bloombug/money
 ```
 
-```shell
-yarn add @bloombug/money
-```
+Requires Node 22 or later, or any ES2022 browser. The package ships ESM,
+CommonJS and TypeScript types. Upgrading from v4? Read the
+[migration guide](MIGRATING-v5.md).
 
-## Introduction
+## Why
 
-**@bloombug/money** has 3 core concepts:
+Money looks like a number, but it doesn't behave like one. Floats can't hold
+`0.10` exactly, two amounts in different currencies can't be added, and a
+dollar can't be split three ways without someone getting the extra cent.
 
-- `Mint` holds the context in which your money and currencies are created and operated.
-- `Money` provides a consistent and reliable type to work with money and arithmetic.
-- `Currency` understands the details of working with and expression money in a specific way.
+**@bloombug/money** handles those rules for you:
 
-### Why another money library?
+- Amounts are exact decimals: 0.10 plus 0.20 is 0.30, always.
+- Amounts are in major units (dollars, not cents), as decimal strings. That's
+  the shape Shopify's `MoneyV2` and most APIs use, so values round-trip
+  through JSON untouched.
+- Money is never converted between currencies behind your back. Mixing
+  currencies throws, and converting is something you ask for with a rate.
+- Rounding only happens when you ask for it: `round()`, `toMinor()`,
+  `allocate()`, `split()` and display.
 
-**@bloombug/money** makes money and currency feel like primitive types. As developers, we use money and currency all the time and yet they are poorly supported types and have difficult interfaces to work with. Money types range from integers to floats to strings without any standardization or normalization. Other libraries avoid providing standardized definitions of ISO currencies and exchange rates. **@bloombug/money** is a complete solution for working with money in your application.
+There are three pieces:
+
+- A `Currency` is plain data: `{ isoCode: 'USD', exponent: 2 }`. Every ISO 4217
+  currency is exported.
+- A `Mint` holds the currencies your app uses and the defaults for locale,
+  rounding and division precision. It creates money.
+- `Money` is an immutable value: an amount and a currency.
 
 ## Getting started
 
 ```js
-import { Mint, USD } from '@bloombug/money';
-
-const { Money } = new Mint();
-const money = Money(100, USD);
-//=> Money { amount: 100, currency: 'USD' }
-
-// Money is immutable, so operations return a new Money
-const total = money.add(Money(100, USD));
-//=> Money { amount: 200, currency: 'USD' }
-
-const remaining = money.subtract(Money(100, USD));
-//=> Money { amount: 0, currency: 'USD' }
-
-money.toString();
-//=> $1.00
-
-money.format('fr-FR', { currencyDisplay: 'narrowSymbol' });
-//=> 1,00 $
-
-money.equals(Money(400, USD));
-//=> false
-
-money.equals(Money(100, USD));
-//=> true
-```
-
-### Multi-currency and exchange rates
-
-**@bloombug/money** exports a list a ISO currencies and an exchange to handle rates.
-
-```js
 import { Mint, CAD, USD } from '@bloombug/money';
 
-const { exchange, Money } = new Mint({ currencies: { CAD, USD } });
-
-exchange.addRate(CAD, USD, 0.76);
-
-const usd = Money(100);
-const cad = Money(100, CAD);
-
-const total = usd.add(cad);
-//=> Money { amount: 176, currency: 'USD' }
-```
-
-### i18n and formatting
-
-**@bloombug/money** uses native formatters to handle different languages and locales.
-
-```js
-import { Mint, CAD, USD } from '@bloombug/money';
-
-const { Money } = new Mint({ currencies: { CAD, USD }, defaultCurrency: CAD });
-const money = Money('1000.00');
-
-money.format('en-US');
-//=> CA$1,000.00
-
-money.format('en-US', {
-  currencyDisplay: 'narrowSymbol',
+const { Money } = new Mint({
+  currencies: { CAD, USD },
+  defaultCurrency: USD,
 });
-//=> $1,000.00
 
-money.format('fr-FR');
-//=> 1 000,00 $CA
+const price = Money('19.99');
+const tax = price.multiply('0.13').round();
+
+tax.amount; // => '2.60'
+price.add(tax).format(); // => '$22.59'
+Money('30', 'CAD').format(); // => 'CA$30.00'
 ```
 
-### Constants
+The Mint's methods are bound, so destructuring them (`const { Money } = mint`)
+is safe. A Mint is frozen once created.
 
-**@bloombug/money** provides some useful constants.
+### Mint options
 
-##### `currencies`
+| Option            | Default    | Meaning                                                             |
+| ----------------- | ---------- | ------------------------------------------------------------------- |
+| `currencies`      | (required) | The currencies this Mint knows, keyed by code.                      |
+| `defaultCurrency` | none       | Used when you leave the currency out. Must be one of `currencies`.  |
+| `defaultLocale`   | `'en-US'`  | Used by `format()` when you don't pass a locale.                    |
+| `roundingMode`    | `'halfUp'` | Used by `round()`, `toMinor()`, `divide()`, allocation and display. |
+| `precision`       | `34`       | Significant digits kept by `divide()` and `ratio()` (1 to 1000).    |
 
-Contains ISO 4217, historical and non-standard currencies.
+Pass `currencies` (every built-in currency) if you'd rather not list them:
 
 ```js
 import { Mint, currencies } from '@bloombug/money';
 
-const { Money } = new Mint({ currencies });
+const { Money } = new Mint({ currencies, defaultCurrency: 'EUR' });
+
+Money('5').currency.isoCode; // => 'EUR'
+Money('5', 'JPY').format(); // => '¥5'
+```
+
+## Creating money
+
+The amount is always required. The currency is a code or a currency object;
+leave it out and the Mint's `defaultCurrency` is used. Without a default,
+leaving it out throws `MissingCurrencyError`.
+
+```js
+import { Mint, USD, JPY } from '@bloombug/money';
+
+const mint = new Mint({ currencies: { USD, JPY }, defaultCurrency: USD });
+const { Money, fromMinor, fromMoneyV2 } = mint;
+
+// Major units, from a string, number or bigint
+Money('19.99').amount; // => '19.99'
+Money(5).amount; // => '5.00'
+Money(10n, JPY).amount; // => '10'
+
+// Integer minor units, like cart.js and Liquid
+fromMinor(1999).amount; // => '19.99'
+fromMinor(1999, 'JPY').amount; // => '1999'
+
+// Shopify's MoneyV2 (also what toJSON() returns)
+fromMoneyV2({ amount: '29.99', currencyCode: 'USD' }).format(); // => '$29.99'
+```
+
+`fromMoneyV2` also takes an object with no `currencyCode`, in which case the
+default currency applies. `mint.fromJSON` is the same function.
+
+Strings must be plain decimals: `'1000.50'`, `'-3'` and `'1e3'` are fine, while
+`'1,000.50'`, `'$5'` and `' 5'` throw `InvalidAmountError`. Parse user input
+before it gets here.
+
+Numbers are read through `String(n)`, so you get exactly what JavaScript
+prints. Prefer strings when the value came from arithmetic on floats:
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+
+Money(0.1 + 0.2).amount; // => '0.30000000000000004'
+Money('0.1').add(Money('0.2')).amount; // => '0.30'
+```
+
+Money keeps every digit you give it. `.amount` is padded to the currency's
+minor unit but never rounded, so `Money('29.999').amount` is `'29.999'`.
+
+Use `isMoney(value)` to check whether something is Money from this package.
+`Money` values can't be constructed with `new`; always go through a Mint.
+
+## Arithmetic and comparison
+
+Every operation returns new Money. Adding, subtracting and comparing need both
+sides to be in the same currency; anything else throws
+`CurrencyMismatchError`. `equals()` never throws, it just returns `false`.
+
+```js
+import { Mint, CAD, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { CAD, USD }, defaultCurrency: USD });
+const a = Money('10.00');
+const b = Money('2.50');
+
+a.add(b).amount; // => '12.50'
+a.subtract(b).amount; // => '7.50'
+a.multiply(3).amount; // => '30.00'
+a.divide(4).amount; // => '2.50'
+a.ratio(b); // => '4'
+b.negate().amount; // => '-2.50'
+Money('-2.50').abs().amount; // => '2.50'
+
+a.gt(b); // => true
+a.compare(b); // => 1
+a.equals(Money('10')); // => true
+a.equals(Money('10', 'CAD')); // => false
+a.isZero(); // => false
+b.negate().isNegative(); // => true
+
+a.add(Money('1', 'CAD')); // throws CurrencyMismatchError
+a.gt(Money('1', 'CAD')); // throws CurrencyMismatchError
+```
+
+`multiply` and `divide` take a plain number, string or bigint. To divide money
+by money, use `ratio()`, which returns a decimal string.
+
+Money can't be compared with `<`, `>` or `==`, or used in numeric expressions:
+coercing it to a number throws a `TypeError`. Use `compare`, `gt`, `gte`, `lt`,
+`lte` and `equals`. Converting to a string works (template literals and
+`String(money)` call `toString()`), but `'' + money` throws, because `+` asks
+for a number first.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const total = Money('42');
+
+`Total: ${total}`; // => 'Total: $42.00'
+String(total); // => '$42.00'
+total > Money('1'); // throws TypeError
+'Total: ' + total; // throws TypeError
+```
+
+### Totals, minimums and maximums
+
+The Mint has helpers for lists of money. `sum` adds exactly; an empty list
+gives zero in the currency you pass (or the default currency).
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money, zero, sum, min, max } = new Mint({
+  currencies: { USD },
+  defaultCurrency: USD,
+});
+const items = [Money('4.99'), Money('12.00'), Money('0.51')];
+
+sum(items).amount; // => '17.50'
+sum([], 'USD').amount; // => '0.00'
+zero().format(); // => '$0.00'
+min(...items).amount; // => '0.51'
+max(...items).amount; // => '12.00'
+```
+
+All items must share a currency. `min()` and `max()` need at least one value.
+
+## Rounding and allocation
+
+Money is stored at full precision. Only `divide()` and `ratio()` can produce
+digits that don't end; they keep `precision` significant digits (34 by
+default) and round with the Mint's rounding mode.
+
+`round(mode?)` rounds to the currency's minor unit. `toMinor()` returns the
+rounded amount as integer minor units, a `bigint`.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const third = Money('10').divide(3);
+
+third.amount; // => '3.333333333333333333333333333333333'
+third.round().amount; // => '3.33'
+Money('1.005').round().amount; // => '1.01'
+Money('1.005').round('halfEven').amount; // => '1.00'
+Money('1.005').round('down').amount; // => '1.00'
+Money('19.999').toMinor(); // => 2000n
+```
+
+Rounding modes are `'halfUp'` (the default), `'halfDown'`, `'halfEven'`,
+`'up'` (away from zero), `'down'` (towards zero), `'ceiling'` and `'floor'`.
+Set the default with the Mint's `roundingMode` option.
+
+### Splitting and allocating
+
+`split(n)` divides into `n` equal shares; `allocate(ratios)` divides by
+relative weights. Neither loses nor invents a minor unit: the shares always
+add up to the original (rounded to the minor unit first, if needed).
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const amounts = (list) => list.map((m) => m.amount);
+
+amounts(Money('100').split(3)); // => ['33.34', '33.33', '33.33']
+amounts(Money('100').allocate([70, 20, 10])); // => ['70.00', '20.00', '10.00']
+amounts(Money('0.05').allocate([1, 1, 1])); // => ['0.02', '0.02', '0.01']
+```
+
+The leftover minor units are handed out one at a time. Pick who gets them with
+`strategy`:
+
+- `'roundRobin'` (default): first to last.
+- `'roundRobinReverse'`: last to first.
+- `'nearest'`: the shares with the largest remainders first.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const shares = Money('100').split(3, { strategy: 'roundRobinReverse' });
+
+shares.map((m) => m.amount); // => ['33.33', '33.33', '33.34']
+```
+
+Ratios must not be negative or all zero, and there must be at least one;
+otherwise `InvalidAllocationError` is thrown.
+
+## Converting currencies
+
+Conversion is always explicit. With a rate in hand, call `convert`. The rate is
+how many units of the target currency one unit of this currency buys.
+
+```js
+import { Mint, EUR, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { EUR, USD }, defaultCurrency: USD });
+
+Money('100').convert('EUR', '0.92').amount; // => '92.00'
+```
+
+To look rates up, use an `Exchange` with a `RateProvider`.
+`StaticRateProvider` is an in-memory table of `{ from: { to: rate } }` with
+rates as decimal strings:
+
+```js
+import {
+  Exchange,
+  Mint,
+  StaticRateProvider,
+  CAD,
+  JPY,
+  USD,
+} from '@bloombug/money';
+
+const { Money } = new Mint({
+  currencies: { CAD, JPY, USD },
+  defaultCurrency: USD,
+});
+const exchange = new Exchange(
+  new StaticRateProvider({ USD: { JPY: '151.20', CAD: '1.3542' } })
+);
+
+const yen = exchange.convert(Money('19.99'), 'JPY');
+yen.amount; // => '3022.488'
+yen.format(); // => '¥3,022'
+exchange.convert(Money('5', 'CAD'), 'USD'); // throws UnknownRateError
+```
+
+The converted amount isn't rounded; call `round()` when you need it settled.
+Converting to the same currency returns the money unchanged. Rates aren't
+inverted for you: list both directions if you need both.
+
+### Live rates
+
+Conversion is synchronous, so fetch rates first and convert from a snapshot.
+Load the latest rates however you like, build a `StaticRateProvider`, and
+build a new `Exchange` each time you refresh. Work that's already running keeps
+using the snapshot it started with.
+
+```js
+import { Exchange, Mint, StaticRateProvider, EUR, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { EUR, USD }, defaultCurrency: USD });
+
+// Swap this for your rates API, database or cache.
+async function fetchRates() {
+  return { USD: { EUR: '0.9215' }, EUR: { USD: '1.0852' } };
+}
+
+let exchange = new Exchange(new StaticRateProvider(await fetchRates()));
+
+// Later, on a timer or when your cache updates:
+exchange = new Exchange(new StaticRateProvider(await fetchRates()));
+
+exchange.convert(Money('100'), 'EUR').amount; // => '92.15'
+```
+
+If you already keep rates somewhere, implement `RateProvider` yourself. It has
+one method, `getRate(from, to)`, which returns the rate as a decimal string, or
+`null` or `undefined` when it doesn't know the pair.
+
+```ts
+import { Exchange, Mint, type RateProvider, EUR, USD } from '@bloombug/money';
+
+class CachedRates implements RateProvider {
+  readonly #rates = new Map<string, string>();
+
+  set(from: string, to: string, rate: string) {
+    this.#rates.set(`${from}:${to}`, rate);
+  }
+
+  getRate(from: string, to: string) {
+    return this.#rates.get(`${from}:${to}`);
+  }
+}
+
+const { Money } = new Mint({ currencies: { EUR, USD }, defaultCurrency: USD });
+const rates = new CachedRates();
+const exchange = new Exchange(rates);
+
+rates.set('USD', 'EUR', '0.92');
+exchange.convert(Money('50'), 'EUR').amount; // => '46.00'
+```
+
+The target currency must be registered with the money's Mint.
+
+## Formatting
+
+`format(locales?, options?)` uses `Intl.NumberFormat` and formats the exact
+decimal, so large amounts never lose digits to floats. `toLocaleString` is the
+same method, and `toString()` is `format()` with the Mint's default locale.
+
+```js
+import { Mint, CAD, EUR, USD } from '@bloombug/money';
+
+const { Money } = new Mint({
+  currencies: { CAD, EUR, USD },
+  defaultCurrency: USD,
+});
+
+Money('1234.5').format(); // => '$1,234.50'
+Money('1234.5', 'EUR').format('de-DE'); // => '1.234,50 €'
+Money('1234.5', 'EUR').format('fr-FR'); // => '1 234,50 €'
+Money('1234.5', 'CAD').format('en-US'); // => 'CA$1,234.50'
+Money('1234.5', 'CAD').format('en-CA'); // => '$1,234.50'
+Money('10').format(undefined, { currencyDisplay: 'code' }); // => 'USD 10.00'
+Money('10').format('en-US', { minimumFractionDigits: 0 }); // => '$10'
+```
+
+Options are `Intl.NumberFormat` options, minus `style` and `currency`. A few
+things are done for you:
+
+- Fraction digits default to the currency's minor unit.
+- Display rounding uses the Mint's rounding mode (pass `roundingMode` to
+  override it), so `Money('29.999').format()` is `'$30.00'`, and what you see
+  matches `round().format()`.
+- Negative zero is never shown: `Money('-0.001').format()` is `'$0.00'`, not
+  `'-$0.00'`.
+
+`formatter(locales?, options?)` returns the cached `Intl.NumberFormat` that
+`format()` uses, for things like `formatToParts`. Pass it `money.amount`:
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const price = Money('19.99');
+const parts = price.formatter().formatToParts(price.amount);
+
+parts.map((part) => part.type); // => ['currency', 'integer', 'decimal', 'fraction']
+```
+
+Codes Intl can't format (anything that isn't three letters) render as the
+number followed by the code, like `'150 POINTS'`.
+
+## JSON
+
+`toJSON()` returns the `MoneyV2` shape: a decimal string amount and an ISO
+code. `fromJSON` (an alias of `fromMoneyV2`) reads it back.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const mint = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const price = mint.Money('19.99');
+
+JSON.stringify({ price }); // => '{"price":{"amount":"19.99","currencyCode":"USD"}}'
+
+const parsed = JSON.parse('{"amount":"19.99","currencyCode":"USD"}');
+mint.fromJSON(parsed).equals(price); // => true
+```
+
+## Currencies
+
+Every ISO 4217 currency is a named export (`USD`, `EUR`, `JPY`, …), as are
+some historical currencies (`HRK`, `VEF`, …) and non-standard ones (`CUC`,
+`JEP`, `KID`, `XXX`). `currencies` holds all of them, keyed by code. The data
+is generated from the official ISO 4217 list.
+
+A currency is plain data:
+
+```ts
+interface Currency {
+  readonly isoCode: string; // 'USD'
+  readonly exponent: number; // minor-unit digits: 2 for USD, 0 for JPY
+  readonly base?: number; // radix of the minor unit, 10 if left out
+}
+```
+
+### Custom currencies
+
+Register your own alongside the built-in ones. The key must match `isoCode`,
+which can be 1 to 16 letters, digits or underscores.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const POINTS = { isoCode: 'POINTS', exponent: 0 };
+const { Money } = new Mint({ currencies: { USD, POINTS } });
+
+Money('150', 'POINTS').format(); // => '150 POINTS'
+Money('150', POINTS).add(Money('25', 'POINTS')).amount; // => '175'
+```
+
+`base` is for currencies whose minor unit isn't a tenth or hundredth. With
+`base: 5, exponent: 1`, one minor unit is a fifth of the major unit. The base
+can only have 2 and 5 as prime factors (2, 4, 5, 20, …) so that minor units are
+always exact decimals. These currencies are rounded to a whole minor unit
+before display.
+
+```js
+import { Mint } from '@bloombug/money';
+
+const FIFTHS = { isoCode: 'FIFTHS', exponent: 1, base: 5 };
+const { Money, fromMinor } = new Mint({ currencies: { FIFTHS } });
+
+fromMinor(7, 'FIFTHS').amount; // => '1.4'
+Money('1.3', 'FIFTHS').round().amount; // => '1.4'
+Money('1.3', 'FIFTHS').toMinor(); // => 7n
+```
+
+Mints may register different definitions under the same code (say, `USD` with
+four decimal places). Money from two Mints can be combined when the
+definitions match; otherwise you get a `CurrencyMismatchError` whose `detail`
+says how they differ. `mint.toCurrency(code)` returns the registered
+definition.
+
+## Errors
+
+Everything the library throws about bad values or config extends `MoneyError`,
+so one `instanceof` check catches them all.
+
+| Error                      | When                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `InvalidAmountError`       | An amount, rate or `MoneyV2` object can't be read.                                      |
+| `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `currency` is the key. |
+| `InvalidRoundingModeError` | A rounding mode isn't one of the seven listed above. `mode` is the value given.         |
+| `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                           |
+| `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.   |
+| `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`.                            |
+| `UnknownCurrencyError`     | The currency isn't registered with the Mint. `code` is the code given.                  |
+| `UnknownRateError`         | The rate provider has no rate for the pair. `from` and `to` are the codes.              |
+| `DivisionByZeroError`      | `divide(0)`, or `ratio()` with a zero amount.                                           |
+| `ResultTooLargeError`      | A result is too large or too precise to represent.                                      |
+
+Programming mistakes throw native errors instead, the way `Intl` does:
+`TypeError` for passing something that isn't Money where Money is expected (or
+Money where a number is expected), coercing Money to a number, calling `min()`
+or `max()` with nothing, or a rate table that isn't an object; `RangeError`
+for a Mint `precision` out of range, or a locale or format option Intl rejects.
+
+```js
+import {
+  Mint,
+  MoneyError,
+  CurrencyMismatchError,
+  CAD,
+  USD,
+} from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { CAD, USD }, defaultCurrency: USD });
+
+try {
+  Money('1').add(Money('1', 'CAD'));
+} catch (error) {
+  error instanceof MoneyError; // => true
+  error instanceof CurrencyMismatchError; // => true
+  [error.left, error.right]; // => ['USD', 'CAD']
+}
 ```
 
 ## React
 
-React hooks and components are available using [@bloombug/react-money](https://github.com/macdonaldr93/bloombug-react-money).
-
-### Installation
-
-```shell
-npm install @bloombug/react-money --save
-```
-
-```shell
-yarn add @bloombug/react-money
-```
-
-### React Native
-
-If you're using React Native, you'll need to polyfill `BigInt`.
-
-```shell
-npm install big-integer --save
-```
-
-```shell
-yarn add big-integer
-```
-
-```js
-// Somewhere at the top of your entry file. For example, ./App.tsx.
-import BigInt from 'big-integer';
-
-if (typeof global.BigInt === 'undefined') {
-  global.BigInt = BigInt;
-}
-```
-
-### Getting started
-
-To start, you must wrap your app or part of your app in your `<MintProvider />`.
-
-```jsx
-import { Mint, currencies } from '@bloombug/money';
-import { MintProvider } from '@bloombug/react-money';
-
-const mint = new Mint({ currencies });
-
-const App = () => {
-  return (
-    <MintProvider mint={mint}>
-      <p>Inside this provider, you can use the hooks and components.</p>
-      {/* The rest of your app */}
-    </MintProvider>
-  );
-};
-```
-
-### Components
-
-#### MoneyText
-
-This provides a simple formatted text version of your money.
-
-```jsx
-import { MoneyText } from '@bloombug/react-money';
-
-const Component = () => {
-  return (
-    <p>
-      <MoneyText amount={100} currency="USD" />
-      <MoneyText
-        amount={100}
-        currency="CAD"
-        currencyDisplay="narrowSymbol"
-        locale="en-CA"
-      />
-    </p>
-  );
-};
-```
-
-### Hooks
-
-#### useMint()
-
-This returns the mint from the provider's context.
-
-```jsx
-import { useMint } from '@bloombug/react-money';
-
-const Component = () => {
-  const { mint } = useMint();
-
-  return <p>Component</p>;
-};
-```
-
-#### useExchange()
-
-This returns the exchange from the provider's context.
-
-```jsx
-import { useExchange } from '@bloombug/react-money';
-
-const Component = () => {
-  const { exchange } = useExchange();
-
-  return <p>Component</p>;
-};
-```
-
-#### useCurrency()
-
-This returns the currency from the provider's mint.
-
-```jsx
-import { useCurrency } from '@bloombug/react-money';
-
-const Component = () => {
-  const { Currency } = useCurrency();
-
-  return <p>{Currency('CAD').isoCode}</p>;
-};
-```
-
-#### useMoney()
-
-This returns the money from the provider's mint.
-
-```jsx
-import { useMoney } from '@bloombug/react-money';
-
-const Component = () => {
-  const { Money, formatMoney } = useMoney();
-
-  return (
-    <div>
-      <p>{Money(100).toLocaleString()}</p>
-      <p>{formatMoney('en-US', 100, 'CAD')}</p>
-    </div>
-  );
-};
-```
-
-## Testing
-
-Custom matchers are available using [@bloombug/jest-money](https://github.com/macdonaldr93/bloombug-jest-money).
-
-### Installation
-
-```shell
-npm install @bloombug/jest-money --save
-```
-
-```shell
-yarn add @bloombug/jest-money
-```
-
-Import `@bloombug/jest-money` once (for instance in your [tests setup file](https://jestjs.io/docs/en/configuration.html#setupfilesafterenv-array)) and you're good to go:
-
-```js
-// In your own jest-setup.js (or any other name)
-import '@bloombug/jest-money';
-
-// In jest.config.js add (if you haven't already)
-setupFilesAfterEnv: ['<rootDir>/jest-setup.js'];
-```
-
-### TypeScript
-
-If you're using TypeScript, make sure your setup file is a .ts and not a .js to include the necessary types.
-
-You will also need to include your setup file in your tsconfig.json if you haven't already:
-
-```
-// In tsconfig.json
-"include": [
-  ...
-  "./jest-setup.ts"
-],
-```
-
-### Custom matchers
-
-#### toEqualCurrency
-
-This allows you to check whether a currency is equal to another.
-
-```js
-expect(USD).toEqualCurrency(USD);
-expect(USD).not.toEqualCurrency(CAD);
-```
-
-#### toEqualMoney
-
-This allows you to check whether a money is equal to another.
-
-```js
-expect(Money(100, USD)).toEqualMoney(Money(100, USD));
-expect(Money(100, USD)).not.toEqualMoney(Money(100, CAD));
-```
+React components and hooks live in
+[@bloombug/react-money](https://github.com/macdonaldr93/bloombug-react-money).
 
 ## Examples
 
@@ -331,4 +544,8 @@ expect(Money(100, USD)).not.toEqualMoney(Money(100, CAD));
 
 ## Acknowledgements
 
-**@bloombug/money** is inspired from ruby's [money gem](https://github.com/RubyMoney/money), [Dinero.js](https://github.com/dinerojs/dinero.js), and [bigdecimal.js](https://github.com/srknzl/bigdecimal.js).
+**@bloombug/money** is inspired by Shopify's
+[money gem](https://github.com/Shopify/money), Ruby's
+[money gem](https://github.com/RubyMoney/money),
+[Dinero.js](https://github.com/dinerojs/dinero.js), and built on
+[bigdecimal.js](https://github.com/srknzl/bigdecimal.js).
