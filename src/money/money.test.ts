@@ -146,6 +146,10 @@ describe('Money', () => {
       expect(money.divide(2)).toEqualMoney(Money(200, CAD));
     });
 
+    it('divides by a decimal string as a plain number', () => {
+      expect(Money(1000, CAD).divide('0.5')).toEqualMoney(Money(2000, CAD));
+    });
+
     it('divides by money from a different currency', () => {
       const mint2 = new Mint({ currencies });
       mint2.exchange?.addRate(USD, CAD, 1.26);
@@ -190,6 +194,10 @@ describe('Money', () => {
       const money = Money(400, CAD);
 
       expect(money.multiply(2)).toEqualMoney(Money(800, CAD));
+    });
+
+    it('multiplies by a decimal string as a plain number', () => {
+      expect(Money(1000, CAD).multiply('2.5')).toEqualMoney(Money(2500, CAD));
     });
 
     it('multiples by money from a different currency', () => {

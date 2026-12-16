@@ -136,7 +136,11 @@ export class Money {
 
   divide(value: Amount | Money): Money {
     if (!(value instanceof Money)) {
-      value = this.mint.Money(value, this.currency);
+      const factor = Big(value, undefined, this.mint.mathContext);
+      return this.mint.Money(
+        this.amount.divideWithMathContext(factor, this.mint.mathContext),
+        this.currency.isoCode
+      );
     }
 
     if (this.currency.isoCode === value.currency.isoCode) {
@@ -157,7 +161,11 @@ export class Money {
 
   multiply(value: Amount | Money): Money {
     if (!(value instanceof Money)) {
-      value = this.mint.Money(value, this.currency);
+      const factor = Big(value, undefined, this.mint.mathContext);
+      return this.mint.Money(
+        this.amount.multiply(factor),
+        this.currency.isoCode
+      );
     }
 
     if (this.currency.isoCode === value.currency.isoCode) {
