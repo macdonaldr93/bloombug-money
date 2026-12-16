@@ -148,6 +148,66 @@ describe('Money#format rounding', () => {
   });
 });
 
+describe('Money#format non-decimal minor units', () => {
+  // base 5: minor unit 0.2, one decimal place; base 20: minor unit 0.05, two places
+  const XFV: Currency = { isoCode: 'XFV', exponent: 1, base: 5 };
+  const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
+  const XBT: Currency = { isoCode: 'XBT', exponent: 1, base: 20 };
+  const nd = new Mint({
+    currencies: { XFV, XB5, XBT },
+    defaultLocale: 'en-US',
+    roundingMode: 'halfUp',
+  });
+  /** Just the number: drops the currency code and spacing. */
+  const num = (s: string) => s.replace(/XFV|XB5|XBT|[^\d.,-]/g, '');
+
+  it.each<[string, string, string]>([
+    // Intl would round 0.25 to 0.3, which is not a whole number of fifths
+    ['0.25', 'XFV', '0.2'],
+    ['0.3', 'XFV', '0.4'],
+    ['-0.3', 'XFV', '-0.4'],
+    ['1.1', 'XFV', '1.2'],
+    // Intl would show 0.02 and 0.07; neither is a whole number of twentieths
+    ['0.024', 'XBT', '0.00'],
+    ['0.074', 'XBT', '0.05'],
+    ['0.075', 'XBT', '0.10'],
+    ['-0.074', 'XBT', '-0.05'],
+  ])('formats %s %s as %s, the digits of round()', (amount, code, digits) => {
+    const m = nd.Money(amount, code);
+    expect(num(m.format())).toBe(digits);
+    expect(m.format()).toBe(m.round().format());
+    expect(m.formatter().format(m.round().amount as never)).toBe(m.format());
+  });
+
+  it("rounds with the Mint's mode, or options.roundingMode", () => {
+    const down = new Mint({ currencies: { XFV }, roundingMode: 'down' });
+    expect(num(down.Money('0.39', 'XFV').format())).toBe('0.2');
+    expect(
+      num(down.Money('0.39', 'XFV').format(undefined, { roundingMode: 'ceil' }))
+    ).toBe('0.4');
+    expect(
+      num(
+        nd.Money('-0.1', 'XFV').format(undefined, { roundingMode: 'halfCeil' })
+      )
+    ).toBe('0.0');
+    expect(
+      num(
+        nd.Money('-0.1', 'XFV').format(undefined, { roundingMode: 'halfFloor' })
+      )
+    ).toBe('-0.2');
+  });
+
+  it('never displays a negative zero', () => {
+    expect(num(nd.Money('-0.05', 'XFV').format())).toBe('0.0');
+  });
+
+  it('applies to the "<number> <CODE>" fallback', () => {
+    expect(nd.Money('0.25', 'XB5').format()).toBe('0.2 XB5');
+    expect(nd.Money('-0.3', 'XB5').format()).toBe('-0.4 XB5');
+    expect(nd.Money('-0.05', 'XB5').format()).toBe('0.0 XB5');
+  });
+});
+
 describe('Money#format negative zero', () => {
   it('never displays a negative zero', () => {
     expect(Money('-0.001', 'USD').format()).toBe('$0.00');

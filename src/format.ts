@@ -72,6 +72,26 @@ export function withDefaults(
   };
 }
 
+/**
+ * The round() mode matching an Intl roundingMode, for pre-rounding amounts
+ * whose minor unit Intl can't express. halfCeil and halfFloor depend on the
+ * sign. Undefined for anything Intl itself would reject.
+ */
+export function fromIntlRoundingMode(
+  mode: CurrencyFormatOptions['roundingMode'],
+  negative: boolean
+): RoundingMode | undefined {
+  switch (mode) {
+    case 'halfCeil':
+      return negative ? 'halfDown' : 'halfUp';
+    case 'halfFloor':
+      return negative ? 'halfUp' : 'halfDown';
+  }
+  return (Object.keys(INTL_ROUNDING_MODES) as RoundingMode[]).find(
+    (m) => INTL_ROUNDING_MODES[m] === mode
+  );
+}
+
 /** @internal Number of cached formatters, for tests. */
 export function formatterCacheSize(): number {
   return cache.size;

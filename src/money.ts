@@ -30,6 +30,7 @@ import {
 import {
   type CurrencyFormatOptions,
   formatMoney,
+  fromIntlRoundingMode,
   getFormatter,
   withDefaults,
 } from './format';
@@ -213,15 +214,25 @@ export class Money {
    * Formats with Intl.NumberFormat from the exact decimal string (no float rounding).
    * Defaults to the Mint's defaultLocale, the currency's decimal places for fraction digits
    * and the Mint's rounding mode (pass `options.roundingMode` to override).
+   * Currencies whose minor unit isn't a power of ten (base 5, say) are rounded to
+   * a whole minor unit first, so the display always equals round().format().
    * Codes Intl can't format (not three letters) render as "<number> <CODE>".
    */
   format(locales?: string | string[], options?: CurrencyFormatOptions): string {
+    const opts = withDefaults(options, this.#mint.roundingMode);
+    const amount =
+      minorUnitBase(this.currency) === 10
+        ? this.amount
+        : this.round(
+            fromIntlRoundingMode(opts.roundingMode, this.isNegative()) ??
+              this.#mint.roundingMode
+          ).amount;
     return formatMoney(
-      this.amount,
+      amount,
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
       decimalPlaces(this.currency),
-      withDefaults(options, this.#mint.roundingMode)
+      opts
     );
   }
   /** Same as format(). */
@@ -246,6 +257,8 @@ export class Money {
   }
   /**
    * The cached Intl.NumberFormat that format() would use, e.g. for formatToParts().
+   * For currencies whose minor unit isn't a power of ten, pass it round().amount
+   * to get format()'s output; format() does that rounding before calling it.
    * Throws RangeError for codes Intl can't format.
    */
   formatter(
