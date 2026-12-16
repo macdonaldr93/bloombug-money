@@ -154,6 +154,10 @@ describe('Money#toLocaleString / toString', () => {
     expect(m.toLocaleString('fr-CA', { currencyDisplay: 'code' })).toBe(
       m.format('fr-CA', { currencyDisplay: 'code' })
     );
+    expect(m.toLocaleString('fr-CA', { currencyDisplay: 'code' })).toMatch(
+      /^19,99\sUSD$/
+    );
+    expect(m.toLocaleString()).toBe('$19.99');
   });
 
   it('String() and template literals use toString', () => {

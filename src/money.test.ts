@@ -1,6 +1,6 @@
-import { BHD, CAD, JPY, USD } from './currencies';
+import { BHD, CAD, CLF, JPY, USD } from './currencies';
 import type { Currency } from './currency';
-import { parseDecimal } from './decimal';
+import { parseDecimal, type RoundingMode } from './decimal';
 import {
   CurrencyMismatchError,
   DivisionByZeroError,
@@ -14,7 +14,7 @@ import { Money as MoneyClass } from './money';
 
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
 const mint = new Mint({
-  currencies: { USD, CAD, JPY, BHD, XB5 },
+  currencies: { USD, CAD, JPY, BHD, CLF, XB5 },
   defaultCurrency: USD,
 });
 const { Money } = mint;
@@ -360,6 +360,60 @@ describe('Money', () => {
     });
   });
 
+  describe('round with negative amounts', () => {
+    type Row = [string, string, Record<RoundingMode, string>];
+    const row = (
+      input: string,
+      code: string,
+      [up, down, ceiling, floor, halfUp, halfDown, halfEven]: string[]
+    ): Row => [
+      input,
+      code,
+      { up, down, ceiling, floor, halfUp, halfDown, halfEven },
+    ];
+    // prettier-ignore
+    const rows: Row[] = [
+      //                    up       down     ceiling  floor    halfUp   halfDown halfEven
+      row('-1.005', 'USD', ['-1.01', '-1.00', '-1.00', '-1.01', '-1.01', '-1.00', '-1.00']),
+      row('-1.015', 'USD', ['-1.02', '-1.01', '-1.01', '-1.02', '-1.02', '-1.01', '-1.02']),
+      row('-1.001', 'USD', ['-1.01', '-1.00', '-1.00', '-1.01', '-1.00', '-1.00', '-1.00']),
+      row('-1.009', 'USD', ['-1.01', '-1.00', '-1.00', '-1.01', '-1.01', '-1.01', '-1.01']),
+      row('-0.001', 'USD', ['-0.01', '0.00', '0.00', '-0.01', '0.00', '0.00', '0.00']),
+      row('-2.5', 'JPY', ['-3', '-2', '-2', '-3', '-3', '-2', '-2']),
+      row('-0.3', 'XB5', ['-0.4', '-0.2', '-0.2', '-0.4', '-0.4', '-0.2', '-0.4']),
+      row('-0.5', 'XB5', ['-0.6', '-0.4', '-0.4', '-0.6', '-0.6', '-0.4', '-0.4']),
+      row('-0.1', 'XB5', ['-0.2', '0.0', '0.0', '-0.2', '-0.2', '0.0', '0.0']),
+    ];
+    const MODES = Object.keys(rows[0][2]) as RoundingMode[];
+
+    describe.each(rows)('%s %s', (input, code, expected) => {
+      it.each(MODES)('rounds %s', (mode) => {
+        const rounded = Money(input, code).round(mode);
+        expect(rounded.amount).toBe(expected[mode]);
+        expect(rounded.amount.startsWith('-0') && rounded.isZero()).toBe(false);
+        expect(rounded.isNegative()).toBe(expected[mode].startsWith('-'));
+      });
+
+      it.each(MODES)('toMinor agrees with round for %s', (mode) => {
+        const modal = new Mint({
+          currencies: { USD, JPY, XB5 },
+          roundingMode: mode,
+        });
+        const m = modal.Money(input, code);
+        expect(modal.fromMinor(m.toMinor(), code).equals(m.round())).toBe(true);
+      });
+    });
+
+    it('never produces negative zero', () => {
+      const zero = Money('-0.001', 'USD').round('down');
+      expect(zero.amount).toBe('0.00');
+      expect(zero.toMinor()).toBe(0n);
+      expect(Object.is(Number(zero.toMinor()), -0)).toBe(false);
+      expect(zero.format()).toBe('$0.00');
+      expect(Money('-0', 'XB5').amount).toBe('0.0');
+    });
+  });
+
   describe('toMinor', () => {
     it.each<[string, string, bigint]>([
       ['19.99', 'USD', 1999n],
@@ -387,6 +441,27 @@ describe('Money', () => {
     it('round-trips through fromJSON', () => {
       const m = Money('19.99', 'USD');
       expect(mint.fromJSON(m.toJSON()).equals(m)).toBe(true);
+    });
+
+    it.each<[string, string, string, bigint]>([
+      ['12.3456', 'CLF', '12.3456', 123456n],
+      ['-0.0001', 'CLF', '-0.0001', -1n],
+      ['1', 'CLF', '1.0000', 10000n],
+      ['1.234', 'BHD', '1.234', 1234n],
+      ['-1999', 'JPY', '-1999', -1999n],
+      ['0.6', 'XB5', '0.6', 3n],
+      ['-1.4', 'XB5', '-1.4', -7n],
+    ])('round-trips %s %s', (input, code, amount, minor) => {
+      const m = Money(input, code);
+      expect(m.amount).toBe(amount);
+      expect(m.toJSON()).toEqual({ amount, currencyCode: code });
+      expect(mint.fromJSON(m.toJSON()).equals(m)).toBe(true);
+      expect(m.toMinor()).toBe(minor);
+      expect(mint.fromMinor(minor, code).equals(m)).toBe(true);
+      const parts = m.split(3);
+      expect(parts.reduce((a, b) => a.add(b), Money(0, code)).equals(m)).toBe(
+        true
+      );
     });
 
     it('keeps large values exact', () => {
