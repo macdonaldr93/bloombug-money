@@ -1,4 +1,5 @@
 import type { BigDecimal } from 'bigdecimal.js';
+import { type AllocationStrategy, allocateMinor } from './allocate';
 import type { Currency } from './currency';
 import { minorUnitBase } from './currency';
 import {
@@ -13,9 +14,20 @@ import {
 import {
   CurrencyMismatchError,
   DivisionByZeroError,
+  InvalidAllocationError,
   InvalidAmountError,
 } from './errors';
 import type { Mint, MoneyV2 } from './mint';
+
+export type { AllocationStrategy } from './allocate';
+
+/** Upper bound on the number of parts, so a single call can't allocate unbounded memory. */
+const MAX_PARTS = 100_000;
+
+export interface AllocateOptions {
+  /** Who receives leftover minor units. Defaults to `'roundRobin'` (first to last). */
+  strategy?: AllocationStrategy;
+}
 
 export class Money {
   readonly amount: string;
@@ -108,6 +120,38 @@ export class Money {
   }
   abs(): Money {
     return this.#with(this.#value.abs());
+  }
+
+  // ── allocation
+  /**
+   * Splits into parts proportional to `ratios`, losing no minor units.
+   * Amounts that aren't whole minor units are first rounded with the Mint's rounding mode.
+   */
+  allocate(ratios: Scalar[], options: AllocateOptions = {}): Money[] {
+    if (!Array.isArray(ratios)) {
+      throw new InvalidAllocationError('ratios must be an array');
+    }
+    if (ratios.length > MAX_PARTS) {
+      throw new InvalidAllocationError(`at most ${MAX_PARTS} ratios`);
+    }
+    const weights = ratios.map(parseScalar);
+    const base = minorUnitBase(this.currency);
+    return allocateMinor(this.toMinor(), weights, options.strategy).map(
+      (minor) =>
+        this.#with(fromMinorUnits(Big(minor), base, this.currency.exponent))
+    );
+  }
+  /** Splits into `parts` equal shares, losing no minor units. */
+  split(parts: number, options: AllocateOptions = {}): Money[] {
+    if (!Number.isInteger(parts) || parts < 1 || parts > MAX_PARTS) {
+      throw new InvalidAllocationError(
+        `parts must be an integer between 1 and ${MAX_PARTS}`
+      );
+    }
+    return this.allocate(
+      Array.from({ length: parts }, () => 1),
+      options
+    );
   }
 
   // ── rounding, minor units, serialisation, conversion

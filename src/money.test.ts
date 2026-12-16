@@ -3,6 +3,7 @@ import type { Currency } from './currency';
 import {
   CurrencyMismatchError,
   DivisionByZeroError,
+  InvalidAllocationError,
   InvalidAmountError,
   UnknownCurrencyError,
 } from './errors';
@@ -316,6 +317,132 @@ describe('Money', () => {
       expect(() => Money('1', 'USD').convert('XYZ', '1')).toThrow(
         UnknownCurrencyError
       );
+    });
+  });
+
+  describe('allocate and split', () => {
+    const amounts = (parts: MoneyClass[]) => parts.map((m) => m.amount);
+
+    it('splits evenly, leftover cents first', () => {
+      expect(amounts(Money('100', 'USD').split(3))).toEqual([
+        '33.34',
+        '33.33',
+        '33.33',
+      ]);
+    });
+
+    it('passes the strategy through', () => {
+      expect(
+        amounts(Money('100', 'USD').split(3, { strategy: 'roundRobinReverse' }))
+      ).toEqual(['33.33', '33.33', '33.34']);
+      expect(
+        amounts(
+          Money('1', 'USD').allocate(['0.333', '0.333', '0.334'], {
+            strategy: 'nearest',
+          })
+        )
+      ).toEqual(['0.33', '0.33', '0.34']);
+    });
+
+    it('allocates by ratio', () => {
+      expect(amounts(Money('10', 'USD').allocate([2, 1, 1]))).toEqual([
+        '5.00',
+        '2.50',
+        '2.50',
+      ]);
+    });
+
+    it('accepts string and bigint ratios', () => {
+      expect(amounts(Money('10', 'USD').allocate(['1.5', 1n]))).toEqual([
+        '6.00',
+        '4.00',
+      ]);
+    });
+
+    it('keeps the currency', () => {
+      for (const part of Money('10', 'CAD').split(2)) {
+        expect(part.currency).toBe(CAD);
+      }
+    });
+
+    it.each(['100', '0.01', '-10', '12345678901234567.89'])(
+      'parts of %s add back to the original',
+      (input) => {
+        const m = Money(input, 'USD');
+        const total = m.split(7).reduce((a, b) => a.add(b));
+        expect(total.equals(m)).toBe(true);
+      }
+    );
+
+    it('pre-rounds amounts that are not whole minor units', () => {
+      expect(amounts(Money('10.005', 'USD').split(3))).toEqual([
+        '3.34',
+        '3.34',
+        '3.33',
+      ]);
+    });
+
+    it('splits currencies without minor units', () => {
+      expect(amounts(Money('100', 'JPY').split(3))).toEqual(['34', '33', '33']);
+    });
+
+    it('splits non-decimal currencies exactly', () => {
+      expect(amounts(Money('1', 'XB5').split(3))).toEqual([
+        '0.4',
+        '0.4',
+        '0.2',
+      ]);
+    });
+
+    it('is exact on a low-precision Mint', () => {
+      const small = new Mint({ currencies: { USD }, precision: 5 });
+      expect(amounts(small.Money('12345.67', 'USD').split(2))).toEqual([
+        '6172.84',
+        '6172.83',
+      ]);
+    });
+
+    it.each([0, 1.5, -1, 1e9, NaN])('split(%s) throws', (parts) => {
+      expect(() => Money('1', 'USD').split(parts)).toThrow(
+        InvalidAllocationError
+      );
+    });
+
+    it('rejects more than 100000 ratios', () => {
+      expect(() =>
+        Money('1', 'USD').allocate(new Array(100_001).fill(1))
+      ).toThrow(InvalidAllocationError);
+    });
+
+    it('rejects a non-array', () => {
+      expect(() => Money('1', 'USD').allocate('1' as never)).toThrow(
+        InvalidAllocationError
+      );
+    });
+
+    it.each<[string, (string | number)[]]>([
+      ['no', []],
+      ['negative', [-1, 2]],
+      ['all-zero', [0, 0]],
+    ])('rejects %s ratios', (_, ratios) => {
+      expect(() => Money('1', 'USD').allocate(ratios)).toThrow(
+        InvalidAllocationError
+      );
+    });
+
+    it('rejects an unknown strategy', () => {
+      expect(() =>
+        Money('1', 'USD').split(2, { strategy: 'bogus' as never })
+      ).toThrow(InvalidAllocationError);
+    });
+
+    it('rejects invalid and Money ratios', () => {
+      expect(() => Money('1', 'USD').allocate(['abc'])).toThrow(
+        InvalidAmountError
+      );
+      expect(() =>
+        Money('1', 'USD').allocate([Money('1', 'USD') as never])
+      ).toThrow(TypeError);
     });
   });
 
