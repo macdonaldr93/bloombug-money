@@ -1,0 +1,81 @@
+import { type AllocationStrategy, allocateMinor } from './allocate';
+import { Big } from './decimal';
+import { InvalidAllocationError } from './errors';
+
+const w = (...values: (string | number)[]) => values.map((v) => Big(v));
+const strategies: AllocationStrategy[] = [
+  'roundRobin',
+  'roundRobinReverse',
+  'nearest',
+];
+
+describe('allocateMinor', () => {
+  it('gives leftover units first to last by default', () => {
+    expect(allocateMinor(10000n, w(1, 1, 1))).toEqual([3334n, 3333n, 3333n]);
+  });
+
+  it('gives leftover units last to first with roundRobinReverse', () => {
+    expect(allocateMinor(10000n, w(1, 1, 1), 'roundRobinReverse')).toEqual([
+      3333n,
+      3333n,
+      3334n,
+    ]);
+  });
+
+  it('spreads leftovers over the first parts of a 7-way split', () => {
+    const shares = allocateMinor(100n, w(1, 1, 1, 1, 1, 1, 1));
+    expect(shares).toEqual([15n, 15n, 14n, 14n, 14n, 14n, 14n]);
+    expect(shares.reduce((a, b) => a + b, 0n)).toBe(100n);
+  });
+
+  it('gives leftovers to the largest remainder with nearest', () => {
+    const weights = w('0.333', '0.333', '0.334');
+    expect(allocateMinor(100n, weights, 'nearest')).toEqual([33n, 33n, 34n]);
+    expect(allocateMinor(100n, weights, 'roundRobin')).toEqual([34n, 33n, 33n]);
+  });
+
+  it('breaks nearest ties by index', () => {
+    expect(allocateMinor(5n, w(3, 7), 'nearest')).toEqual([2n, 3n]);
+  });
+
+  it.each(strategies)('needs no leftover for exact shares (%s)', (strategy) => {
+    expect(allocateMinor(10n, w(2, 3, 5), strategy)).toEqual([2n, 3n, 5n]);
+  });
+
+  it.each(strategies)(
+    'never gives leftover units to zero weights (%s)',
+    (strategy) => {
+      const shares = allocateMinor(1n, w(0, 1, 1), strategy);
+      expect(shares[0]).toBe(0n);
+      expect(shares.reduce((a, b) => a + b, 0n)).toBe(1n);
+    }
+  );
+
+  it('gives the single unit to the first non-zero weight', () => {
+    expect(allocateMinor(1n, w(0, 1, 1))).toEqual([0n, 1n, 0n]);
+  });
+
+  it('mirrors negative totals', () => {
+    expect(allocateMinor(-10000n, w(1, 1, 1))).toEqual([
+      -3334n,
+      -3333n,
+      -3333n,
+    ]);
+  });
+
+  it('allocates zero', () => {
+    expect(allocateMinor(0n, w(1, 2))).toEqual([0n, 0n]);
+  });
+
+  it.each<[string, () => unknown]>([
+    ['no ratios', () => allocateMinor(10n, [])],
+    ['a negative ratio', () => allocateMinor(10n, w(-1, 2))],
+    ['all-zero ratios', () => allocateMinor(10n, w(0, 0))],
+    [
+      'an unknown strategy',
+      () => allocateMinor(10n, w(1, 1), 'bogus' as never),
+    ],
+  ])('throws InvalidAllocationError for %s', (_, fn) => {
+    expect(fn).toThrow(InvalidAllocationError);
+  });
+});

@@ -26,6 +26,9 @@ export const MAX_INPUT_LENGTH = 1100;
 export const MAX_SCALE = 1000;
 export const MAX_DIGITS = 1000;
 
+/** Truncation toward zero, for internal integer flooring of non-negative values. */
+export const RoundingModeDown = BigRoundingMode.DOWN;
+
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,9})?$/;
 
 export function toBigRoundingMode(mode: RoundingMode): BigRoundingMode {
