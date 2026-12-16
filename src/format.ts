@@ -10,6 +10,8 @@ type Style = 'currency' | 'decimal';
 
 const MAX_CACHE = 200;
 const cache = new Map<string, Intl.NumberFormat>();
+/** Canonical tags per locale string. Only tags Intl accepted get in: invalid ones throw first. */
+const tags = new Map<string, readonly string[]>();
 
 /** Intl accepts any well-formed code (three ASCII letters) and throws RangeError otherwise. */
 const WELL_FORMED_CURRENCY = /^[A-Za-z]{3}$/;
@@ -25,6 +27,34 @@ export function getFormatter(
   options: CurrencyFormatOptions = {}
 ): Intl.NumberFormat {
   return cached(canonical(locales), currency, places, options, 'currency');
+}
+
+/**
+ * format() with a locale string and no options. Keyed on the raw string, so a
+ * repeat call is one Map lookup; a miss goes through getFormatter, which
+ * validates the tag, so an invalid tag throws RangeError on every call.
+ */
+export function formatDefault(
+  amount: string,
+  locale: string,
+  currency: string,
+  places: number,
+  mode: RoundingMode
+): string {
+  if (!WELL_FORMED_CURRENCY.test(currency)) {
+    return formatMoney(
+      amount,
+      locale,
+      currency,
+      places,
+      withDefaults({}, mode)
+    );
+  }
+  // Shares the formatter cache: a valid tag has no comma and never starts with
+  // "[" like cached()'s JSON keys, so no two calls can share a key.
+  return memo(cache, `${locale},${currency},${places},${mode}`, () =>
+    getFormatter(locale, currency, places, withDefaults({}, mode))
+  ).format(amount as Intl.StringNumericLiteral);
 }
 
 /** Formats an exact decimal string; falls back to "<number> <CODE>" when Intl can't format the code. */
@@ -93,10 +123,15 @@ export function formatterCacheSize(): number {
   return cache.size;
 }
 
+/** @internal Number of memoised canonical locale tags, for tests. */
+export function localeTagMemoSize(): number {
+  return tags.size;
+}
+
 // Canonicalise so Intl.Locale objects (which JSON-serialise as {}) and tag casing can't collide.
 // Invalid tags throw RangeError, as Intl does. A plain object is almost
 // certainly options in the v4 position, which Intl would silently ignore.
-function canonical(locales: Locales): string[] {
+function canonical(locales: Locales): readonly string[] {
   // Checked as unknown: JavaScript callers can pass anything here.
   const value: unknown = locales;
   if (
@@ -109,11 +144,26 @@ function canonical(locales: Locales): string[] {
       'format() takes (locales, options); pass options as the second argument'
     );
   }
+  if (typeof locales === 'string') {
+    return memo(tags, locales, () => Intl.getCanonicalLocales(locales));
+  }
   return locales === undefined ? [] : Intl.getCanonicalLocales(locales);
 }
 
+/** Gets or makes a value; a full map is emptied first, so it never holds more than MAX_CACHE. */
+function memo<T>(map: Map<string, T>, key: string, make: () => T): T {
+  let value = map.get(key);
+  if (value === undefined) {
+    // make() runs before the set, so a throw (an invalid tag, say) caches nothing.
+    value = make();
+    if (map.size >= MAX_CACHE) map.clear();
+    map.set(key, value);
+  }
+  return value;
+}
+
 function cached(
-  locs: string[],
+  locs: readonly string[],
   currency: string,
   places: number,
   options: CurrencyFormatOptions,
@@ -124,23 +174,13 @@ function cached(
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const key = JSON.stringify([style, locs, currency, places, opts]);
-  let formatter = cache.get(key);
-  if (!formatter) {
-    formatter = create(
-      locs.length > 0 ? locs : undefined,
-      currency,
-      places,
-      options,
-      style
-    );
-    if (cache.size >= MAX_CACHE) cache.clear();
-    cache.set(key, formatter);
-  }
-  return formatter;
+  return memo(cache, key, () =>
+    create(locs.length > 0 ? locs : undefined, currency, places, options, style)
+  );
 }
 
 function create(
-  locales: string[] | undefined,
+  locales: readonly string[] | undefined,
   currency: string,
   places: number,
   options: CurrencyFormatOptions,

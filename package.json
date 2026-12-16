@@ -101,13 +101,13 @@
       "name": "{ Mint }",
       "path": "dist/index.js",
       "import": "{ Mint }",
-      "limit": "14.3 kB"
+      "limit": "14.4 kB"
     },
     {
       "name": "{ Mint, Money }",
       "path": "dist/index.js",
       "import": "{ Mint, Money }",
-      "limit": "14.3 kB"
+      "limit": "14.4 kB"
     },
     {
       "name": "{ Mint, Money, USD }",

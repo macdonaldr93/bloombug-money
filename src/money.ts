@@ -31,6 +31,7 @@ import {
 } from './errors';
 import {
   type CurrencyFormatOptions,
+  formatDefault,
   formatMoney,
   fromIntlRoundingMode,
   getFormatter,
@@ -235,21 +236,21 @@ export class Money {
    * Options passed as the first argument throw TypeError.
    */
   format(locales?: string | string[], options?: CurrencyFormatOptions): string {
-    const opts = withDefaults(options, this.#mint.roundingMode);
-    const amount =
-      minorUnitBase(this.currency) === 10
-        ? this.amount
-        : this.round(
-            fromIntlRoundingMode(opts.roundingMode, this.isNegative()) ??
-              this.#mint.roundingMode
-          ).amount;
-    return formatMoney(
-      amount,
-      locales ?? this.#mint.defaultLocale,
-      this.currency.isoCode,
-      decimalPlaces(this.currency),
-      opts
-    );
+    const locale = locales ?? this.#mint.defaultLocale;
+    const mode = this.#mint.roundingMode;
+    const decimal = minorUnitBase(this.currency) === 10;
+    const code = this.currency.isoCode;
+    const places = decimalPlaces(this.currency);
+    if (options === undefined && decimal && typeof locale === 'string') {
+      return formatDefault(this.amount, locale, code, places, mode);
+    }
+    const opts = withDefaults(options, mode);
+    const amount = decimal
+      ? this.amount
+      : this.round(
+          fromIntlRoundingMode(opts.roundingMode, this.isNegative()) ?? mode
+        ).amount;
+    return formatMoney(amount, locale, code, places, opts);
   }
   /** Same as format(). */
   toLocaleString(

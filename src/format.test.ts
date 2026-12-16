@@ -1,6 +1,13 @@
 import { BHD, BYR, CAD, JPY, USD } from './currencies';
 import type { Currency } from './currency';
-import { formatMoney, formatterCacheSize, getFormatter } from './format';
+import {
+  formatDefault,
+  formatMoney,
+  formatterCacheSize,
+  getFormatter,
+  localeTagMemoSize,
+  withDefaults,
+} from './format';
 import type { RoundingMode } from './decimal';
 import { Mint } from './mint';
 
@@ -341,5 +348,148 @@ describe('getFormatter cache', () => {
       expect(formatterCacheSize()).toBeLessThanOrEqual(200);
     }
     expect(formatterCacheSize()).toBeGreaterThan(0);
+  });
+});
+
+describe('format() fast path', () => {
+  const MODES: RoundingMode[] = [
+    'up',
+    'down',
+    'ceiling',
+    'floor',
+    'halfUp',
+    'halfDown',
+    'halfEven',
+  ];
+  const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
+  const XQ4: Currency = { isoCode: 'XQ4', exponent: 2, base: 4 };
+  const XBT: Currency = { isoCode: 'XBT', exponent: 1, base: 20 };
+  const CODES = ['USD', 'JPY', 'BHD', 'POPS', 'XB5', 'XQ4', 'XBT'];
+  const LOCALES = [
+    undefined,
+    'en-US',
+    'EN-us',
+    'de-DE',
+    'fr-CA',
+    'ja-JP',
+    'ar-EG',
+    'hi-IN-u-nu-deva',
+    'en-x-fast',
+    'en_US',
+    '',
+    'not a locale',
+    'x',
+  ];
+  const AMOUNTS = [
+    '0',
+    '-0',
+    '-0.001',
+    '0.125',
+    '-0.125',
+    '0.135',
+    '-0.135',
+    '1234567.895',
+    '-1',
+    '12345678901234567.89',
+  ];
+
+  const outcome = (fn: () => string): string => {
+    try {
+      return fn();
+    } catch (error) {
+      return `${(error as Error).name}: ${(error as Error).message}`;
+    }
+  };
+
+  it.each(MODES)('matches the options path exactly (%s)', (mode) => {
+    const modal = new Mint({
+      currencies: { USD, JPY, BHD, POPS, XB5, XQ4, XBT },
+      roundingMode: mode,
+    });
+    for (const code of CODES) {
+      for (const amount of AMOUNTS) {
+        const m = modal.Money(amount, code);
+        for (const locale of LOCALES) {
+          const slow = outcome(() => m.format(locale, {}));
+          // Twice each: the first call fills the caches, the second hits them.
+          expect(outcome(() => m.format(locale))).toBe(slow);
+          expect(outcome(() => m.format(locale))).toBe(slow);
+        }
+      }
+    }
+  });
+
+  it('matches formatMoney with the default options', () => {
+    for (const mode of MODES) {
+      for (const [code, places] of [
+        ['USD', 2],
+        ['JPY', 0],
+        ['BHD', 3],
+        ['POPS', 2],
+      ] as const) {
+        for (const amount of AMOUNTS) {
+          for (const locale of ['en-US', 'de-DE', 'ja-JP']) {
+            expect(formatDefault(amount, locale, code, places, mode)).toBe(
+              formatMoney(amount, locale, code, places, withDefaults({}, mode))
+            );
+          }
+        }
+      }
+    }
+  });
+
+  it.each(['en_US', '', 'not a locale', 'x', 'en-US-'])(
+    'throws RangeError for %j on every call',
+    (locale) => {
+      const m = Money('1', 'USD');
+      for (let i = 0; i < 3; i++) {
+        expect(() => m.format(locale)).toThrow(RangeError);
+        expect(() => m.format(locale, { useGrouping: false })).toThrow(
+          RangeError
+        );
+        expect(() => formatDefault('1', locale, 'USD', 2, 'halfUp')).toThrow(
+          RangeError
+        );
+      }
+    }
+  );
+
+  it('skips canonicalisation on repeat calls with a locale string', () => {
+    const spy = vi.spyOn(Intl, 'getCanonicalLocales');
+    try {
+      const m = Money('1234.5', 'USD');
+      const first = m.format('en-x-spy');
+      const withOptions = m.format('en-x-spy', { currencyDisplay: 'code' });
+      spy.mockClear();
+      expect(m.format('en-x-spy')).toBe(first);
+      expect(m.format('en-x-spy', { currencyDisplay: 'code' })).toBe(
+        withOptions
+      );
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('only memoises canonical tags for locale strings', () => {
+    const before = localeTagMemoSize();
+    const m = Money('1', 'USD');
+    m.format(['en-x-arr'], {});
+    m.formatter(new Intl.Locale('en-x-obj') as unknown as string);
+    expect(localeTagMemoSize()).toBe(before);
+    m.format('en-x-str', {});
+    expect(localeTagMemoSize()).toBe(Math.min(before + 1, 200));
+  });
+
+  it('keeps the formatter cache and the tag memo at 200 entries', () => {
+    const m = Money('1', 'USD');
+    for (let i = 0; i < 250; i++) {
+      m.format(`en-US-x-f${i}`);
+      m.format(`en-US-x-o${i}`, { useGrouping: false });
+      expect(formatterCacheSize()).toBeLessThanOrEqual(200);
+      expect(localeTagMemoSize()).toBeLessThanOrEqual(200);
+    }
+    expect(formatterCacheSize()).toBeGreaterThan(0);
+    expect(localeTagMemoSize()).toBeGreaterThan(0);
   });
 });

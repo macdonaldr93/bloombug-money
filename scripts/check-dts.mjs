@@ -8,6 +8,7 @@ const INTERNAL_NAMES = [
   'createMoney',
   'describeInput',
   'formatterCacheSize',
+  'localeTagMemoSize',
   'mathContextOf',
 ];
 
