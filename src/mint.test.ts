@@ -259,6 +259,43 @@ describe('Mint', () => {
 
     it('rejects things that are not MoneyV2', () => {
       expect(() => mint.fromMoneyV2(null as never)).toThrow(InvalidAmountError);
+      expect(() => mint.fromMoneyV2('1.00' as never)).toThrow(
+        InvalidAmountError
+      );
+    });
+
+    it('rejects a missing amount instead of reading it as zero', () => {
+      expect(() => mint.fromMoneyV2({ currencyCode: 'USD' } as never)).toThrow(
+        InvalidAmountError
+      );
+      expect(() =>
+        mint.fromMoneyV2({ amount: null, currencyCode: 'USD' } as never)
+      ).toThrow(InvalidAmountError);
+      expect(() =>
+        mint.fromMoneyV2({ amount: true, currencyCode: 'USD' } as never)
+      ).toThrow(InvalidAmountError);
+    });
+
+    it('accepts a numeric amount', () => {
+      expect(
+        mint.fromMoneyV2({ amount: 5, currencyCode: 'USD' } as never).amount
+      ).toBe('5.00');
+    });
+
+    it('needs a currencyCode unless the Mint has a default currency', () => {
+      expect(() => mint.fromMoneyV2({ amount: '1' } as never)).toThrow(
+        MissingCurrencyError
+      );
+      const withDefault = new Mint({ currencies, defaultCurrency: 'CAD' });
+      const money = withDefault.fromMoneyV2({ amount: '1' } as never);
+      expect(money.currency).toBe(CAD);
+      expect(money.amount).toBe('1.00');
+    });
+
+    it('rejects a currencyCode that is not a string', () => {
+      expect(() =>
+        mint.fromMoneyV2({ amount: '1', currencyCode: 840 } as never)
+      ).toThrow(InvalidAmountError);
     });
 
     it('is the same function as fromJSON', () => {

@@ -72,7 +72,7 @@ export class Mint {
   }
 
   /** Creates money from an amount in major units, e.g. Money('19.99', 'USD'). */
-  readonly Money = (amount: Scalar = 0, currency?: Currency | string): Money =>
+  readonly Money = (amount: Scalar, currency?: Currency | string): Money =>
     createMoney(parseDecimal(amount), this.resolve(currency), this);
 
   /** Creates money from an integer amount in minor units, e.g. fromMinor(1999, 'USD'). */
@@ -94,15 +94,25 @@ export class Mint {
   };
 
   /** Creates money from Shopify's MoneyV2 shape, which is also what Money#toJSON() returns. */
+  /**
+   * A missing currencyCode falls back to the Mint's defaultCurrency
+   * (MissingCurrencyError if there is none); a missing amount is an error.
+   */
   readonly fromMoneyV2 = (input: MoneyV2): Money => {
-    if (
-      typeof input !== 'object' ||
-      input === null ||
-      typeof input.currencyCode !== 'string'
-    ) {
+    if (typeof input !== 'object' || input === null) {
       throw new InvalidAmountError(input, 'is not a MoneyV2 object');
     }
-    return this.Money(input.amount, input.currencyCode);
+    const { amount, currencyCode } = input as {
+      amount: unknown;
+      currencyCode: unknown;
+    };
+    if (typeof amount !== 'string' && typeof amount !== 'number') {
+      throw new InvalidAmountError(amount, 'is not a MoneyV2 amount');
+    }
+    if (currencyCode !== undefined && typeof currencyCode !== 'string') {
+      throw new InvalidAmountError(input, 'is not a MoneyV2 object');
+    }
+    return this.Money(amount, currencyCode);
   };
 
   readonly fromJSON = this.fromMoneyV2;

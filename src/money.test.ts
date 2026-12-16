@@ -33,10 +33,14 @@ describe('Money', () => {
       expect(Money(input, code).amount).toBe(expected);
     });
 
-    it('defaults to zero in the default currency', () => {
-      const m = Money();
-      expect(m.amount).toBe('0.00');
-      expect(m.currency).toBe(USD);
+    it('requires an amount', () => {
+      expect(() => (Money as (a?: unknown) => unknown)()).toThrow(
+        InvalidAmountError
+      );
+      expect(() => Money(undefined as never, 'USD')).toThrow(
+        InvalidAmountError
+      );
+      expect(() => Money(null as never, 'USD')).toThrow(InvalidAmountError);
     });
   });
 

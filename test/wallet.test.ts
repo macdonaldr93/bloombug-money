@@ -23,7 +23,7 @@ describe('wallet', () => {
   );
 
   it('adds and spends money across currencies', () => {
-    let wallet = Money();
+    let wallet = Money(0);
     expect(wallet.toString()).toBe('$0.00');
 
     const payment1 = Money('10');
