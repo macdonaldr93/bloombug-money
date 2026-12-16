@@ -122,6 +122,26 @@ describe('errors', () => {
     it('caps very long strings', () => {
       expect(describeInput('x'.repeat(1_400_000)).length).toBeLessThan(70);
     });
+
+    it('shows bigints up to 40 digits with an n suffix', () => {
+      expect(describeInput(12n)).toBe('12n');
+      expect(describeInput(-(10n ** 40n))).toBe(`-1${'0'.repeat(40)}n`);
+      expect(describeInput(10n ** 40n + 1n)).toBe('bigint (too large to show)');
+    });
+
+    it('describes a huge bigint without stringifying it', () => {
+      const huge = 7n * 10n ** 1_000_000n;
+      const start = performance.now();
+      const text = describeInput(huge);
+      const error = new InvalidAmountError(
+        -huge,
+        'is too large or too precise'
+      );
+      const elapsed = performance.now() - start;
+      expect(text).toBe('bigint (too large to show)');
+      expect(error.message.length).toBeLessThan(100);
+      expect(elapsed).toBeLessThan(5);
+    });
   });
 
   describe('CurrencyMismatchError detail', () => {

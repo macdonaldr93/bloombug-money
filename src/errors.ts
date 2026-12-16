@@ -147,6 +147,9 @@ export class InvalidAllocationError extends MoneyError {
 
 const PLAIN_CODE = /^[A-Za-z0-9_]{1,16}$/;
 const MAX_DESCRIPTION = 64;
+/** 10^40: larger bigints are described without being printed. */
+const MAX_SHOWN_BIGINT =
+  10_000_000_000_000_000_000_000_000_000_000_000_000_000n;
 /** Characters JSON.stringify leaves alone that can still break or disguise a message. */
 const UNSAFE = /[\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
 
@@ -187,6 +190,12 @@ export function describeInput(input: unknown): string {
     text = Array.isArray(input) ? 'array' : 'object';
   } else if (typeof input === 'function' || typeof input === 'symbol') {
     text = typeof input;
+  } else if (typeof input === 'bigint') {
+    // Printing a million-digit bigint takes far longer than comparing it.
+    text =
+      input > MAX_SHOWN_BIGINT || input < -MAX_SHOWN_BIGINT
+        ? 'bigint (too large to show)'
+        : `${String(input)}n`;
   } else {
     text = String(input);
   }
