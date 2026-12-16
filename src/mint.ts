@@ -47,6 +47,16 @@ export function mathContextOf(mint: Mint): DecimalContext {
   return mathContexts.get(mint) as DecimalContext;
 }
 
+/**
+ * Creates Money for a fixed set of currencies, with shared defaults for
+ * currency, locale, precision and rounding. A Mint is frozen after
+ * construction and is not meant to be subclassed: its methods are
+ * instance arrow functions so they still work when destructured.
+ *
+ * @example
+ * const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+ * Money('19.99').format(); // '$19.99'
+ */
 export class Mint {
   readonly currencies: Readonly<Record<string, Currency>>;
   readonly defaultCurrency?: Currency;
@@ -106,8 +116,8 @@ export class Mint {
     );
   };
 
-  /** Creates money from Shopify's MoneyV2 shape, which is also what Money#toJSON() returns. */
   /**
+   * Creates money from Shopify's MoneyV2 shape, which is also what Money#toJSON() returns.
    * A missing currencyCode falls back to the Mint's defaultCurrency
    * (MissingCurrencyError if there is none); a missing amount is an error.
    */

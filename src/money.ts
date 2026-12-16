@@ -73,7 +73,7 @@ export class Money {
     Object.freeze(this);
   }
 
-  /** True for Money created by this copy of the library (instanceof; a duplicate install's Money is not accepted anywhere). */
+  /** Same as the exported isMoney(). */
   static isMoney(value: unknown): value is Money {
     return isMoney(value);
   }
@@ -264,7 +264,11 @@ export class Money {
   }
 }
 
-/** True for Money created by this copy of the library (instanceof; a duplicate install's Money is not accepted anywhere). */
+/**
+ * True for Money created by this copy of the library. It is an instanceof
+ * check, so Money from a duplicate install of the package is not accepted
+ * here or anywhere else.
+ */
 export function isMoney(value: unknown): value is Money {
   return value instanceof Money;
 }
