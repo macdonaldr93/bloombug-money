@@ -11,7 +11,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        node: [20, 22, 24]
+        node: [22, 24]
         os: [ubuntu-latest]
         include:
           - node: 22
@@ -26,14 +26,11 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: yarn
-      # Dev tools (vitest, tsup, size-limit) declare node >=22; the library itself supports 20
-      - run: yarn install --frozen-lockfile --ignore-scripts ${{ matrix.node == 20 && '--ignore-engines' || '' }}
+      - run: yarn install --frozen-lockfile --ignore-scripts
       # Formatting is platform independent; skip it where git checks out CRLF
       - if: runner.os == 'Linux'
         run: yarn lint
       - run: yarn typecheck
       - run: yarn test --coverage
       - run: yarn build
-      # size-limit needs node >=22
-      - if: matrix.node != 20
-        run: yarn size
+      - run: yarn size
