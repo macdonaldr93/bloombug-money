@@ -109,6 +109,12 @@
       "limit": "14.3 kB"
     },
     {
+      "name": "{ Mint, Money, USD }",
+      "path": "dist/index.js",
+      "import": "{ Mint, Money, USD }",
+      "limit": "14.6 kB"
+    },
+    {
       "name": "dist/index.cjs",
       "path": "dist/index.cjs",
       "limit": "17.2 kB"
