@@ -16,7 +16,7 @@ const wallet = Money();
 const payment = Money(100, USD);
 //=> Money { amount: 100, currency: 'USD' }
 
-wallet.add(payment);
+const total = wallet.add(payment);
 //=> Money { amount: 100, currency: 'USD' }
 ```
 
@@ -51,17 +51,18 @@ const { Money } = new Mint();
 const money = Money(100, USD);
 //=> Money { amount: 100, currency: 'USD' }
 
-money.add(Money(100, USD));
+// Money is immutable, so operations return a new Money
+const total = money.add(Money(100, USD));
 //=> Money { amount: 200, currency: 'USD' }
 
-money.subtract(Money(100, USD));
-//=> Money { amount: 100, currency: 'USD' }
+const remaining = money.subtract(Money(100, USD));
+//=> Money { amount: 0, currency: 'USD' }
 
 money.toString();
 //=> $1.00
 
 money.format('fr-FR', { currencyDisplay: 'narrowSymbol' });
-//=> 100,00 $
+//=> 1,00 $
 
 money.equals(Money(400, USD));
 //=> false
@@ -84,7 +85,7 @@ exchange.addRate(CAD, USD, 0.76);
 const usd = Money(100);
 const cad = Money(100, CAD);
 
-usd.add(cad);
+const total = usd.add(cad);
 //=> Money { amount: 176, currency: 'USD' }
 ```
 
@@ -93,10 +94,10 @@ usd.add(cad);
 **@bloombug/money** uses native formatters to handle different languages and locales.
 
 ```js
-import { Mint, CAD } from '@bloombug/money';
+import { Mint, CAD, USD } from '@bloombug/money';
 
 const { Money } = new Mint({ currencies: { CAD, USD }, defaultCurrency: CAD });
-const money = Money('1,000.00');
+const money = Money('1000.00');
 
 money.format('en-US');
 //=> CA$1,000.00
@@ -116,7 +117,7 @@ money.format('fr-FR');
 
 ##### `currencies`
 
-Exports all ISO currency ISO codes supported by Shopify.
+Contains ISO 4217, historical and non-standard currencies.
 
 ```js
 import { Mint, currencies } from '@bloombug/money';
@@ -164,10 +165,10 @@ if (typeof global.BigInt === 'undefined') {
 To start, you must wrap your app or part of your app in your `<MintProvider />`.
 
 ```jsx
-import { Mint, shopifyCurrencies } from '@bloombug/money';
+import { Mint, currencies } from '@bloombug/money';
 import { MintProvider } from '@bloombug/react-money';
 
-const mint = new Mint({ currencies: shopifyCurrencies });
+const mint = new Mint({ currencies });
 
 const App = () => {
   return (
@@ -243,7 +244,7 @@ import { useCurrency } from '@bloombug/react-money';
 const Component = () => {
   const { Currency } = useCurrency();
 
-  return <p>{Currency('CAD').name}</p>;
+  return <p>{Currency('CAD').isoCode}</p>;
 };
 ```
 
@@ -320,8 +321,8 @@ expect(USD).not.toEqualCurrency(CAD);
 This allows you to check whether a money is equal to another.
 
 ```js
-expect(Money(100, USD)).toEqualCurrency(Money(100, USD));
-expect(Money(100, USD)).not.toEqualCurrency(Money(100, CAD));
+expect(Money(100, USD)).toEqualMoney(Money(100, USD));
+expect(Money(100, USD)).not.toEqualMoney(Money(100, CAD));
 ```
 
 ## Examples

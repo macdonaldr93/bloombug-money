@@ -16,7 +16,7 @@ const wallet = Money();
 const payment = Money(100, USD);
 //=> Money { amount: 100, currency: 'USD' }
 
-wallet.add(payment);
+const total = wallet.add(payment);
 //=> Money { amount: 100, currency: 'USD' }
 ```
 
