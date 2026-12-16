@@ -145,6 +145,12 @@ Money('0.1').add(Money('0.2')).amount; // => '0.30'
 Money keeps every digit you give it. `.amount` is padded to the currency's
 minor unit but never rounded, so `Money('29.999').amount` is `'29.999'`.
 
+`amount` is a getter that builds the string on first read, so intermediate
+results of a calculation don't pay for it. Spread, `Object.keys()`,
+`structuredClone()` and deep-equality checks like `toEqual` only see own
+properties, so they miss it: use `toJSON()` for a plain copy and `equals()` to
+compare.
+
 Use `isMoney(value)` to check whether something is Money from this package.
 `Money` values can't be constructed with `new`; always go through a Mint.
 

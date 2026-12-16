@@ -15,7 +15,9 @@ once 5.0.0 is published.
 - Amounts are always major units: `Money(100)` is 100 dollars, not 100 cents.
   Use `fromMinor()` for minor units.
 - `money.amount` is an exact decimal string in major units instead of a
-  bigdecimal.js object in minor units.
+  bigdecimal.js object in minor units. It is a getter computed on first read,
+  so spread, `Object.keys()`, `structuredClone()` and `toEqual` don't see it;
+  use `toJSON()` and `equals()`.
 - `toJSON()` returns Shopify's `MoneyV2` shape,
   `{ amount: '19.99', currencyCode: 'USD' }`, and `fromJSON()` /
   `fromMoneyV2()` require both fields.

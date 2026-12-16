@@ -131,6 +131,21 @@ Number(money.amount); // => 29.999
 
 `clone()` is gone because Money is frozen and can be shared freely.
 
+`amount` is a getter, not an own property, so spread, `Object.keys()` and
+`structuredClone()` don't include it. Use `toJSON()` when you need a plain
+object:
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const money = Money('19.99');
+
+money.amount; // => '19.99'
+Object.keys(money); // => ['currency']
+money.toJSON(); // => { amount: '19.99', currencyCode: 'USD' }
+```
+
 ## Comparison and coercion
 
 `compareTo()` is now `compare()`. Comparing money in different currencies
@@ -290,7 +305,9 @@ coercing Money to a number, throw `TypeError`; an out-of-range Mint
 ## Testing
 
 `@bloombug/jest-money` targets v4. In v5, compare with `equals()` or with the
-JSON shape:
+JSON shape. Don't use `toEqual` on Money itself: `amount` is a getter, so deep
+equality only compares the currency and `Money('10')` would equal
+`Money('20')`.
 
 ```js
 import { Mint, USD } from '@bloombug/money';

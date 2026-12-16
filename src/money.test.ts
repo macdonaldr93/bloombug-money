@@ -44,6 +44,16 @@ describe('Money', () => {
       expect(Money(input, code).amount).toBe(expected);
     });
 
+    it('is a getter on the prototype, so it is not an own key', () => {
+      const m = Money('19.99', 'USD');
+      expect('amount' in m).toBe(true);
+      expect(Object.keys(m)).toEqual(['currency']);
+      expect(Object.hasOwn(m, 'amount')).toBe(false);
+      // eslint-disable-next-line @typescript-eslint/no-misused-spread -- testing what spread copies
+      expect({ ...m }).toEqual({ currency: USD });
+      expect(m.toJSON()).toEqual({ amount: '19.99', currencyCode: 'USD' });
+    });
+
     it('requires an amount', () => {
       expect(() => (Money as (a?: unknown) => unknown)()).toThrow(
         InvalidAmountError
@@ -572,13 +582,26 @@ describe('Money', () => {
     it('still serialises, inspects and compares in tests', async () => {
       const { inspect } = await import('node:util');
       expect(JSON.stringify(m)).toBe('{"amount":"19.99","currencyCode":"USD"}');
-      expect(inspect(m)).toBe(
-        "Money { amount: '19.99', currency: { isoCode: 'USD', exponent: 2 } }"
+      expect(inspect(m)).toBe("Money { amount: '19.99', currencyCode: 'USD' }");
+      expect(inspect({ total: m })).toBe(
+        "{ total: Money { amount: '19.99', currencyCode: 'USD' } }"
       );
+      expect(inspect({ a: { b: { c: m } } }, { depth: 1 })).toBe(
+        '{ a: { b: [Object] } }'
+      );
+      expect(inspect([[m]], { depth: 0 })).toBe('[ [Array] ]');
+      expect(inspect([m], { depth: 0 })).toBe('[ [Money] ]');
       expect(m).toBe(m);
-      expect(m).toEqual(Money('19.99', 'USD'));
-      expect(m).not.toEqual(Money('20', 'USD'));
+      expect(m.toJSON()).toEqual(Money('19.99', 'USD').toJSON());
+      expect(m.toJSON()).not.toEqual(Money('20', 'USD').toJSON());
       expect([m]).toContain(m);
+    });
+
+    it('is not told apart by deep equality, which only reads own properties', () => {
+      // amount is a prototype getter, so toEqual compares currency alone:
+      // the docs say to compare with equals() or toJSON() instead.
+      expect(m).toEqual(Money('20', 'USD'));
+      expect(m).not.toEqual(Money('19.99', 'CAD'));
     });
   });
 
