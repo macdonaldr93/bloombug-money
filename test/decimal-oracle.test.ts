@@ -427,3 +427,151 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
     );
   });
 });
+
+// ── at the limits
+//
+// Raw decimals beyond what parsing accepts, as intermediate and guarded
+// results can be: coefficients up to 2000 digits (with 99…9, 5·10^n and
+// -10^n+5 for carries and exact halves) and scales from -2000 to 2000. These
+// are slow, so the default suite runs few cases; `npm run test:oracle` runs
+// many more.
+
+const limitRuns = (fast: number) => ({ numRuns: deep ? 40_000 : fast });
+const limitTimeout = deep ? 0 : 20_000;
+
+const bigCoefficient = fc.oneof(
+  fc.bigInt({ min: -(10n ** 2000n) + 1n, max: 10n ** 2000n - 1n }),
+  fc.bigInt({ min: -(10n ** 40n), max: 10n ** 40n }),
+  fc.integer({ min: 1, max: 2000 }).map((n) => 10n ** BigInt(n) - 1n),
+  fc.integer({ min: 1, max: 2000 }).map((n) => 5n * 10n ** BigInt(n)),
+  fc.integer({ min: 1, max: 2000 }).map((n) => -(10n ** BigInt(n)) + 5n)
+);
+const bigScale = fc.oneof(
+  fc.integer({ min: -2000, max: 2000 }),
+  fc.integer({ min: -5, max: 5 })
+);
+type Raw = [coefficient: bigint, scale: number];
+const raw: fc.Arbitrary<Raw> = fc.tuple(bigCoefficient, bigScale);
+const limitPrecision = fc.oneof(
+  fc.integer({ min: 1, max: 1000 }),
+  fc.integer({ min: 1, max: 5 })
+);
+/** Bases whose minor units are finite decimals, up to 1000. */
+const limitBase = fc.constantFrom(
+  ...[2, 4, 5, 8, 10, 16, 20, 25, 40, 50, 64, 125, 128, 200, 250, 256],
+  ...[400, 500, 512, 625, 640, 800, 1000]
+);
+const limitExponent = fc.integer({ min: 0, max: 18 });
+
+/** Builds coefficient·10^-scale through the public API, past the parse limits. */
+function fromRaw([coefficient, scale]: Raw): D.Decimal {
+  if (scale >= 0) return D.fromMinorUnits(coefficient, 10, scale);
+  const shift = (n: number) => D.parseDecimal(`1e${n}`);
+  return D.mul(
+    D.mul(D.fromBigInt(coefficient), shift(Math.ceil(-scale / 2))),
+    shift(Math.floor(-scale / 2))
+  );
+}
+const bigOf = ([coefficient, scale]: Raw) => Big(coefficient, scale);
+
+describe(
+  'decimal.ts matches bigdecimal.js at its limits',
+  {
+    timeout: limitTimeout,
+  },
+  () => {
+    it('builds raw decimals exactly', () => {
+      fc.assert(
+        fc.property(raw, (a) => {
+          sameDecimal(
+            () => fromRaw(a),
+            () => bigOf(a)
+          );
+        }),
+        limitRuns(2000)
+      );
+    });
+
+    it.each([
+      ['add', D.add, (a: BigDecimal, b: BigDecimal) => a.add(b)],
+      ['sub', D.sub, (a: BigDecimal, b: BigDecimal) => a.subtract(b)],
+      ['mul', D.mul, (a: BigDecimal, b: BigDecimal) => a.multiply(b)],
+    ] as const)('%s across large scale gaps', (_name, native, big) => {
+      fc.assert(
+        fc.property(raw, raw, (a, b) => {
+          sameDecimal(
+            () => native(fromRaw(a), fromRaw(b)),
+            () => big(bigOf(a), bigOf(b))
+          );
+        }),
+        limitRuns(1000)
+      );
+    });
+
+    it('div at precision 1–1000 in every mode', () => {
+      fc.assert(
+        fc.property(raw, raw, limitPrecision, mode, (a, b, p, m) => {
+          fc.pre(b[0] !== 0n);
+          sameDecimal(
+            () => D.div(fromRaw(a), fromRaw(b), D.mathContext(p, m)),
+            () =>
+              bigOf(a).divideWithMathContext(
+                bigOf(b),
+                new MathContext(p, BIG_MODES[m])
+              )
+          );
+        }),
+        limitRuns(500)
+      );
+    });
+
+    it('divToScale in every mode', () => {
+      fc.assert(
+        fc.property(raw, raw, bigScale, mode, (a, b, s, m) => {
+          fc.pre(b[0] !== 0n);
+          sameDecimal(
+            () => D.divToScale(fromRaw(a), fromRaw(b), s, m),
+            () => bigOf(a).divide(bigOf(b), s, BIG_MODES[m])
+          );
+        }),
+        limitRuns(500)
+      );
+    });
+
+    it('roundToScale, cmp, isInteger and toBigInt', () => {
+      fc.assert(
+        fc.property(raw, raw, bigScale, mode, (a, b, s, m) => {
+          sameDecimal(
+            () => D.roundToScale(fromRaw(a), s, m),
+            () => bigOf(a).setScale(s, BIG_MODES[m])
+          );
+          expect(D.cmp(fromRaw(a), fromRaw(b))).toBe(
+            oracle.cmp(bigOf(a), bigOf(b))
+          );
+          expect(D.isInteger(fromRaw(a))).toBe(oracle.isInteger(bigOf(a)));
+          expect(D.toBigInt(fromRaw(a))).toBe(bigOf(a).toBigInt());
+        }),
+        limitRuns(1000)
+      );
+    });
+
+    it('minor units for bases up to 1000 and exponents up to 18', () => {
+      fc.assert(
+        fc.property(raw, limitBase, limitExponent, mode, (a, b, e, m) => {
+          sameDecimal(
+            () => D.toMinorUnits(fromRaw(a), b, e, m),
+            () => oracle.toMinorUnits(bigOf(a), b, e, m)
+          );
+          expect(D.exactMinorUnits(fromRaw(a), b, e)).toBe(
+            oracle.exactMinorUnits(bigOf(a), b, e)
+          );
+          sameDecimal(
+            () => D.fromMinorUnits(fromRaw(a), b, e),
+            () => oracle.fromMinorUnits(bigOf(a), b, e)
+          );
+        }),
+        limitRuns(1000)
+      );
+    });
+  }
+);
