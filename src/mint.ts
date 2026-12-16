@@ -12,6 +12,8 @@ import {
   toBigRoundingMode,
 } from './decimal';
 import {
+  CurrencyMismatchError,
+  describeInput,
   InvalidAmountError,
   MissingCurrencyError,
   MoneyError,
@@ -128,6 +130,10 @@ export class Mint {
 
   readonly fromJSON = this.fromMoneyV2;
 
+  /**
+   * Returns the registered currency for a code or currency object. An object
+   * must match the registered exponent and base, else CurrencyMismatchError.
+   */
   readonly toCurrency = (currency: Currency | string): Currency => {
     const code = typeof currency === 'string' ? currency : currency?.isoCode;
     const found =
@@ -136,6 +142,9 @@ export class Mint {
         ? this.currencies[code]
         : undefined;
     if (!found) throw new UnknownCurrencyError(code);
+    if (typeof currency === 'object' && currency !== found) {
+      assertSameUnits(found, currency);
+    }
     return found;
   };
 
@@ -188,6 +197,22 @@ function isFrozenData(c: Currency): boolean {
       typeof name === 'string' &&
       CURRENCY_KEYS.has(name) &&
       'value' in descriptors[name]
+  );
+}
+
+/**
+ * Throws unless `given` has the registered currency's exponent and base.
+ * Reads each field of `given` once and never stringifies non-numbers.
+ */
+function assertSameUnits(registered: Currency, given: Currency): void {
+  const { exponent, base = 10 } = given;
+  const registeredBase = minorUnitBase(registered);
+  if (exponent === registered.exponent && base === registeredBase) return;
+  const describe = (e: unknown, b: unknown) =>
+    `${registered.isoCode} (exponent ${describeInput(e)}${b === 10 ? '' : `, base ${describeInput(b)}`})`;
+  throw new CurrencyMismatchError(
+    describe(registered.exponent, registeredBase),
+    describe(exponent, base)
   );
 }
 

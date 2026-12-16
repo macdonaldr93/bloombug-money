@@ -1,6 +1,7 @@
 import { BHD, CAD, JPY, USD } from './currencies';
 import type { Currency } from './currency';
 import {
+  CurrencyMismatchError,
   InvalidAmountError,
   MissingCurrencyError,
   MoneyError,
@@ -169,6 +170,41 @@ describe('Mint', () => {
 
   describe('toCurrency', () => {
     const mint = new Mint({ currencies });
+
+    it('accepts an equal definition of a registered currency', () => {
+      expect(mint.toCurrency({ isoCode: 'USD', exponent: 2 })).toBe(USD);
+      expect(mint.toCurrency({ isoCode: 'USD', exponent: 2, base: 10 })).toBe(
+        USD
+      );
+      expect(mint.Money('1', { isoCode: 'JPY', exponent: 0 }).currency).toBe(
+        JPY
+      );
+    });
+
+    it('rejects a currency object that disagrees with the registry', () => {
+      expect(() => mint.toCurrency({ isoCode: 'USD', exponent: 3 })).toThrow(
+        CurrencyMismatchError
+      );
+      expect(() =>
+        mint.toCurrency({ isoCode: 'USD', exponent: 2, base: 5 })
+      ).toThrow('USD (exponent 2, base 5)');
+      expect(() => mint.Money('1', { isoCode: 'JPY', exponent: 2 })).toThrow(
+        CurrencyMismatchError
+      );
+      expect(() => mint.fromMinor(1, { isoCode: 'BHD', exponent: 2 })).toThrow(
+        CurrencyMismatchError
+      );
+    });
+
+    it('checks a default currency given as an object', () => {
+      expect(
+        () =>
+          new Mint({
+            currencies,
+            defaultCurrency: { isoCode: 'USD', exponent: 0 },
+          })
+      ).toThrow(CurrencyMismatchError);
+    });
 
     it('never runs user code for an unknown code', () => {
       const toString = vi.fn(() => '\u001b[31mUSD');
