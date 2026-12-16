@@ -1,5 +1,5 @@
 import { type AllocationStrategy, allocateMinor } from './allocate';
-import { Big } from './decimal';
+import { Big } from 'bigdecimal.js';
 import { InvalidAllocationError } from './errors';
 
 const w = (...values: (string | number)[]) => values.map((v) => Big(v));

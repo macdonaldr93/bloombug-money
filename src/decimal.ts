@@ -1,6 +1,6 @@
 import {
   Big,
-  BigDecimal,
+  type BigDecimal,
   MathContext,
   RoundingMode as BigRoundingMode,
 } from 'bigdecimal.js';
@@ -102,5 +102,3 @@ export function toCanonical(value: BigDecimal, minScale: number): string {
     .setScale(Math.max(stripped.scale(), minScale))
     .toPlainString();
 }
-
-export { Big, BigDecimal };

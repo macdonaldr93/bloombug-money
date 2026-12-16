@@ -1,5 +1,5 @@
+import { Big } from 'bigdecimal.js';
 import {
-  Big,
   fromMinorUnits,
   isDecimalFriendlyBase,
   parseDecimal,

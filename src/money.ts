@@ -1,9 +1,8 @@
-import type { BigDecimal } from 'bigdecimal.js';
+import { Big, type BigDecimal } from 'bigdecimal.js';
 import { type AllocationStrategy, allocateMinor } from './allocate';
 import type { Currency } from './currency';
 import { minorUnitBase } from './currency';
 import {
-  Big,
   fromMinorUnits,
   parseDecimal,
   type RoundingMode,

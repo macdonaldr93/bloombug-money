@@ -1,5 +1,5 @@
-import type { BigDecimal } from 'bigdecimal.js';
-import { Big, RoundingModeDown } from './decimal';
+import { Big, type BigDecimal } from 'bigdecimal.js';
+import { RoundingModeDown } from './decimal';
 import { InvalidAllocationError } from './errors';
 
 export type AllocationStrategy = 'roundRobin' | 'roundRobinReverse' | 'nearest';
