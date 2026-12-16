@@ -1,5 +1,6 @@
 import { Big } from 'bigdecimal.js';
 import {
+  cmp,
   fromMinorUnits,
   isDecimalFriendlyBase,
   parseDecimal,
@@ -11,6 +12,19 @@ import {
   InvalidRoundingModeError,
   MoneyError,
 } from './errors';
+
+describe('cmp', () => {
+  it.each([
+    ['-1', '-1.00', 0],
+    ['-1.50', '-1.5', 0],
+    ['1.0', '1', 0],
+    ['-2', '-1', -1],
+    ['-1', '-2', 1],
+  ] as const)('cmp(%s, %s) is exactly %s', (a, b, expected) => {
+    // bigdecimal.js compareTo gives -0 for equal negatives of different scale
+    expect(Object.is(cmp(Big(a), Big(b)), expected)).toBe(true);
+  });
+});
 
 describe('parseDecimal', () => {
   describe.each<[unknown, string]>([

@@ -126,8 +126,9 @@ export function abs(a: Decimal): Decimal {
 
 // ── comparison
 
+/** Exactly -1, 0 or 1. compareTo() can return -0 for equal negatives of different scale. */
 export function cmp(a: Decimal, b: Decimal): -1 | 0 | 1 {
-  return Math.sign(a.compareTo(b)) as -1 | 0 | 1;
+  return (Math.sign(a.compareTo(b)) || 0) as -1 | 0 | 1;
 }
 export function sign(a: Decimal): -1 | 0 | 1 {
   return Math.sign(a.signum()) as -1 | 0 | 1;

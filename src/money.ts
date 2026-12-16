@@ -95,6 +95,7 @@ export class Money {
       cmp(this.#value, other.#value) === 0
     );
   }
+  /** Exactly -1, 0 or 1 (never -0), so it works with `===` and as a sort comparator. */
   compare(other: Money): -1 | 0 | 1 {
     this.#assertSameCurrency(other);
     return cmp(this.#value, other.#value);

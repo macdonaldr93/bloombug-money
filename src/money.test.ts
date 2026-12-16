@@ -161,6 +161,15 @@ describe('Money', () => {
       expect(a.lte(b)).toBe(expected <= 0);
     });
 
+    it.each<[string, string]>([
+      ['-1', '-1.00'],
+      ['-1.50', '-1.5'],
+      ['-100', '-1e2'],
+    ])('returns exactly 0, not -0, for equal negatives %s and %s', (a, b) => {
+      expect(Object.is(Money(a).compare(Money(b)), 0)).toBe(true);
+      expect(Object.is(Money(b).compare(Money(a)), 0)).toBe(true);
+    });
+
     it.each(['compare', 'gt', 'gte', 'lt', 'lte'] as const)(
       '%s throws across currencies',
       (method) => {
