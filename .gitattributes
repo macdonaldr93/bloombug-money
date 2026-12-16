@@ -1,2 +1,37 @@
+# Line endings
 * text=auto eol=lf
-*.png binary
+
+# Binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.woff  binary
+*.woff2 binary
+
+# Generated
+src/currencies/iso-4217.ts linguist-generated=true
+yarn.lock                  linguist-generated=true -diff
+
+# Documentation
+docs/**     linguist-documentation
+examples/** linguist-documentation
+
+# Diff drivers
+*.md   diff=markdown
+*.html diff=html
+*.css  diff=css
+
+# Left out of source archives
+.github/         export-ignore
+.gitattributes   export-ignore
+.gitignore       export-ignore
+.prettierignore  export-ignore
+.nvmrc           export-ignore
+scripts/         export-ignore
+test/            export-ignore
+**/*.test.ts     export-ignore
+docs/            export-ignore
+examples/        export-ignore
