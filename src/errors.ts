@@ -27,7 +27,7 @@ export class CurrencyMismatchError extends MoneyError {
   ) {
     super(
       left === right
-        ? `Cannot combine two definitions of ${left}${detail ? ` (${detail})` : ''}.`
+        ? `Cannot combine two definitions of ${left}${detail !== undefined && detail !== '' ? ` (${detail})` : ''}.`
         : `Cannot combine ${left} with ${right}. Convert one of them first.`
     );
     this.name = 'CurrencyMismatchError';

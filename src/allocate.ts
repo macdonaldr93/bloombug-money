@@ -67,9 +67,10 @@ function distributionOrder(
     case 'roundRobinReverse':
       return [...eligible].reverse();
     case 'nearest':
-      return [...eligible].sort(
-        (a, b) => cmp(remainders[b], remainders[a]) || a - b
-      );
+      return [...eligible].sort((a, b) => {
+        const order = cmp(remainders[b], remainders[a]);
+        return order !== 0 ? order : a - b;
+      });
     default:
       return invalidStrategy(strategy);
   }

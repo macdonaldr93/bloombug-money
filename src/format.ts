@@ -81,12 +81,8 @@ export function fromIntlRoundingMode(
   mode: CurrencyFormatOptions['roundingMode'],
   negative: boolean
 ): RoundingMode | undefined {
-  switch (mode) {
-    case 'halfCeil':
-      return negative ? 'halfDown' : 'halfUp';
-    case 'halfFloor':
-      return negative ? 'halfUp' : 'halfDown';
-  }
+  if (mode === 'halfCeil') return negative ? 'halfDown' : 'halfUp';
+  if (mode === 'halfFloor') return negative ? 'halfUp' : 'halfDown';
   return (Object.keys(INTL_ROUNDING_MODES) as RoundingMode[]).find(
     (m) => INTL_ROUNDING_MODES[m] === mode
   );
@@ -101,11 +97,13 @@ export function formatterCacheSize(): number {
 // Invalid tags throw RangeError, as Intl does. A plain object is almost
 // certainly options in the v4 position, which Intl would silently ignore.
 function canonical(locales: Locales): string[] {
+  // Checked as unknown: JavaScript callers can pass anything here.
+  const value: unknown = locales;
   if (
-    typeof locales === 'object' &&
-    locales !== null &&
-    !Array.isArray(locales) &&
-    !((locales as unknown) instanceof Intl.Locale)
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    !(value instanceof Intl.Locale)
   ) {
     throw new TypeError(
       'format() takes (locales, options); pass options as the second argument'
@@ -122,14 +120,14 @@ function cached(
   style: Style
 ): Intl.NumberFormat {
   // Undefined options are absent to Intl, so drop them; sort so key order doesn't matter.
-  const opts = Object.entries(options)
+  const opts = Object.entries(options as Record<string, unknown>)
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const key = JSON.stringify([style, locs, currency, places, opts]);
   let formatter = cache.get(key);
   if (!formatter) {
     formatter = create(
-      locs.length ? locs : undefined,
+      locs.length > 0 ? locs : undefined,
       currency,
       places,
       options,

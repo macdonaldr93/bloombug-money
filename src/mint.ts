@@ -47,7 +47,14 @@ const mathContexts = /*#__PURE__*/ new WeakMap<Mint, DecimalContext>();
  * @internal Not exported from the package.
  */
 export function mathContextOf(mint: Mint): DecimalContext {
-  return mathContexts.get(mint) as DecimalContext;
+  const context = mathContexts.get(mint);
+  if (context === undefined) throw new TypeError('Expected a Mint');
+  return context;
+}
+
+/** For values from JavaScript callers, which the types can't vouch for. */
+function isObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
 }
 
 /**
@@ -74,7 +81,7 @@ export class Mint {
     precision = 34,
     roundingMode = 'halfUp',
   }: MintConfig) {
-    if (!currencies || Object.keys(currencies).length === 0) {
+    if (!isObject(currencies) || Object.keys(currencies).length === 0) {
       throw new InvalidCurrencyError(undefined, 'needs at least one currency');
     }
     const registry: Record<string, Currency> = {};
@@ -132,7 +139,7 @@ export class Mint {
    * defaultCurrency (use Money(amount) for that fallback).
    */
   readonly fromMoneyV2 = (input: MoneyV2): Money => {
-    if (typeof input !== 'object' || input === null) {
+    if (!isObject(input)) {
       throw new InvalidAmountError(input, 'is not a MoneyV2 object');
     }
     const { amount, currencyCode } = input as {
@@ -181,9 +188,7 @@ export class Mint {
   readonly sum = (list: Iterable<Money>, currency?: Currency | string): Money =>
     sumMoney(
       list,
-      currency === undefined || currency === null
-        ? undefined
-        : this.toCurrency(currency),
+      currency == null ? undefined : this.toCurrency(currency),
       this
     );
 
@@ -210,7 +215,12 @@ export class Mint {
    * must match the registered exponent and base, else CurrencyMismatchError.
    */
   readonly toCurrency = (currency: Currency | string): Currency => {
-    const code = typeof currency === 'string' ? currency : currency?.isoCode;
+    const code =
+      typeof currency === 'string'
+        ? currency
+        : isObject(currency)
+          ? currency.isoCode
+          : undefined;
     const found =
       typeof code === 'string' &&
       Object.prototype.hasOwnProperty.call(this.currencies, code)
@@ -224,7 +234,7 @@ export class Mint {
   };
 
   private resolve(currency: Currency | string | undefined): Currency {
-    if (currency === undefined || currency === null) {
+    if (currency == null) {
       if (!this.defaultCurrency) throw new MissingCurrencyError();
       return this.defaultCurrency;
     }
@@ -240,7 +250,7 @@ const CURRENCY_KEYS = new Set(['isoCode', 'exponent', 'base']);
  * exported constants) is returned as-is, so `money.currency === USD` holds.
  */
 function copyCurrency(key: string, c: Currency): Currency {
-  if (typeof c !== 'object' || c === null) invalid(key, 'must be an object');
+  if (!isObject(c)) invalid(key, 'must be an object');
   const { isoCode, exponent, base } = c;
   if (typeof isoCode !== 'string' || !/^[A-Za-z0-9_]{1,16}$/.test(isoCode)) {
     invalid(key, 'isoCode must be 1-16 letters, digits or underscores');
@@ -273,7 +283,7 @@ function copyCurrency(key: string, c: Currency): Currency {
 function isFrozenData(c: Currency): boolean {
   if (!Object.isFrozen(c)) return false;
   // A custom prototype could supply a missing `base` through a getter.
-  const proto = Object.getPrototypeOf(c);
+  const proto: unknown = Object.getPrototypeOf(c);
   if (proto !== Object.prototype && proto !== null) return false;
   const descriptors = Object.getOwnPropertyDescriptors(c);
   return Reflect.ownKeys(descriptors).every(

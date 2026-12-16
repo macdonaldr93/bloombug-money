@@ -319,7 +319,7 @@ export function sumMoney(
   let total: Decimal | undefined;
   for (const item of list) {
     if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
-    if (target === undefined) target = mint.toCurrency(item.currency);
+    target ??= mint.toCurrency(item.currency);
     assertSameCurrency(target, item.currency);
     total = guardResult(
       total === undefined ? item[VALUE]() : add(total, item[VALUE]())
@@ -334,12 +334,12 @@ export function pickMoney(list: Money[], sign: -1 | 1): Money {
   if (list.length === 0) {
     throw new TypeError('Expected at least one Money value');
   }
-  let best: Money | undefined;
+  let best = list[0];
   for (const item of list) {
     if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
-    if (best === undefined || item.compare(best) === sign) best = item;
+    if (item.compare(best) === sign) best = item;
   }
-  return best as Money;
+  return best;
 }
 
 /**
