@@ -1,0 +1,68 @@
+import type { Currency } from './currency';
+import { InvalidAmountError, UnknownRateError } from './errors';
+import type { Money } from './money';
+
+/** Looks up a rate: units of `to` per one unit of `from`, as a decimal string. */
+export interface RateProvider {
+  getRate(from: string, to: string): string | undefined;
+}
+
+/**
+ * An in-memory RateProvider built from a `{ from: { to: rate } }` table, copied at construction.
+ *
+ * @example
+ * const rates = new StaticRateProvider({ USD: { JPY: '151.20', CAD: '1.3542' } });
+ * rates.getRate('USD', 'JPY'); // '151.20'
+ */
+export class StaticRateProvider implements RateProvider {
+  readonly #rates = new Map<string, Map<string, string>>();
+
+  constructor(table: Record<string, Record<string, string>>) {
+    assertPlainObject(table, 'rate table');
+    for (const [from, targets] of Object.entries(table)) {
+      assertPlainObject(targets, `rates for '${from}'`);
+      const row = new Map<string, string>();
+      for (const [to, rate] of Object.entries(targets)) {
+        if (typeof rate !== 'string') {
+          throw new InvalidAmountError(rate, 'is not a rate string');
+        }
+        row.set(to, rate);
+      }
+      this.#rates.set(from, row);
+    }
+    Object.freeze(this);
+  }
+
+  getRate(from: string, to: string): string | undefined {
+    return this.#rates.get(from)?.get(to);
+  }
+}
+
+/**
+ * Converts Money between currencies using rates from a RateProvider.
+ *
+ * @example
+ * const exchange = new Exchange(new StaticRateProvider({ USD: { JPY: '151.20' } }));
+ * exchange.convert(Money('19.99', 'USD'), 'JPY').amount; // '3022.488'
+ */
+export class Exchange {
+  constructor(readonly provider: RateProvider) {
+    Object.freeze(this);
+  }
+
+  /** Converts `money` to `to`; same-currency returns `money`, a missing rate throws UnknownRateError. */
+  convert(money: Money, to: Currency | string): Money {
+    const from = money.currency.isoCode;
+    const code = typeof to === 'string' ? to : to.isoCode;
+    if (code === from) return money;
+    const rate = this.provider.getRate(from, code);
+    if (rate === undefined) throw new UnknownRateError(from, code);
+    return money.convert(code, rate);
+  }
+}
+
+function assertPlainObject(value: unknown, what: string): void {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new TypeError(`Expected ${what} to be an object`);
+  }
+}
