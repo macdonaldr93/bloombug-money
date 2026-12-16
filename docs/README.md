@@ -15,7 +15,7 @@ Works in any browser or runtime with native `BigInt`, ES2022 and
 fallback for older browsers.
 
 The package ships ESM, CommonJS and TypeScript types, with no runtime
-dependencies: `Mint` and `Money` together are about 5.4 kB minified and
+dependencies: `Mint` and `Money` together are about 5.8 kB minified and
 brotlied. Upgrading from v4? Read the
 [migration guide](MIGRATING-v5.md). Saving money to a database or sending it to
 the browser? Read [Storing money](STORING-MONEY.md).
@@ -467,6 +467,33 @@ parts.map((part) => part.type); // => ['currency', 'integer', 'decimal', 'fracti
 
 Codes Intl can't format (anything that isn't three letters) render as the
 number followed by the code, like `'150 POINTS'`.
+
+### Formatting many amounts
+
+`mint.formatter(locales?, options?)` returns a function that formats Money
+exactly like `money.format(locales, options)`. It checks the locales and
+options once, when you create it, so a bad tag throws then rather than on
+first use, and it skips that work on every call. Use it for tables, lists and
+carts:
+
+```js
+import { Mint, EUR, USD } from '@bloombug/money';
+
+const { Money, formatter } = new Mint({
+  currencies: { EUR, USD },
+  defaultCurrency: USD,
+});
+const asCode = formatter('en-US', { currencyDisplay: 'code' });
+const prices = [Money('1234.5'), Money('5'), Money('-0.001')];
+
+prices.map(formatter()); // => ['$1,234.50', '$5.00', '$0.00']
+asCode(Money('10', 'EUR')); // => 'EUR 10.00'
+formatter('x y'); // throws RangeError
+```
+
+It works for every currency, and uses its Mint's `defaultLocale` and rounding
+mode. Money from another Mint is formatted in its own currency with this
+Mint's defaults. Anything that isn't Money throws `TypeError`.
 
 ## JSON
 

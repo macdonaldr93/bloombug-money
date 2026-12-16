@@ -74,6 +74,45 @@ export function formatMoney(
   return `${plain.format(value)} ${currency}`;
 }
 
+/** Locales and options checked once, for formatting many amounts. */
+export interface PreparedFormat {
+  readonly locs: readonly string[];
+  readonly options: CurrencyFormatOptions;
+}
+
+/**
+ * Validates `locales` and `options` now, throwing what format() would throw
+ * on every call (TypeError for options in the locales position, RangeError for
+ * a bad tag or option), and fills in the display defaults for `mode`.
+ */
+export function prepareFormat(
+  locales: Locales,
+  options: CurrencyFormatOptions | undefined,
+  mode: RoundingMode
+): PreparedFormat {
+  const locs = canonical(locales);
+  const opts = withDefaults(options, mode);
+  // XXX is ISO 4217's "no currency"; this only checks that Intl accepts the options.
+  create(locs.length > 0 ? locs : undefined, 'XXX', 2, opts, 'currency');
+  return { locs, options: opts };
+}
+
+/** formatMoney() for one currency, with the formatter looked up once. */
+export function amountFormatter(
+  prepared: PreparedFormat,
+  currency: string,
+  places: number
+): (amount: string) => string {
+  const { locs, options } = prepared;
+  if (WELL_FORMED_CURRENCY.test(currency)) {
+    const nf = cached(locs, currency, places, options, 'currency');
+    return (amount) => nf.format(amount as Intl.StringNumericLiteral);
+  }
+  const plain = cached(locs, currency, places, options, 'decimal');
+  return (amount) =>
+    `${plain.format(amount as Intl.StringNumericLiteral)} ${currency}`;
+}
+
 type IntlRoundingMode = NonNullable<Intl.NumberFormatOptions['roundingMode']>;
 
 const INTL_ROUNDING_MODES: Record<RoundingMode, IntlRoundingMode> = {

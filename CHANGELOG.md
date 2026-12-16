@@ -58,11 +58,13 @@ once 5.0.0 is published.
   tree-shakeable named export.
 - Formatting works from the exact decimal string, uses the Mint's rounding
   mode, and never shows negative zero.
+- `mint.formatter(locales?, options?)` returns a reusable function that
+  formats Money like `format()`, validating the locales and options once.
 
 ### Changed
 
 - No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
-  of bigdecimal.js. `Mint` and `Money` together are about 5.4 kB minified and
+  of bigdecimal.js. `Mint` and `Money` together are about 5.8 kB minified and
   brotlied, down from 14.3 kB.
 
 ### Removed

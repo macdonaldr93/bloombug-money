@@ -20,7 +20,14 @@ import {
   UnknownCurrencyError,
   unitsDetail,
 } from './errors';
-import { createMoney, type Money, pickMoney, sumMoney } from './money';
+import type { CurrencyFormatOptions } from './format';
+import {
+  createMoney,
+  type Money,
+  moneyFormatter,
+  pickMoney,
+  sumMoney,
+} from './money';
 
 export interface MintConfig {
   currencies: Record<string, Currency>;
@@ -209,6 +216,23 @@ export class Mint {
    * max(Money('3', 'USD'), Money('1', 'USD')).amount; // '3.00'
    */
   readonly max = (...list: Money[]): Money => pickMoney(list, 1);
+
+  /**
+   * Returns a function that formats Money exactly like
+   * `money.format(locales, options)`, for formatting many amounts. Locales and
+   * options are checked once, here, so a bad tag throws RangeError and options
+   * in the locales position throw TypeError now rather than on first use. Uses
+   * this Mint's defaultLocale and rounding mode; Money from another Mint is
+   * formatted in its own currency with this Mint's defaults.
+   *
+   * @example
+   * const price = formatter('en-US');
+   * [Money('1234.5'), Money('5')].map(price); // ['$1,234.50', '$5.00']
+   */
+  readonly formatter = (
+    locales?: string | string[],
+    options?: CurrencyFormatOptions
+  ): ((money: Money) => string) => moneyFormatter(this, locales, options);
 
   /**
    * Returns the registered currency for a code or currency object. An object

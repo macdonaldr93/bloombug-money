@@ -41,7 +41,7 @@ Works in any browser or runtime with native `BigInt`, ES2022 and
 fallback for older browsers.
 
 Ships ESM, CommonJS and TypeScript types, with no runtime dependencies: `Mint`
-and `Money` together are about 5.4 kB minified and brotlied.
+and `Money` together are about 5.8 kB minified and brotlied.
 
 ## Docs
 

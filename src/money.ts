@@ -30,11 +30,13 @@ import {
   unitsDetail,
 } from './errors';
 import {
+  amountFormatter,
   type CurrencyFormatOptions,
   formatDefault,
   formatMoney,
   fromIntlRoundingMode,
   getFormatter,
+  prepareFormat,
   withDefaults,
 } from './format';
 import { type Mint, mathContextOf, type MoneyV2 } from './mint';
@@ -356,6 +358,54 @@ export function sumMoney(
   }
   if (total === undefined || target === undefined) return mint.zero(currency);
   return createMoney(total, target, mint);
+}
+
+/** Most currencies a reusable formatter keeps resolved at once. */
+const MAX_FORMATTER_CURRENCIES = 64;
+
+/**
+ * A function that formats Money like money.format(locales, options), with
+ * the locales and options validated once and `mint`'s defaults applied.
+ * @internal Not exported from the package; use mint.formatter().
+ */
+export function moneyFormatter(
+  mint: Mint,
+  locales: string | string[] | undefined,
+  options: CurrencyFormatOptions | undefined
+): (money: Money) => string {
+  const mode = mint.roundingMode;
+  const prepared = prepareFormat(locales ?? mint.defaultLocale, options, mode);
+  const intlMode = prepared.options.roundingMode;
+  const byCurrency = new Map<
+    Currency,
+    { format: (amount: string) => string; decimal: boolean }
+  >();
+  return (money) => {
+    if (!(money instanceof Money))
+      throw new TypeError('Expected a Money value');
+    const { currency } = money;
+    let entry = byCurrency.get(currency);
+    if (entry === undefined) {
+      entry = {
+        format: amountFormatter(
+          prepared,
+          currency.isoCode,
+          decimalPlaces(currency)
+        ),
+        decimal: minorUnitBase(currency) === 10,
+      };
+      if (byCurrency.size >= MAX_FORMATTER_CURRENCIES) byCurrency.clear();
+      byCurrency.set(currency, entry);
+    }
+    // Same pre-rounding as format() for minor units Intl can't express.
+    return entry.format(
+      entry.decimal
+        ? money.amount
+        : money.round(
+            fromIntlRoundingMode(intlMode, money.isNegative()) ?? mode
+          ).amount
+    );
+  };
 }
 
 /** Returns the first smallest (`sign` -1) or largest (`sign` 1) Money in `list`. */

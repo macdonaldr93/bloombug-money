@@ -100,24 +100,24 @@
       "name": "{ Mint }",
       "path": "dist/index.js",
       "import": "{ Mint }",
-      "limit": "5.8 kB"
+      "limit": "6.3 kB"
     },
     {
       "name": "{ Mint, Money }",
       "path": "dist/index.js",
       "import": "{ Mint, Money }",
-      "limit": "5.8 kB"
+      "limit": "6.3 kB"
     },
     {
       "name": "{ Mint, Money, USD }",
       "path": "dist/index.js",
       "import": "{ Mint, Money, USD }",
-      "limit": "5.8 kB"
+      "limit": "6.3 kB"
     },
     {
       "name": "dist/index.cjs",
       "path": "dist/index.cjs",
-      "limit": "8.2 kB"
+      "limit": "8.8 kB"
     }
   ],
   "publishConfig": {

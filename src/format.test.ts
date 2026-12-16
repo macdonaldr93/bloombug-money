@@ -3,6 +3,7 @@ import { BHD, BYR, CAD, JPY, USD } from './currencies';
 import type { Currency } from './currency';
 import {
   cacheKey,
+  type CurrencyFormatOptions,
   formatDefault,
   formatMoney,
   formatterCacheSize,
@@ -626,5 +627,96 @@ describe('format() fast path', () => {
     }
     expect(formatterCacheSize()).toBeGreaterThan(0);
     expect(localeTagMemoSize()).toBeGreaterThan(0);
+  });
+});
+
+describe('Mint#formatter', () => {
+  const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
+  const XFV: Currency = { isoCode: 'XFV', exponent: 1, base: 5 };
+  const MODES: RoundingMode[] = [
+    'up',
+    'down',
+    'ceiling',
+    'floor',
+    'halfUp',
+    'halfDown',
+    'halfEven',
+  ];
+  const LOCALES = [undefined, 'en-US', 'de-DE', ['fr-FR', 'en-US'], 'ja-JP'];
+  const OPTIONS: (CurrencyFormatOptions | undefined)[] = [
+    undefined,
+    {},
+    { currencyDisplay: 'code' },
+    { currencyDisplay: 'name', signDisplay: 'always' },
+    { signDisplay: 'auto' },
+    { roundingMode: 'halfCeil' },
+    { roundingMode: 'halfFloor', minimumFractionDigits: 0 },
+    { maximumFractionDigits: 1 },
+  ];
+  const AMOUNTS = ['0', '1234.5', '-0.001', '-0.1', '29.999', '-12.345', '0.3'];
+
+  it('formats exactly like money.format() across locales, options, currencies and modes', () => {
+    for (const roundingMode of MODES) {
+      const m = new Mint({
+        currencies: { USD, JPY, BHD, POPS, XB5, XFV },
+        defaultCurrency: USD,
+        defaultLocale: 'en-GB',
+        roundingMode,
+      });
+      for (const locales of LOCALES) {
+        for (const options of OPTIONS) {
+          const fmt = m.formatter(locales, options);
+          for (const code of ['USD', 'JPY', 'BHD', 'POPS', 'XB5', 'XFV']) {
+            for (const amount of AMOUNTS) {
+              const money = m.Money(amount, code);
+              expect(fmt(money)).toBe(money.format(locales, options));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("applies the Mint's defaults", () => {
+    const fmt = mint.formatter();
+    expect(fmt(Money('1234.5'))).toBe('$1,234.50');
+    expect(fmt(Money('-0.001'))).toBe('$0.00');
+    expect(fmt(Money('29.999'))).toBe('$30.00');
+    expect(fmt(Money('1', 'POPS'))).toBe('1.00 POPS');
+  });
+
+  it('formats Money from another Mint with its own currency', () => {
+    const other = new Mint({ currencies: { USD, CAD } });
+    const fmt = mint.formatter('en-US');
+    expect(fmt(other.Money('5', 'USD'))).toBe('$5.00');
+    expect(fmt(other.Money('5', 'CAD'))).toBe('CA$5.00');
+  });
+
+  it('validates locales and options when it is created', () => {
+    expect(() => mint.formatter('x y')).toThrow(RangeError);
+    expect(() => mint.formatter({ currencyDisplay: 'code' } as never)).toThrow(
+      TypeError
+    );
+    expect(() =>
+      mint.formatter('en-US', { currencyDisplay: 'bogus' } as never)
+    ).toThrow(RangeError);
+    const bad = new Mint({ currencies: { USD }, defaultLocale: 'x y' });
+    expect(() => bad.formatter()).toThrow(RangeError);
+  });
+
+  it('throws TypeError for anything but Money', () => {
+    const fmt = mint.formatter();
+    expect(() => fmt('19.99' as never)).toThrow(TypeError);
+    expect(() => fmt({ amount: '1', currencyCode: 'USD' } as never)).toThrow(
+      TypeError
+    );
+  });
+
+  it('works when destructured', () => {
+    const { formatter } = mint;
+    expect(formatter('de-DE')(Money('1234.5'))).toBe(
+      Money('1234.5').format('de-DE')
+    );
+    expect(formatter()(Money('1234.5'))).toBe('$1,234.50');
   });
 });
