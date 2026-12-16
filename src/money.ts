@@ -13,6 +13,7 @@ import {
   mul,
   negate,
   parseDecimal,
+  parseRate,
   type RoundingMode,
   type Scalar,
   sign,
@@ -25,7 +26,6 @@ import {
   CurrencyMismatchError,
   DivisionByZeroError,
   InvalidAllocationError,
-  InvalidAmountError,
 } from './errors';
 import {
   type CurrencyFormatOptions,
@@ -200,11 +200,8 @@ export class Money {
   /** Converts with an explicit rate: units of `to` per one unit of this currency. */
   convert(to: Currency | string, rate: Scalar): Money {
     const target = this.#mint.toCurrency(to);
+    const r = parseRate(rejectMoney(rate));
     if (target.isoCode === this.currency.isoCode) return this;
-    const r = parseScalar(rate);
-    if (sign(r) <= 0) {
-      throw new InvalidAmountError(rate, 'is not a positive exchange rate');
-    }
     return this.#with(mul(this.#value, r), target);
   }
 
@@ -308,10 +305,14 @@ function describeUnits(c: Currency): string {
 }
 
 function parseScalar(value: Scalar): Decimal {
+  return parseDecimal(rejectMoney(value));
+}
+
+function rejectMoney(value: Scalar): Scalar {
   if ((value as unknown) instanceof Money) {
     throw new TypeError(
       'Expected a number, not Money. Use ratio() to divide money by money.'
     );
   }
-  return parseDecimal(value);
+  return value;
 }

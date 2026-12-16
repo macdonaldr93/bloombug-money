@@ -1,14 +1,19 @@
 import type { Currency } from './currency';
+import { parseRate } from './decimal';
 import { InvalidAmountError, UnknownRateError } from './errors';
 import type { Money } from './money';
 
-/** Looks up a rate: units of `to` per one unit of `from`, as a decimal string. */
+/**
+ * Looks up a rate: units of `to` per one unit of `from`, as a positive decimal
+ * string. Returns undefined (or null) when the pair is unknown.
+ */
 export interface RateProvider {
-  getRate(from: string, to: string): string | undefined;
+  getRate(from: string, to: string): string | null | undefined;
 }
 
 /**
- * An in-memory RateProvider built from a `{ from: { to: rate } }` table, copied at construction.
+ * An in-memory RateProvider built from a `{ from: { to: rate } }` table, copied
+ * at construction. Every rate must be a positive decimal string (InvalidAmountError).
  *
  * @example
  * const rates = new StaticRateProvider({ USD: { JPY: '151.20', CAD: '1.3542' } });
@@ -26,6 +31,7 @@ export class StaticRateProvider implements RateProvider {
         if (typeof rate !== 'string') {
           throw new InvalidAmountError(rate, 'is not a rate string');
         }
+        parseRate(rate);
         row.set(to, rate);
       }
       this.#rates.set(from, row);
@@ -56,7 +62,7 @@ export class Exchange {
     const code = typeof to === 'string' ? to : to.isoCode;
     if (code === from) return money;
     const rate = this.provider.getRate(from, code);
-    if (rate === undefined) throw new UnknownRateError(from, code);
+    if (rate == null) throw new UnknownRateError(from, code);
     return money.convert(code, rate);
   }
 }

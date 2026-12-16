@@ -111,6 +111,23 @@ describe('StaticRateProvider', () => {
   );
 });
 
+describe('StaticRateProvider rate validation', () => {
+  it.each(['abc', '', '1,000', '0', '-1.5', '0.000', 'NaN', '1e99999999999'])(
+    'rejects %j at construction',
+    (rate) => {
+      expect(() => new StaticRateProvider({ USD: { JPY: rate } })).toThrow(
+        InvalidAmountError
+      );
+    }
+  );
+
+  it('accepts positive decimal rates in any notation', () => {
+    const p = new StaticRateProvider({ USD: { JPY: '1.512e2', CAD: '.5' } });
+    expect(p.getRate('USD', 'JPY')).toBe('1.512e2');
+    expect(p.getRate('USD', 'CAD')).toBe('.5');
+  });
+});
+
 describe('Exchange', () => {
   const exchange = new Exchange(
     new StaticRateProvider({ USD: { JPY: '151.20', CAD: '1.3542' } })
@@ -153,6 +170,13 @@ describe('Exchange', () => {
     expect(ex.provider).toBe(provider);
     expect(ex.convert(Money('1.50', 'USD'), 'CAD').amount).toBe('3.00');
     expect(calls).toEqual([['USD', 'CAD']]);
+  });
+
+  it('throws UnknownRateError when the provider returns null', () => {
+    const ex = new Exchange({ getRate: () => null as never });
+    expect(() => ex.convert(Money('1', 'USD'), 'CAD')).toThrow(
+      UnknownRateError
+    );
   });
 
   it('throws InvalidAmountError for an invalid rate from the provider', () => {

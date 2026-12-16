@@ -416,6 +416,15 @@ describe('Money', () => {
       );
     });
 
+    it.each([0, '-1', 'abc'])(
+      'rejects rate %s even for the same currency',
+      (rate) => {
+        expect(() => Money('1', 'USD').convert('USD', rate)).toThrow(
+          InvalidAmountError
+        );
+      }
+    );
+
     it('rejects an unknown target currency', () => {
       expect(() => Money('1', 'USD').convert('XYZ', '1')).toThrow(
         UnknownCurrencyError

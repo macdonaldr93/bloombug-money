@@ -73,6 +73,15 @@ export function parseDecimal(input: unknown): Decimal {
   throw new InvalidAmountError(input);
 }
 
+/** Parses an exchange rate, which must be a positive decimal. */
+export function parseRate(input: unknown): Decimal {
+  const rate = parseDecimal(input);
+  if (rate.signum() <= 0) {
+    throw new InvalidAmountError(input, 'is not a positive exchange rate');
+  }
+  return rate;
+}
+
 /** Big() throws plain Errors (e.g. "Exponent overflow"); normalise them. */
 function safeBig(value: string | bigint, input: unknown): Decimal {
   try {
