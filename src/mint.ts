@@ -9,7 +9,7 @@ import {
   parseDecimal,
   type RoundingMode,
   type Scalar,
-  toBigRoundingMode,
+  checkRoundingMode,
 } from './decimal';
 import {
   CurrencyMismatchError,
@@ -97,7 +97,7 @@ export class Mint {
         `Invalid Mint precision ${describeInput(precision)}: must be an integer between 1 and ${MAX_PRECISION}`
       );
     }
-    toBigRoundingMode(roundingMode); // validates
+    checkRoundingMode(roundingMode); // validates
 
     this.currencies = Object.freeze(registry);
     this.defaultLocale = defaultLocale;

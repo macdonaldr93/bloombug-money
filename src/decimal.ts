@@ -1,39 +1,63 @@
 import {
-  Big,
-  type BigDecimal,
-  MathContext,
-  RoundingMode as BigRoundingMode,
-} from 'bigdecimal.js';
-import {
   InvalidAmountError,
   InvalidRoundingModeError,
   ResultTooLargeError,
 } from './errors';
 
-/**
- * An exact decimal. The only module that touches bigdecimal.js is this one;
- * everything else goes through the functions below.
+/*
+ * Exact decimal arithmetic on native bigint.
+ *
+ * Representation: a decimal is a pair (coefficient, scale) of a bigint and an
+ * integer, with value = coefficient × 10^-scale. So 19.99 is (1999, 2), 1e3
+ * is (1, -3) and 10.50 is (1050, 2). The pair is not normalised: 10.50 and
+ * 10.5 are different pairs with equal values, and the scale an operation
+ * produces is part of its contract (it matches Java's BigDecimal, which this
+ * module replaced via bigdecimal.js), because the size guards look at it.
+ *
+ * Invariants:
+ * - Values are immutable; every operation returns a new one.
+ * - There is no negative zero: bigint has only one 0n, so -0, -0.00 and
+ *   0 × -1 all have coefficient 0n and sign 0.
+ * - Parsed values have |scale| ≤ MAX_SCALE and at most MAX_DIGITS digits;
+ *   results that callers keep are checked against twice those limits with
+ *   guardResult(), so repeated operations can't grow without bound.
+ *
+ * Only this module knows the representation. Everything else treats Decimal
+ * as opaque and goes through the functions below.
  */
-export type Decimal = BigDecimal;
-/** Precision and rounding mode for divisions that may not terminate. */
-export type DecimalContext = MathContext;
+
+declare const opaque: unique symbol;
+
+/** An exact decimal. Opaque outside this module. */
+export interface Decimal {
+  readonly [opaque]: true;
+}
+
+/** The concrete shape behind Decimal: value = coefficient × 10^-scale. */
+class DecimalValue {
+  constructor(
+    readonly coefficient: bigint,
+    readonly scale: number
+  ) {}
+}
+
+function decimal(coefficient: bigint, scale: number): Decimal {
+  return new DecimalValue(coefficient, scale) as unknown as Decimal;
+}
+
+function parts(value: Decimal): DecimalValue {
+  return value as unknown as DecimalValue;
+}
 
 export type Scalar = string | number | bigint;
 export type RoundingMode =
   'up' | 'down' | 'ceiling' | 'floor' | 'halfUp' | 'halfDown' | 'halfEven';
 
-// Enum member names, not values: reading `BigRoundingMode.UP` at module level
-// is a property access on an import, which bundlers keep (and with it all of
-// bigdecimal.js) even when nothing uses this module.
-const ROUNDING_MODES: Record<RoundingMode, keyof typeof BigRoundingMode> = {
-  up: 'UP',
-  down: 'DOWN',
-  ceiling: 'CEILING',
-  floor: 'FLOOR',
-  halfUp: 'HALF_UP',
-  halfDown: 'HALF_DOWN',
-  halfEven: 'HALF_EVEN',
-};
+/** Significant digits and rounding mode for divisions that may not terminate. */
+export interface DecimalContext {
+  readonly precision: number;
+  readonly mode: RoundingMode;
+}
 
 /** Inputs longer than this are rejected before parsing. */
 export const MAX_INPUT_LENGTH = 1100;
@@ -41,73 +65,256 @@ export const MAX_INPUT_LENGTH = 1100;
 export const MAX_SCALE = 1000;
 export const MAX_DIGITS = 1000;
 
-const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,9})?$/;
+/**
+ * Sign, integer digits, fraction digits and exponent. The lookahead requires
+ * a digit before any exponent, so '', '.', '-' and 'e5' are rejected; the
+ * exponent is capped at 9 digits so it always fits in a number.
+ */
+const DECIMAL = /^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,9}))?$/;
 
-export function toBigRoundingMode(mode: RoundingMode): BigRoundingMode {
-  if (
-    typeof mode !== 'string' ||
-    !Object.prototype.hasOwnProperty.call(ROUNDING_MODES, mode)
-  ) {
+const ROUNDING_MODES: readonly string[] = [
+  'up',
+  'down',
+  'ceiling',
+  'floor',
+  'halfUp',
+  'halfDown',
+  'halfEven',
+];
+
+/** Returns `mode` if it is a RoundingMode, else throws InvalidRoundingModeError. */
+export function checkRoundingMode(mode: RoundingMode): RoundingMode {
+  if (typeof mode !== 'string' || !ROUNDING_MODES.includes(mode)) {
     throw new InvalidRoundingModeError(mode);
   }
-  return BigRoundingMode[ROUNDING_MODES[mode]];
+  return mode;
 }
 
 export function mathContext(
   precision: number,
   mode: RoundingMode
 ): DecimalContext {
-  return new MathContext(precision, toBigRoundingMode(mode));
+  return { precision, mode: checkRoundingMode(mode) };
 }
 
+// ── powers of ten
+
+/** Memoised 10^0…10^MEMO_LIMIT: everyday scales and shifts are small. */
+const MEMO_LIMIT = 64;
+const POWERS_OF_TEN: bigint[] = [1n];
+
+/**
+ * 10^n. Only small powers are memoised: caching every power up to the
+ * largest shift (thousands of digits each) would hold megabytes.
+ */
+function pow10(n: number): bigint {
+  if (n > MEMO_LIMIT) return 10n ** BigInt(n);
+  for (let i = POWERS_OF_TEN.length; i <= n; i++) {
+    POWERS_OF_TEN.push(POWERS_OF_TEN[i - 1] * 10n);
+  }
+  return POWERS_OF_TEN[n];
+}
+
+function absolute(n: bigint): bigint {
+  return n < 0n ? -n : n;
+}
+
+const MAX_SAFE_BIGINT = 9007199254740991n; // Number.MAX_SAFE_INTEGER
+
+/** Number of decimal digits in |n|; 0 has one digit. */
+function digitCount(n: bigint): number {
+  const magnitude = absolute(n);
+  return magnitude <= MAX_SAFE_BIGINT
+    ? String(Number(magnitude)).length
+    : magnitude.toString().length;
+}
+
+/** 10^digits for the guards' digit limits, computed once each. */
+const digitLimits = /*#__PURE__*/ new Map<number, bigint>();
+
+/** |n| has more than `digits` digits. Compares instead of printing. */
+function hasMoreDigitsThan(n: bigint, digits: number): boolean {
+  let limit = digitLimits.get(digits);
+  if (limit === undefined) {
+    limit = pow10(digits);
+    digitLimits.set(digits, limit);
+  }
+  return absolute(n) >= limit;
+}
+
+// ── parsing
+
 export function parseDecimal(input: unknown): Decimal {
-  if (typeof input === 'bigint') return guard(safeBig(input, input), input);
+  if (typeof input === 'bigint') return guard(decimal(input, 0), input);
   if (typeof input === 'number') {
     if (!Number.isFinite(input)) throw new InvalidAmountError(input);
-    return guard(safeBig(String(input), input), input);
+    // Safe integers print without an exponent, so skip the string round trip.
+    if (Number.isSafeInteger(input)) {
+      return guard(decimal(BigInt(input), 0), input);
+    }
+    return parseString(String(input), input);
   }
   if (typeof input === 'string') {
-    if (input.length > MAX_INPUT_LENGTH || !DECIMAL.test(input)) {
-      throw new InvalidAmountError(input);
-    }
-    return guard(safeBig(input, input), input);
+    if (input.length > MAX_INPUT_LENGTH) throw new InvalidAmountError(input);
+    return parseString(input, input);
   }
   throw new InvalidAmountError(input);
+}
+
+/**
+ * The scale is checked before the digits become a bigint, so an exponent
+ * like 1e-999999999 is rejected without expanding anything.
+ */
+function parseString(text: string, input: unknown): Decimal {
+  const match = DECIMAL.exec(text);
+  if (match === null) throw new InvalidAmountError(input);
+  const [, sign, integer, fraction = '', exponent = '0'] = match;
+  const scale = fraction.length - Number(exponent);
+  if (Math.abs(scale) > MAX_SCALE) throw tooLargeOrPrecise(input);
+  const magnitude = BigInt(integer + fraction);
+  return guard(decimal(sign === '-' ? -magnitude : magnitude, scale), input);
+}
+
+function tooLargeOrPrecise(input: unknown): InvalidAmountError {
+  return new InvalidAmountError(input, 'is too large or too precise');
 }
 
 /** Parses an exchange rate, which must be a positive decimal. */
 export function parseRate(input: unknown): Decimal {
   const rate = input == null ? undefined : parseDecimal(input);
-  if (rate === undefined || rate.signum() <= 0) {
+  if (rate === undefined || sign(rate) <= 0) {
     throw new InvalidAmountError(input, 'is not a positive exchange rate');
   }
   return rate;
 }
 
-/** Big() throws plain Errors (e.g. "Exponent overflow"); normalise them. */
-function safeBig(value: string | bigint, input: unknown): Decimal {
-  try {
-    return Big(value);
-  } catch {
-    throw new InvalidAmountError(input);
+// ── arithmetic
+
+/** `value`'s coefficient at a scale ≥ its own (exact). */
+function coefficientAt(value: DecimalValue, scale: number): bigint {
+  return value.coefficient * pow10(scale - value.scale);
+}
+
+/** Result scale is the larger of the two. */
+export function add(a: Decimal, b: Decimal): Decimal {
+  const x = parts(a);
+  const y = parts(b);
+  if (x.scale === y.scale) {
+    return decimal(x.coefficient + y.coefficient, x.scale);
+  }
+  const scale = Math.max(x.scale, y.scale);
+  return decimal(coefficientAt(x, scale) + coefficientAt(y, scale), scale);
+}
+
+/** Result scale is the larger of the two. */
+export function sub(a: Decimal, b: Decimal): Decimal {
+  return add(a, negate(b));
+}
+
+/** Result scale is the sum of the two. */
+export function mul(a: Decimal, b: Decimal): Decimal {
+  const x = parts(a);
+  const y = parts(b);
+  return decimal(x.coefficient * y.coefficient, x.scale + y.scale);
+}
+
+export function negate(a: Decimal): Decimal {
+  const { coefficient, scale } = parts(a);
+  return decimal(-coefficient, scale);
+}
+
+export function abs(a: Decimal): Decimal {
+  return sign(a) < 0 ? negate(a) : a;
+}
+
+// ── rounding
+
+/**
+ * Rounds a truncated integer quotient.
+ *
+ * `quotient` and `remainder` are `n / d` and `n % d` for some n and d > 0, as
+ * bigint computes them: truncated toward zero, remainder with the sign of n.
+ * The discarded fraction is |remainder| / d; comparing 2·|remainder| with d
+ * places it below, at or above one half without any further division.
+ */
+function roundQuotient(
+  quotient: bigint,
+  remainder: bigint,
+  divisor: bigint,
+  mode: RoundingMode
+): bigint {
+  if (remainder === 0n) return quotient;
+  const negative = remainder < 0n;
+  const twice = absolute(remainder) * 2n;
+  const half = twice < divisor ? -1 : twice > divisor ? 1 : 0;
+  return awayFromZero(mode, negative, half, quotient)
+    ? quotient + (negative ? -1n : 1n)
+    : quotient;
+}
+
+/**
+ * Whether an inexact quotient moves one unit away from zero.
+ * `half` is -1, 0 or 1 as the discarded fraction is below, at or above ½.
+ */
+function awayFromZero(
+  mode: RoundingMode,
+  negative: boolean,
+  half: number,
+  quotient: bigint
+): boolean {
+  switch (mode) {
+    case 'up':
+      return true;
+    case 'down':
+      return false;
+    case 'ceiling':
+      return !negative;
+    case 'floor':
+      return negative;
+    case 'halfUp':
+      return half >= 0;
+    case 'halfDown':
+      return half > 0;
+    case 'halfEven':
+      return half > 0 || (half === 0 && quotient % 2n !== 0n);
   }
 }
 
-// ── arithmetic
+/** round(n / d) as an integer, for d ≠ 0. */
+function divideRounded(n: bigint, d: bigint, mode: RoundingMode): bigint {
+  const [num, den] = d < 0n ? [-n, -d] : [n, d];
+  return roundQuotient(num / den, num % den, den, mode);
+}
 
-export function add(a: Decimal, b: Decimal): Decimal {
-  return a.add(b);
+/**
+ * Numerator and denominator of `a / b × 10^scale` as integers:
+ * a.c·10^-a.s / (b.c·10^-b.s) · 10^scale = a.c·10^(scale − a.s + b.s) / b.c
+ */
+function quotientTerms(
+  a: DecimalValue,
+  b: DecimalValue,
+  scale: number
+): [bigint, bigint] {
+  const shift = scale - a.scale + b.scale;
+  return shift >= 0
+    ? [a.coefficient * pow10(shift), b.coefficient]
+    : [a.coefficient, b.coefficient * pow10(-shift)];
 }
-export function sub(a: Decimal, b: Decimal): Decimal {
-  return a.subtract(b);
+
+/** Rounds to `scale` decimal places. A larger scale pads with zeros. */
+export function roundToScale(
+  a: Decimal,
+  scale: number,
+  mode: RoundingMode
+): Decimal {
+  checkRoundingMode(mode);
+  const value = parts(a);
+  if (scale === value.scale) return a;
+  if (scale > value.scale) return decimal(coefficientAt(value, scale), scale);
+  const divisor = pow10(value.scale - scale);
+  return decimal(divideRounded(value.coefficient, divisor, mode), scale);
 }
-export function mul(a: Decimal, b: Decimal): Decimal {
-  return a.multiply(b);
-}
-/** Divides, rounding to the context's precision. */
-export function div(a: Decimal, b: Decimal, context: DecimalContext): Decimal {
-  return a.divideWithMathContext(b, context);
-}
+
 /** Divides, rounding to `scale` decimal places. */
 export function divToScale(
   a: Decimal,
@@ -115,52 +322,125 @@ export function divToScale(
   scale: number,
   mode: RoundingMode
 ): Decimal {
-  return a.divide(b, scale, toBigRoundingMode(mode));
+  checkRoundingMode(mode);
+  const [n, d] = quotientTerms(parts(a), parts(b), scale);
+  return decimal(divideRounded(n, d, mode), scale);
 }
-export function negate(a: Decimal): Decimal {
-  return a.negate();
+
+/**
+ * Divides, rounding to `context.precision` significant digits.
+ *
+ * Picks the result scale so that one bigint division yields the quotient
+ * with `precision` or `precision + 1` digits: |a.c| / |b.c| lies in
+ * (10^(da−db−1), 10^(da−db+1)) for digit counts da and db. If it came out one
+ * digit long, that digit folds into the remainder (`digit·d + r` over `10·d`)
+ * so rounding still sees the exact discarded fraction.
+ *
+ * As in Java's BigDecimal: an inexact result has exactly `precision` digits;
+ * an exact one drops trailing zeros down to the preferred scale a.s − b.s;
+ * zero keeps the preferred scale.
+ */
+export function div(a: Decimal, b: Decimal, context: DecimalContext): Decimal {
+  const x = parts(a);
+  const y = parts(b);
+  const preferredScale = x.scale - y.scale;
+  if (x.coefficient === 0n) return decimal(0n, preferredScale);
+
+  const { precision, mode } = context;
+  let scale =
+    precision +
+    preferredScale -
+    (digitCount(x.coefficient) - digitCount(y.coefficient));
+  let [n, d] = quotientTerms(x, y, scale);
+  if (d < 0n) [n, d] = [-n, -d];
+  let quotient = n / d;
+  let remainder = n % d;
+
+  const limit = pow10(precision);
+  if (absolute(quotient) >= limit) {
+    remainder = (quotient % 10n) * d + remainder;
+    d *= 10n;
+    quotient /= 10n;
+    scale -= 1;
+  }
+
+  if (remainder !== 0n) {
+    quotient = roundQuotient(quotient, remainder, d, mode);
+    // Rounding 99…9 up carries into an extra digit; the dropped digit is 0.
+    if (absolute(quotient) >= limit) {
+      quotient /= 10n;
+      scale -= 1;
+    }
+    return decimal(quotient, scale);
+  }
+  return stripZerosTo(quotient, scale, preferredScale);
 }
-export function abs(a: Decimal): Decimal {
-  return a.abs();
+
+/** Drops trailing zeros from an exact value while its scale is above `minScale`. */
+function stripZerosTo(
+  coefficient: bigint,
+  scale: number,
+  minScale: number
+): Decimal {
+  let c = coefficient;
+  let s = scale;
+  while (s > minScale && c % 10n === 0n) {
+    c /= 10n;
+    s -= 1;
+  }
+  return decimal(c, s);
 }
 
 // ── comparison
 
-/** Exactly -1, 0 or 1. compareTo() can return -0 for equal negatives of different scale. */
+/** -1, 0 or 1 as a is less than, equal to or greater than b, whatever their scales. */
 export function cmp(a: Decimal, b: Decimal): -1 | 0 | 1 {
-  const order = Math.sign(a.compareTo(b));
-  return (order === 0 ? 0 : order) as -1 | 0 | 1;
+  const x = parts(a);
+  const y = parts(b);
+  if (x.scale !== y.scale) {
+    // Different signs decide without rescaling.
+    const signs = sign(a) - sign(b);
+    if (signs !== 0) return signs < 0 ? -1 : 1;
+  }
+  const scale = Math.max(x.scale, y.scale);
+  const left = coefficientAt(x, scale);
+  const right = coefficientAt(y, scale);
+  return left < right ? -1 : left > right ? 1 : 0;
 }
+
 export function sign(a: Decimal): -1 | 0 | 1 {
-  return Math.sign(a.signum()) as -1 | 0 | 1;
+  const { coefficient } = parts(a);
+  return coefficient === 0n ? 0 : coefficient < 0n ? -1 : 1;
 }
+
 export function isZero(a: Decimal): boolean {
-  return a.signum() === 0;
+  return parts(a).coefficient === 0n;
 }
+
 /** True when `a` has no non-zero digits after the decimal point. */
 export function isInteger(a: Decimal): boolean {
-  return a.stripTrailingZeros().scale() <= 0;
+  const { coefficient, scale } = parts(a);
+  return scale <= 0 || coefficient % pow10(scale) === 0n;
 }
 
-// ── rounding and integers
+// ── integers
 
-/** Rounds to `scale` decimal places. */
-export function roundToScale(
-  a: Decimal,
-  scale: number,
-  mode: RoundingMode
-): Decimal {
-  return a.setScale(scale, toBigRoundingMode(mode));
-}
 export function fromBigInt(n: bigint): Decimal {
-  return Big(n);
+  return decimal(n, 0);
 }
-/** The integer part of `a`, which must already be a whole number. */
+
+/** The integer part of `a`, truncated toward zero. */
 export function toBigInt(a: Decimal): bigint {
-  return a.toBigInt();
+  const { coefficient, scale } = parts(a);
+  return scale <= 0 ? coefficient * pow10(-scale) : coefficient / pow10(scale);
 }
 
 // ── minor units
+
+/** `a × base^exponent`. Scale is unchanged, as when multiplying by an integer. */
+function toMinorScale(a: Decimal, base: number, exponent: number): Decimal {
+  return mul(a, fromBigInt(BigInt(base) ** BigInt(exponent)));
+}
 
 /** Major → whole minor units (`a × base^exponent`), rounded with `mode`. */
 export function toMinorUnits(
@@ -169,30 +449,47 @@ export function toMinorUnits(
   exponent: number,
   mode: RoundingMode
 ): Decimal {
-  return roundToScale(a.multiply(Big(base).pow(exponent)), 0, mode);
+  return roundToScale(toMinorScale(a, base, exponent), 0, mode);
 }
+
 /** Major → minor units (`a × base^exponent`) when that is a whole number, else undefined. */
 export function exactMinorUnits(
   a: Decimal,
   base: number,
   exponent: number
 ): bigint | undefined {
-  const minor = a.multiply(Big(base).pow(exponent));
-  return isInteger(minor)
-    ? roundToScale(minor, 0, 'down').toBigInt()
-    : undefined;
+  const minor = toMinorScale(a, base, exponent);
+  return isInteger(minor) ? toBigInt(minor) : undefined;
 }
 
-/** Exact minor → major conversion. Requires a base whose prime factors are only 2 and 5 (validated by Mint). */
+/**
+ * Exact minor → major conversion: `minor / base^exponent`.
+ *
+ * Requires a base whose prime factors are only 2 and 5 (validated by Mint):
+ * then f = base^exponent divides 10^k for some k, and minor / f is exactly
+ * minor·(10^k / f) at scale + k. Trailing zeros are then dropped down to the
+ * input's scale. Base 10 just moves the decimal point, never below scale 0.
+ */
 export function fromMinorUnits(
   minor: Decimal | bigint,
   base: number,
   exponent: number
 ): Decimal {
-  const value = typeof minor === 'bigint' ? Big(minor) : minor;
-  return base === 10
-    ? value.movePointLeft(exponent)
-    : value.divide(Big(base).pow(exponent));
+  const value = parts(typeof minor === 'bigint' ? fromBigInt(minor) : minor);
+  if (base === 10) {
+    const scale = value.scale + exponent;
+    return scale >= 0
+      ? decimal(value.coefficient, scale)
+      : decimal(value.coefficient * pow10(-scale), 0);
+  }
+  const factor = BigInt(base) ** BigInt(exponent);
+  let k = 0;
+  while (pow10(k) % factor !== 0n) k++;
+  return stripZerosTo(
+    value.coefficient * (pow10(k) / factor),
+    value.scale + k,
+    value.scale
+  );
 }
 
 /** True when 1/base terminates in decimal, so minor-unit division is always exact. */
@@ -203,28 +500,78 @@ export function isDecimalFriendlyBase(base: number): boolean {
   return b === 1;
 }
 
+// ── size guards
+
+function exceeds(value: Decimal, maxScale: number, maxDigits: number): boolean {
+  const { coefficient, scale } = parts(value);
+  return (
+    Math.abs(scale) > maxScale || hasMoreDigitsThan(coefficient, maxDigits)
+  );
+}
+
 function guard(value: Decimal, input: unknown): Decimal {
-  if (Math.abs(value.scale()) > MAX_SCALE || value.precision() > MAX_DIGITS) {
-    throw new InvalidAmountError(input, 'is too large or too precise');
-  }
+  if (exceeds(value, MAX_SCALE, MAX_DIGITS)) throw tooLargeOrPrecise(input);
   return value;
 }
 
 /** Bounds computed results at twice the input limits, so repeated operations can't grow without limit. */
 export function guardResult(value: Decimal): Decimal {
-  if (
-    Math.abs(value.scale()) > 2 * MAX_SCALE ||
-    value.precision() > 2 * MAX_DIGITS
-  ) {
+  if (exceeds(value, 2 * MAX_SCALE, 2 * MAX_DIGITS)) {
     throw new ResultTooLargeError();
   }
   return value;
 }
 
+// ── printing
+
+/** Inserts a decimal point `scale` digits from the right of `digits` (scale ≥ 0). */
+function withPoint(negative: boolean, digits: string, scale: number): string {
+  const sign = negative ? '-' : '';
+  if (scale === 0) return sign + digits;
+  const padded = digits.padStart(scale + 1, '0');
+  const point = padded.length - scale;
+  return `${sign}${padded.slice(0, point)}.${padded.slice(point)}`;
+}
+
 /** Plain-notation string with at least `minScale` decimals and no trailing zeros beyond that. */
 export function toCanonical(value: Decimal, minScale: number): string {
-  const stripped = value.signum() === 0 ? Big(0) : value.stripTrailingZeros();
-  return stripped
-    .setScale(Math.max(stripped.scale(), minScale))
-    .toPlainString();
+  const { coefficient, scale } = parts(value);
+  if (coefficient === 0n) return withPoint(false, '0', minScale);
+  let digits = absolute(coefficient).toString();
+  let s = scale;
+  if (s <= minScale) {
+    digits += '0'.repeat(minScale - s);
+    s = minScale;
+  } else {
+    let end = digits.length;
+    while (s > minScale && digits.charCodeAt(end - 1) === 48 /* '0' */) {
+      end--;
+      s--;
+    }
+    digits = digits.slice(0, end);
+  }
+  return withPoint(coefficient < 0n, digits, s);
+}
+
+/**
+ * Plain-notation string that keeps the scale: '10.50' stays '10.50'. A
+ * negative scale prints as an integer ('1e3' → '1000').
+ * @internal For tests and debugging.
+ */
+export function toPlainString(value: Decimal): string {
+  const { coefficient, scale } = parts(value);
+  if (scale < 0) return (coefficient * pow10(-scale)).toString();
+  return withPoint(coefficient < 0n, absolute(coefficient).toString(), scale);
+}
+
+/**
+ * The coefficient and scale behind a Decimal.
+ * @internal For tests.
+ */
+export function decimalParts(value: Decimal): {
+  coefficient: bigint;
+  scale: number;
+} {
+  const { coefficient, scale } = parts(value);
+  return { coefficient, scale };
 }

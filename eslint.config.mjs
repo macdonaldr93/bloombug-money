@@ -37,9 +37,8 @@ export default defineConfig(
     },
   },
   {
-    // All decimal arithmetic goes through src/decimal.ts.
-    files: ['src/**/*.ts'],
-    ignores: ['src/decimal.ts', 'src/decimal.test.ts'],
+    // All decimal arithmetic goes through src/decimal.ts, which is native.
+    files: ['src/**/*.ts', 'test/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -47,7 +46,8 @@ export default defineConfig(
           paths: [
             {
               name: 'bigdecimal.js',
-              message: 'Use the helpers in src/decimal.ts instead.',
+              message:
+                'bigdecimal.js is a dev-only test oracle; use src/decimal.ts.',
             },
           ],
         },
