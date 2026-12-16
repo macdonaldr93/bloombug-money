@@ -24,7 +24,7 @@ strings. Mixing currencies throws. Conversion is something you ask for.
 | `Money('19.99')`                               | `Money('19.99')` (unchanged)                                         |
 | `money.amount` (BigDecimal, minor units)       | `money.amount` (string, major units)                                 |
 | `toNumber()`, `toDecimal()`, `toFractional()`  | `money.amount`                                                       |
-| `toMinorUnit()`, `toBigInt()`                  | `toMinor()` (a rounded `bigint`)                                     |
+| `toMinorUnit()`, `toBigInt()`                  | `round().toMinor()` (a `bigint`; `toMinor()` never rounds)           |
 | `clone()`                                      | Not needed: Money is frozen                                          |
 | `compareTo(other)`                             | `compare(other)`, which returns `-1`, `0` or `1`                     |
 | `a < b`, `a == b`, `a + 0`                     | `a.lt(b)`, `a.equals(b)`; arithmetic methods                         |
@@ -107,8 +107,13 @@ If your amounts come from cart.js, Liquid or a database column in cents, use
 `money.amount` is now a decimal string in major units, padded to the
 currency's minor unit and never rounded. It replaces `toNumber()`,
 `toDecimal()` and `toFractional()`. For integer minor units, `toMinor()`
-replaces `toMinorUnit()` and `toBigInt()` and returns a `bigint` rounded with
-the Mint's rounding mode.
+replaces `toMinorUnit()` and `toBigInt()` and returns a `bigint`.
+
+v4 rounded for you when it converted to minor units. v5 doesn't: `toMinor()`,
+`split()` and `allocate()` throw `InvalidAmountError` if the amount has
+fractions of a minor unit, such as `29.999` USD. Call `round()` first, with a
+mode if you need one, so every rounding is visible in your code. Formatting is
+the one place v5 still rounds on its own, and it never changes the value.
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -118,7 +123,9 @@ const money = Money('29.999');
 
 money.amount; // => '29.999'
 money.round().amount; // => '30.00'
-money.toMinor(); // => 3000n
+money.toMinor(); // throws InvalidAmountError
+money.round().toMinor(); // => 3000n
+money.round('down').toMinor(); // => 2999n
 Number(money.amount); // => 29.999
 ```
 

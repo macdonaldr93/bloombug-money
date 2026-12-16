@@ -1,4 +1,11 @@
-import { CAD, CurrencyMismatchError, currencies, Mint, USD } from '../src';
+import {
+  CAD,
+  CurrencyMismatchError,
+  currencies,
+  InvalidAmountError,
+  Mint,
+  USD,
+} from '../src';
 import { cart, moneyV2, restOrder } from './fixtures/shopify';
 
 const mint = new Mint({ currencies, defaultLocale: 'en-US' });
@@ -13,7 +20,8 @@ describe('GraphQL MoneyV2', () => {
   it('rounds only when asked', () => {
     const money = mint.fromMoneyV2(moneyV2);
     expect(money.round().amount).toBe('30.00');
-    expect(money.toMinor()).toBe(3000n);
+    expect(money.round().toMinor()).toBe(3000n);
+    expect(() => money.toMinor()).toThrow(InvalidAmountError);
   });
 
   it('round-trips through toJSON', () => {

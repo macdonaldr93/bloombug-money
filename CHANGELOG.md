@@ -23,6 +23,9 @@ before-and-after examples of every change below.
 - `multiply()` and `divide()` take numbers only; use `ratio()` to divide money
   by money.
 - Coercing Money to a number (`a < b`, `'' + money`) throws `TypeError`.
+- Nothing rounds to minor units implicitly. `toMinor()`, `split()` and
+  `allocate()` throw `InvalidAmountError` when the amount has fractions of a
+  minor unit; call `round()` first. Only display formatting rounds on its own.
 - `new Mint()` needs `currencies`, and there is no implicit USD default.
   `defaultPrecision` and `defaultRoundingMode` are now `precision` and
   `roundingMode`, and rounding modes are strings such as `'halfEven'`.

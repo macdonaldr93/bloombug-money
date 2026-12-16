@@ -7,6 +7,7 @@ import {
   cmp,
   type Decimal,
   div,
+  exactMinorUnits,
   fromMinorUnits,
   guardResult,
   isZero,
@@ -19,13 +20,13 @@ import {
   sign,
   sub,
   toCanonical,
-  toMinorBigInt,
   toMinorUnits,
 } from './decimal';
 import {
   CurrencyMismatchError,
   DivisionByZeroError,
   InvalidAllocationError,
+  InvalidAmountError,
   unitsDetail,
 } from './errors';
 import {
@@ -156,7 +157,7 @@ export class Money {
   // ── allocation
   /**
    * Splits into parts proportional to `ratios`, losing no minor units.
-   * Amounts that aren't whole minor units are first rounded with the Mint's rounding mode.
+   * Throws InvalidAmountError for amounts that aren't whole minor units: round() first.
    */
   allocate(ratios: Scalar[], options: AllocateOptions = {}): Money[] {
     if (!Array.isArray(ratios)) {
@@ -171,7 +172,7 @@ export class Money {
       (minor) => this.#with(fromMinorUnits(minor, base, this.currency.exponent))
     );
   }
-  /** Splits into `parts` equal shares, losing no minor units. */
+  /** Splits into `parts` equal shares, losing no minor units. Same rules as allocate(). */
   split(parts: number, options: AllocateOptions = {}): Money[] {
     if (!Number.isInteger(parts) || parts < 1 || parts > MAX_PARTS) {
       throw new InvalidAllocationError(
@@ -193,14 +194,23 @@ export class Money {
     // exact, never precision-bounded
     return this.#with(fromMinorUnits(minor, base, exponent));
   }
-  /** Integer minor units, rounded with the Mint's rounding mode (cart.js / Liquid shape). */
+  /**
+   * Integer minor units (cart.js / Liquid shape). Throws InvalidAmountError when the
+   * amount has fractions of a minor unit: call round() first so the rounding is visible.
+   */
   toMinor(): bigint {
-    return toMinorBigInt(
+    const minor = exactMinorUnits(
       this.#value,
       minorUnitBase(this.currency),
-      this.currency.exponent,
-      this.#mint.roundingMode
+      this.currency.exponent
     );
+    if (minor === undefined) {
+      throw new InvalidAmountError(
+        `${this.amount} ${this.currency.isoCode}`,
+        'has fractions of a minor unit; call round() first'
+      );
+    }
+    return minor;
   }
   toJSON(): MoneyV2 {
     return { amount: this.amount, currencyCode: this.currency.isoCode };

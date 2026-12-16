@@ -169,14 +169,16 @@ export function toMinorUnits(
 ): Decimal {
   return roundToScale(a.multiply(Big(base).pow(exponent)), 0, mode);
 }
-/** toMinorUnits() as a bigint. */
-export function toMinorBigInt(
+/** Major → minor units (`a × base^exponent`) when that is a whole number, else undefined. */
+export function exactMinorUnits(
   a: Decimal,
   base: number,
-  exponent: number,
-  mode: RoundingMode
-): bigint {
-  return toMinorUnits(a, base, exponent, mode).toBigInt();
+  exponent: number
+): bigint | undefined {
+  const minor = a.multiply(Big(base).pow(exponent));
+  return isInteger(minor)
+    ? roundToScale(minor, 0, 'down').toBigInt()
+    : undefined;
 }
 
 /** Exact minor → major conversion. Requires a base whose prime factors are only 2 and 5 (validated by Mint). */

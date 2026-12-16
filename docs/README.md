@@ -27,8 +27,9 @@ dollar can't be split three ways without someone getting the extra cent.
   through JSON untouched.
 - Money is never converted between currencies behind your back. Mixing
   currencies throws, and converting is something you ask for with a rate.
-- Rounding only happens when you ask for it: `round()`, `toMinor()`,
-  `allocate()`, `split()` and display.
+- Rounding only happens when you ask for it with `round()`, plus display.
+  `toMinor()`, `allocate()` and `split()` need whole minor units and throw
+  rather than round for you.
 
 There are three pieces:
 
@@ -61,13 +62,13 @@ is safe. A Mint is frozen once created.
 
 ### Mint options
 
-| Option            | Default    | Meaning                                                             |
-| ----------------- | ---------- | ------------------------------------------------------------------- |
-| `currencies`      | (required) | The currencies this Mint knows, keyed by code.                      |
-| `defaultCurrency` | none       | Used when you leave the currency out. Must be one of `currencies`.  |
-| `defaultLocale`   | `'en-US'`  | Used by `format()` when you don't pass a locale.                    |
-| `roundingMode`    | `'halfUp'` | Used by `round()`, `toMinor()`, `divide()`, allocation and display. |
-| `precision`       | `34`       | Significant digits kept by `divide()` and `ratio()` (1 to 1000).    |
+| Option            | Default    | Meaning                                                            |
+| ----------------- | ---------- | ------------------------------------------------------------------ |
+| `currencies`      | (required) | The currencies this Mint knows, keyed by code.                     |
+| `defaultCurrency` | none       | Used when you leave the currency out. Must be one of `currencies`. |
+| `defaultLocale`   | `'en-US'`  | Used by `format()` when you don't pass a locale.                   |
+| `roundingMode`    | `'halfUp'` | Used by `round()`, `divide()`, `ratio()` and display.              |
+| `precision`       | `34`       | Significant digits kept by `divide()` and `ratio()` (1 to 1000).   |
 
 Pass `currencies` (every built-in currency) if you'd rather not list them:
 
@@ -228,7 +229,9 @@ digits that don't end; they keep `precision` significant digits (34 by
 default) and round with the Mint's rounding mode.
 
 `round(mode?)` rounds to the currency's minor unit. `toMinor()` returns the
-rounded amount as integer minor units, a `bigint`.
+amount as integer minor units, a `bigint`. It never rounds: if the amount has
+fractions of a minor unit it throws `InvalidAmountError`, so call `round()`
+first. Formatting is the only thing that rounds for you, and only for display.
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -241,7 +244,8 @@ third.round().amount; // => '3.33'
 Money('1.005').round().amount; // => '1.01'
 Money('1.005').round('halfEven').amount; // => '1.00'
 Money('1.005').round('down').amount; // => '1.00'
-Money('19.999').toMinor(); // => 2000n
+Money('19.999').toMinor(); // throws InvalidAmountError
+Money('19.999').round().toMinor(); // => 2000n
 ```
 
 Rounding modes are `'halfUp'` (the default), `'halfDown'`, `'halfEven'`,
@@ -252,7 +256,9 @@ Set the default with the Mint's `roundingMode` option.
 
 `split(n)` divides into `n` equal shares; `allocate(ratios)` divides by
 relative weights. Neither loses nor invents a minor unit: the shares always
-add up to the original (rounded to the minor unit first, if needed).
+add up to the original. Both work in whole minor units, so like `toMinor()`
+they throw `InvalidAmountError` for an amount such as `10.005` USD. Round it
+first.
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -263,6 +269,8 @@ const amounts = (list) => list.map((m) => m.amount);
 amounts(Money('100').split(3)); // => ['33.34', '33.33', '33.33']
 amounts(Money('100').allocate([70, 20, 10])); // => ['70.00', '20.00', '10.00']
 amounts(Money('0.05').allocate([1, 1, 1])); // => ['0.02', '0.02', '0.01']
+Money('10.005').split(3); // throws InvalidAmountError
+amounts(Money('10.005').round().split(3)); // => ['3.34', '3.34', '3.33']
 ```
 
 The leftover minor units are handed out one at a time. Pick who gets them with
@@ -510,7 +518,7 @@ const { Money, fromMinor } = new Mint({ currencies: { FIFTHS } });
 
 fromMinor(7, 'FIFTHS').amount; // => '1.4'
 Money('1.3', 'FIFTHS').round().amount; // => '1.4'
-Money('1.3', 'FIFTHS').toMinor(); // => 7n
+Money('1.3', 'FIFTHS').round().toMinor(); // => 7n
 ```
 
 Mints may register different definitions under the same code (say, `USD` with

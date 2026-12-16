@@ -425,13 +425,15 @@ describe('Money', () => {
         expect(rounded.isNegative()).toBe(expected[mode].startsWith('-'));
       });
 
-      it.each(MODES)('toMinor agrees with round for %s', (mode) => {
+      it.each(MODES)('round().toMinor() uses the Mint mode %s', (mode) => {
         const modal = new Mint({
           currencies: { USD, JPY, XB5 },
           roundingMode: mode,
         });
         const m = modal.Money(input, code);
-        expect(modal.fromMinor(m.toMinor(), code).equals(m.round())).toBe(true);
+        expect(
+          modal.fromMinor(m.round().toMinor(), code).equals(m.round(mode))
+        ).toBe(true);
       });
     });
 
@@ -448,11 +450,38 @@ describe('Money', () => {
   describe('toMinor', () => {
     it.each<[string, string, bigint]>([
       ['19.99', 'USD', 1999n],
-      ['19.995', 'USD', 2000n],
+      ['19.990000', 'USD', 1999n],
       ['1999', 'JPY', 1999n],
       ['0.4', 'XB5', 2n],
+      ['12.3456', 'CLF', 123456n],
     ])('%s %s is %s', (input, code, expected) => {
       expect(Money(input, code).toMinor()).toBe(expected);
+    });
+
+    it.each<[string, string]>([
+      ['19.995', 'USD'],
+      ['-0.001', 'USD'],
+      ['1999.5', 'JPY'],
+      ['0.3', 'XB5'],
+      ['12.34567', 'CLF'],
+      ['1.2345', 'BHD'],
+    ])(
+      'throws for %s %s, which is not a whole number of minor units',
+      (input, code) => {
+        const error = thrown(() => Money(input, code).toMinor());
+        expect(error).toBeInstanceOf(InvalidAmountError);
+        expect(error).toBeInstanceOf(MoneyError);
+        expect((error as Error).message).toBe(
+          `"${Money(input, code).amount} ${code}" has fractions of a minor unit; call round() first`
+        );
+      }
+    );
+
+    it('converts once rounded explicitly', () => {
+      expect(Money('19.995', 'USD').round().toMinor()).toBe(2000n);
+      expect(Money('19.995', 'USD').round('halfEven').toMinor()).toBe(2000n);
+      expect(Money('19.985', 'USD').round('halfEven').toMinor()).toBe(1998n);
+      expect(Money('0.3', 'XB5').round().toMinor()).toBe(2n);
     });
 
     it('round-trips through fromMinor for whole minor values', () => {
@@ -635,12 +664,29 @@ describe('Money', () => {
       }
     );
 
-    it('pre-rounds amounts that are not whole minor units', () => {
-      expect(amounts(Money('10.005', 'USD').split(3))).toEqual([
+    it('throws for amounts that are not whole minor units', () => {
+      for (const fn of [
+        () => Money('10.005', 'USD').split(3),
+        () => Money('10.005', 'USD').allocate([1, 2]),
+        () => Money('0.3', 'XB5').split(2),
+      ]) {
+        const error = thrown(fn);
+        expect(error).toBeInstanceOf(InvalidAmountError);
+        expect((error as Error).message).toMatch(
+          /has fractions of a minor unit; call round\(\) first$/
+        );
+      }
+    });
+
+    it('splits once rounded explicitly', () => {
+      expect(amounts(Money('10.005', 'USD').round().split(3))).toEqual([
         '3.34',
         '3.34',
         '3.33',
       ]);
+      expect(
+        amounts(Money('10.005', 'USD').round('halfEven').split(3))
+      ).toEqual(['3.34', '3.33', '3.33']);
     });
 
     it('splits currencies without minor units', () => {

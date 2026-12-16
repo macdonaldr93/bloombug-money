@@ -2,6 +2,7 @@ import {
   CAD,
   currencies,
   Exchange,
+  InvalidAmountError,
   ISK,
   Mint,
   StaticRateProvider,
@@ -61,7 +62,8 @@ describe('wallet', () => {
       .multiply('0.03');
 
     expect(usage.amount).toBe('16.5189');
-    expect(usage.toMinor()).toBe(1652n);
+    expect(() => usage.toMinor()).toThrow(InvalidAmountError);
+    expect(usage.round().toMinor()).toBe(1652n);
     expect(usage.round().amount).toBe('16.52');
     expect(usage.currency).toBe(USD);
   });

@@ -542,7 +542,12 @@ describe('Mint', () => {
         const total = mint.sum([usd('1'), other.Money('2', 'USD')]);
         expect(total.amount).toBe('3.00');
         // the result belongs to this Mint: it rounds with halfUp
-        expect(mint.sum([other.Money('0.005', 'USD')]).toMinor()).toBe(1n);
+        expect(
+          mint
+            .sum([other.Money('0.005', 'USD')])
+            .round()
+            .toMinor()
+        ).toBe(1n);
       });
 
       it('rejects Money whose code this Mint lacks or defines differently', () => {

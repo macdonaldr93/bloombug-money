@@ -5,6 +5,7 @@ import {
   CLF,
   type Currency,
   currencies,
+  InvalidAmountError,
   JPY,
   Mint,
   USD,
@@ -157,11 +158,25 @@ describe('minor units', () => {
     );
   });
 
-  it('toMinor() is the minor-unit count of round()', () => {
+  it('round().toMinor() is the minor-unit count of round()', () => {
     fc.assert(
       fc.property(money, (m) =>
-        mint.fromMinor(m.toMinor(), m.currency).equals(m.round())
+        mint.fromMinor(m.round().toMinor(), m.currency).equals(m.round())
       ),
+      params
+    );
+  });
+
+  it('toMinor() round-trips whole minor units and throws otherwise', () => {
+    fc.assert(
+      fc.property(money, (m) => {
+        if (m.equals(m.round())) {
+          expect(mint.fromMinor(m.toMinor(), m.currency).equals(m)).toBe(true);
+        } else {
+          expect(() => m.toMinor()).toThrow(InvalidAmountError);
+          expect(() => m.split(2)).toThrow(InvalidAmountError);
+        }
+      }),
       params
     );
   });
