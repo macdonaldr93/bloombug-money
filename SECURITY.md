@@ -2,11 +2,14 @@
 
 ## Supported versions
 
-| Version | Supported                     |
-| ------- | ----------------------------- |
-| 5.x     | Yes                           |
-| 4.x     | Security fixes only until TBD |
-| < 4     | No                            |
+| Version | Supported |
+| ------- | --------- |
+| 5.x     | Yes       |
+| 4.x     | No        |
+| < 4     | No        |
+
+Support for 4.x ended when 5.0.0 was published. See the
+[migration guide](docs/MIGRATING-v5.md) for upgrading.
 
 ## Reporting a vulnerability
 

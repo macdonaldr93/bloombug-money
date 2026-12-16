@@ -7,7 +7,8 @@ follows [Semantic Versioning](https://semver.org/).
 ## [5.0.0] - Unreleased
 
 v5 rewrites the core. See [Upgrading from v4 to v5](docs/MIGRATING-v5.md) for
-before-and-after examples of every change below.
+before-and-after examples of every change below. 4.x is no longer supported
+once 5.0.0 is published.
 
 ### Breaking
 
