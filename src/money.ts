@@ -22,7 +22,7 @@ import {
   formatMoney,
   getFormatter,
 } from './format';
-import type { Mint, MoneyV2 } from './mint';
+import { type Mint, mathContextOf, type MoneyV2 } from './mint';
 
 export type { AllocationStrategy } from './allocate';
 export type { CurrencyFormatOptions } from './format';
@@ -117,7 +117,7 @@ export class Money {
     const d = parseScalar(divisor);
     if (d.signum() === 0) throw new DivisionByZeroError();
     return this.#with(
-      this.#value.divideWithMathContext(d, this.#mint.mathContext)
+      this.#value.divideWithMathContext(d, mathContextOf(this.#mint))
     );
   }
   /** Ratio of two same-currency amounts as a plain decimal string. */
@@ -126,7 +126,10 @@ export class Money {
     if (other.#value.signum() === 0) throw new DivisionByZeroError();
     return toCanonical(
       guardResult(
-        this.#value.divideWithMathContext(other.#value, this.#mint.mathContext)
+        this.#value.divideWithMathContext(
+          other.#value,
+          mathContextOf(this.#mint)
+        )
       ),
       0
     );
@@ -269,15 +272,15 @@ export class Money {
   }
 }
 
-/**
- * Creates Money from an already-validated value. Only Mint and Money call this.
- * @internal Not exported from the package; use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().
- */
 /** True for Money created by this copy of the library (instanceof; a duplicate install's Money is not accepted anywhere). */
 export function isMoney(value: unknown): value is Money {
   return value instanceof Money;
 }
 
+/**
+ * Creates Money from an already-validated value. Only Mint and Money call this.
+ * @internal Not exported from the package; use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().
+ */
 export function createMoney(
   value: BigDecimal,
   currency: Currency,

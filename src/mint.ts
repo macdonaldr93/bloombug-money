@@ -32,14 +32,24 @@ export interface MoneyV2 {
   currencyCode: string;
 }
 
+// A WeakMap rather than a #private field read through a static block: a static
+// block is a side effect, so bundlers would keep Mint in every import.
+const mathContexts = /*#__PURE__*/ new WeakMap<Mint, MathContext>();
+
+/**
+ * The precision and rounding mode used by divide() and ratio().
+ * @internal Not exported from the package.
+ */
+export function mathContextOf(mint: Mint): MathContext {
+  return mathContexts.get(mint) as MathContext;
+}
+
 export class Mint {
   readonly currencies: Readonly<Record<string, Currency>>;
   readonly defaultCurrency?: Currency;
   readonly defaultLocale: string;
   readonly precision: number;
   readonly roundingMode: RoundingMode;
-  /** @internal */
-  readonly mathContext: MathContext;
 
   constructor({
     currencies,
@@ -64,7 +74,7 @@ export class Mint {
     this.defaultLocale = defaultLocale;
     this.precision = precision;
     this.roundingMode = roundingMode;
-    this.mathContext = mathContext(precision, roundingMode);
+    mathContexts.set(this, mathContext(precision, roundingMode));
     if (defaultCurrency !== undefined) {
       this.defaultCurrency = this.toCurrency(defaultCurrency);
     }

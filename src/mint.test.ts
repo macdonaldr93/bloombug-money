@@ -47,6 +47,10 @@ describe('Mint', () => {
     it('is frozen', () => {
       expect(Object.isFrozen(new Mint({ currencies }))).toBe(true);
     });
+
+    it('keeps its decimal context private', () => {
+      expect('mathContext' in new Mint({ currencies })).toBe(false);
+    });
   });
 
   describe('currency validation', () => {
