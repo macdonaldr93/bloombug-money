@@ -1,3 +1,9 @@
+/**
+ * Base class for every error this library throws about values and config.
+ * Programming errors throw TypeError instead: a non-Money operand (or Money
+ * where a number is expected), constructing Money directly, coercing Money to
+ * a number, an empty min()/max(), and a rate table that isn't an object.
+ */
 export class MoneyError extends Error {
   constructor(message: string) {
     super(message);
@@ -5,13 +11,66 @@ export class MoneyError extends Error {
   }
 }
 
+/**
+ * Two currencies can't be combined. `left` and `right` are ISO codes; when
+ * they are equal, the two values use different definitions of that code and
+ * `detail` says how they differ, e.g. 'exponent 2 vs 6'.
+ */
 export class CurrencyMismatchError extends MoneyError {
   constructor(
     readonly left: string,
-    readonly right: string
+    readonly right: string,
+    readonly detail?: string
   ) {
-    super(`Cannot combine ${left} with ${right}. Convert one of them first.`);
+    super(
+      left === right
+        ? `Cannot combine two definitions of ${left}${detail ? ` (${detail})` : ''}.`
+        : `Cannot combine ${left} with ${right}. Convert one of them first.`
+    );
     this.name = 'CurrencyMismatchError';
+  }
+}
+
+/**
+ * A currency definition or Mint option is invalid. `currency` is the
+ * registry key involved (described safely), or '' for Mint-wide options.
+ */
+export class InvalidCurrencyError extends MoneyError {
+  readonly currency: string;
+
+  constructor(
+    currency: unknown,
+    readonly reason: string
+  ) {
+    const plain = typeof currency === 'string' && PLAIN_CODE.test(currency);
+    super(
+      currency === undefined
+        ? `Invalid Mint config: ${reason}`
+        : `Invalid currency definition for ${plain ? `'${currency}'` : describeInput(currency)}: ${reason}`
+    );
+    this.name = 'InvalidCurrencyError';
+    this.currency =
+      currency === undefined ? '' : plain ? currency : describeInput(currency);
+  }
+}
+
+/** A rounding mode isn't one of RoundingMode. `mode` is the value as given if plain, else a safe description. */
+export class InvalidRoundingModeError extends MoneyError {
+  readonly mode: string;
+
+  constructor(mode: unknown) {
+    const text = typeof mode === 'string' ? describeInput(mode) : typeof mode;
+    super(`Unknown rounding mode ${text}`);
+    this.name = 'InvalidRoundingModeError';
+    this.mode = typeof mode === 'string' && PLAIN_CODE.test(mode) ? mode : text;
+  }
+}
+
+/** A computed result exceeds the size or precision limits. */
+export class ResultTooLargeError extends MoneyError {
+  constructor() {
+    super('Result is too large or too precise');
+    this.name = 'ResultTooLargeError';
   }
 }
 
@@ -74,6 +133,26 @@ const PLAIN_CODE = /^[A-Za-z0-9_]{1,16}$/;
 const MAX_DESCRIPTION = 64;
 /** Characters JSON.stringify leaves alone that can still break or disguise a message. */
 const UNSAFE = /[\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
+
+/**
+ * Describes how two minor-unit definitions differ, e.g.
+ * 'exponent 2 vs 6, base 10 vs 5'; values are described safely.
+ * @internal
+ */
+export function unitsDetail(
+  left: { exponent: unknown; base: unknown },
+  right: { exponent: unknown; base: unknown }
+): string {
+  const parts: string[] = [];
+  for (const field of ['exponent', 'base'] as const) {
+    if (left[field] !== right[field]) {
+      parts.push(
+        `${field} ${describeInput(left[field])} vs ${describeInput(right[field])}`
+      );
+    }
+  }
+  return parts.join(', ');
+}
 
 /**
  * Describes untrusted input for an error message, at most 64 characters.

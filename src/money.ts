@@ -26,6 +26,7 @@ import {
   CurrencyMismatchError,
   DivisionByZeroError,
   InvalidAllocationError,
+  unitsDetail,
 } from './errors';
 import {
   type CurrencyFormatOptions,
@@ -359,9 +360,11 @@ export function createMoney(
 
 function assertSameCurrency(a: Currency, b: Currency): void {
   if (!sameCurrency(a, b)) {
-    throw a.isoCode === b.isoCode
-      ? new CurrencyMismatchError(describeUnits(a), describeUnits(b))
-      : new CurrencyMismatchError(a.isoCode, b.isoCode);
+    throw new CurrencyMismatchError(
+      a.isoCode,
+      b.isoCode,
+      a.isoCode === b.isoCode ? unitsDetail(units(a), units(b)) : undefined
+    );
   }
 }
 
@@ -375,10 +378,8 @@ function sameCurrency(a: Currency, b: Currency): boolean {
   );
 }
 
-/** e.g. "USD (exponent 2)", or "XB5 (exponent 1, base 5)" for non-decimal minor units. */
-function describeUnits(c: Currency): string {
-  const base = minorUnitBase(c);
-  return `${c.isoCode} (exponent ${c.exponent}${base === 10 ? '' : `, base ${base}`})`;
+function units(c: Currency) {
+  return { exponent: c.exponent, base: minorUnitBase(c) };
 }
 
 function parseScalar(value: Scalar): Decimal {

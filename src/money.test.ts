@@ -7,12 +7,23 @@ import {
   InvalidAllocationError,
   InvalidAmountError,
   MoneyError,
+  ResultTooLargeError,
   UnknownCurrencyError,
 } from './errors';
 import { Mint } from './mint';
 import { Money as MoneyClass } from './money';
 
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
+
+/** The error `fn` throws. */
+function thrown(fn: () => unknown): unknown {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  throw new Error('expected a throw');
+}
 const mint = new Mint({
   currencies: { USD, CAD, JPY, BHD, CLF, XB5 },
   defaultCurrency: USD,
@@ -93,7 +104,12 @@ describe('Money', () => {
       expect(() => a.subtract(b)).toThrow(CurrencyMismatchError);
       expect(() => a.compare(b)).toThrow(CurrencyMismatchError);
       expect(() => a.ratio(b)).toThrow(CurrencyMismatchError);
-      expect(() => a.add(b)).toThrow(/exponent 2.*exponent 6/);
+      expect(thrown(() => a.add(b))).toMatchObject({
+        left: 'USD',
+        right: 'USD',
+        detail: 'exponent 2 vs 6',
+        message: 'Cannot combine two definitions of USD (exponent 2 vs 6).',
+      });
     });
 
     it('treats a different minor-unit base as a mismatch', () => {
@@ -102,6 +118,11 @@ describe('Money', () => {
 
       expect(a.equals(b)).toBe(false);
       expect(() => a.add(b)).toThrow(CurrencyMismatchError);
+      expect(thrown(() => a.add(b))).toMatchObject({
+        left: 'XB5',
+        right: 'XB5',
+        detail: 'base 5 vs 10',
+      });
     });
 
     it('works for identical definitions', () => {
@@ -679,7 +700,7 @@ describe('Money', () => {
           m = step(m);
           steps++;
         }
-      }).toThrow(new MoneyError('Result is too large or too precise'));
+      }).toThrow(ResultTooLargeError);
       return steps;
     }
 
@@ -698,6 +719,7 @@ describe('Money', () => {
     it('bounds ratio results', { timeout: 1000 }, () => {
       const huge = Money('1e999', 'USD').multiply('1e999');
       const tiny = Money('1e-999', 'USD').multiply('1e-999');
+      expect(() => huge.ratio(tiny)).toThrow(ResultTooLargeError);
       expect(() => huge.ratio(tiny)).toThrow(MoneyError);
     });
 

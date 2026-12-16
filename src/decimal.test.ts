@@ -6,7 +6,11 @@ import {
   toBigRoundingMode,
   toCanonical,
 } from './decimal';
-import { InvalidAmountError, MoneyError } from './errors';
+import {
+  InvalidAmountError,
+  InvalidRoundingModeError,
+  MoneyError,
+} from './errors';
 
 describe('parseDecimal', () => {
   describe.each<[unknown, string]>([
@@ -104,11 +108,16 @@ describe('toCanonical', () => {
 
 describe('toBigRoundingMode', () => {
   it('rejects unknown modes', () => {
+    expect(() => toBigRoundingMode('nope' as never)).toThrow(
+      InvalidRoundingModeError
+    );
     expect(() => toBigRoundingMode('nope' as never)).toThrow(MoneyError);
   });
 
   it('rejects prototype keys', () => {
-    expect(() => toBigRoundingMode('toString' as never)).toThrow(MoneyError);
+    expect(() => toBigRoundingMode('toString' as never)).toThrow(
+      InvalidRoundingModeError
+    );
   });
 
   it('describes non-string modes by type without calling user code', () => {
@@ -117,14 +126,20 @@ describe('toBigRoundingMode', () => {
     mode.toString = toString;
 
     expect(() => toBigRoundingMode(mode as never)).toThrow(
-      new MoneyError('Unknown rounding mode function')
+      InvalidRoundingModeError
+    );
+    expect(() => toBigRoundingMode(mode as never)).toThrow(
+      'Unknown rounding mode function'
     );
     expect(toString).not.toHaveBeenCalled();
   });
 
   it('escapes string modes', () => {
     expect(() => toBigRoundingMode('\u001b[2J\u202e' as never)).toThrow(
-      new MoneyError('Unknown rounding mode "\\u001b[2J\\u202e"')
+      InvalidRoundingModeError
+    );
+    expect(() => toBigRoundingMode('\u001b[2J\u202e' as never)).toThrow(
+      'Unknown rounding mode "\\u001b[2J\\u202e"'
     );
   });
 });

@@ -13,11 +13,11 @@ import {
 } from './decimal';
 import {
   CurrencyMismatchError,
-  describeInput,
   InvalidAmountError,
+  InvalidCurrencyError,
   MissingCurrencyError,
-  MoneyError,
   UnknownCurrencyError,
+  unitsDetail,
 } from './errors';
 import { createMoney, type Money, pickMoney, sumMoney } from './money';
 
@@ -72,14 +72,17 @@ export class Mint {
     roundingMode = 'halfUp',
   }: MintConfig) {
     if (!currencies || Object.keys(currencies).length === 0) {
-      throw new MoneyError('A Mint needs at least one currency');
+      throw new InvalidCurrencyError(undefined, 'needs at least one currency');
     }
     const registry: Record<string, Currency> = {};
     for (const [key, currency] of Object.entries(currencies)) {
       registry[key] = copyCurrency(key, currency);
     }
     if (!Number.isInteger(precision) || precision < 1 || precision > 1000) {
-      throw new MoneyError('precision must be an integer between 1 and 1000');
+      throw new InvalidCurrencyError(
+        undefined,
+        'precision must be an integer between 1 and 1000'
+      );
     }
     toBigRoundingMode(roundingMode); // validates
 
@@ -221,20 +224,29 @@ const CURRENCY_KEYS = new Set(['isoCode', 'exponent', 'base']);
  * exported constants) is returned as-is, so `money.currency === USD` holds.
  */
 function copyCurrency(key: string, c: Currency): Currency {
-  if (typeof c !== 'object' || c === null) invalid(key);
+  if (typeof c !== 'object' || c === null) invalid(key, 'must be an object');
   const { isoCode, exponent, base } = c;
-  const ok =
-    isoCode === key &&
-    /^[A-Za-z0-9_]{1,16}$/.test(isoCode) &&
-    Number.isInteger(exponent) &&
-    exponent >= 0 &&
-    exponent <= 18 &&
-    (base === undefined ||
-      (Number.isInteger(base) &&
-        base >= 2 &&
-        base <= 1000 &&
-        isDecimalFriendlyBase(base)));
-  if (!ok) invalid(key);
+  if (typeof isoCode !== 'string' || !/^[A-Za-z0-9_]{1,16}$/.test(isoCode)) {
+    invalid(key, 'isoCode must be 1-16 letters, digits or underscores');
+  }
+  if (isoCode !== key) invalid(key, 'isoCode must equal its key');
+  if (!Number.isInteger(exponent) || exponent < 0 || exponent > 18) {
+    invalid(key, 'exponent must be an integer between 0 and 18');
+  }
+  if (
+    base !== undefined &&
+    !(
+      Number.isInteger(base) &&
+      base >= 2 &&
+      base <= 1000 &&
+      isDecimalFriendlyBase(base)
+    )
+  ) {
+    invalid(
+      key,
+      'base must be an integer between 2 and 1000 whose minor units are finite decimals'
+    );
+  }
   if (isFrozenData(c)) return c;
   return Object.freeze(
     base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
@@ -264,14 +276,16 @@ function assertSameUnits(registered: Currency, given: Currency): void {
   const { exponent, base = 10 } = given;
   const registeredBase = minorUnitBase(registered);
   if (exponent === registered.exponent && base === registeredBase) return;
-  const describe = (e: unknown, b: unknown) =>
-    `${registered.isoCode} (exponent ${describeInput(e)}${b === 10 ? '' : `, base ${describeInput(b)}`})`;
   throw new CurrencyMismatchError(
-    describe(registered.exponent, registeredBase),
-    describe(exponent, base)
+    registered.isoCode,
+    registered.isoCode,
+    unitsDetail(
+      { exponent: registered.exponent, base: registeredBase },
+      { exponent, base }
+    )
   );
 }
 
-function invalid(key: string): never {
-  throw new MoneyError(`Invalid currency definition for '${key}'`);
+function invalid(key: string, reason: string): never {
+  throw new InvalidCurrencyError(key, reason);
 }

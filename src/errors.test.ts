@@ -4,8 +4,11 @@ import {
   DivisionByZeroError,
   InvalidAllocationError,
   InvalidAmountError,
+  InvalidCurrencyError,
+  InvalidRoundingModeError,
   MissingCurrencyError,
   MoneyError,
+  ResultTooLargeError,
   UnknownCurrencyError,
   UnknownRateError,
 } from './errors';
@@ -20,6 +23,9 @@ describe('errors', () => {
     ['InvalidAmountError', () => new InvalidAmountError('abc')],
     ['DivisionByZeroError', () => new DivisionByZeroError()],
     ['InvalidAllocationError', () => new InvalidAllocationError('no ratios')],
+    ['InvalidCurrencyError', () => new InvalidCurrencyError('USD', 'bad')],
+    ['InvalidRoundingModeError', () => new InvalidRoundingModeError('nope')],
+    ['ResultTooLargeError', () => new ResultTooLargeError()],
   ])('%s', (name, create) => {
     it('is a MoneyError and an Error with the right name', () => {
       const error = create();
@@ -111,6 +117,81 @@ describe('errors', () => {
 
     it('caps very long strings', () => {
       expect(describeInput('x'.repeat(1_400_000)).length).toBeLessThan(70);
+    });
+  });
+
+  describe('CurrencyMismatchError detail', () => {
+    it('explains a mismatch between two definitions of one code', () => {
+      const error = new CurrencyMismatchError('USD', 'USD', 'exponent 2 vs 6');
+      expect(error.left).toBe('USD');
+      expect(error.right).toBe('USD');
+      expect(error.detail).toBe('exponent 2 vs 6');
+      expect(error.message).toBe(
+        'Cannot combine two definitions of USD (exponent 2 vs 6).'
+      );
+    });
+
+    it('leaves detail out for different codes', () => {
+      const error = new CurrencyMismatchError('USD', 'CAD');
+      expect(error.detail).toBeUndefined();
+      expect(error.message).toBe(
+        'Cannot combine USD with CAD. Convert one of them first.'
+      );
+    });
+  });
+
+  describe('InvalidCurrencyError', () => {
+    it('keeps the currency and reason', () => {
+      const error = new InvalidCurrencyError('USD', 'exponent must be 0-18');
+      expect(error.currency).toBe('USD');
+      expect(error.reason).toBe('exponent must be 0-18');
+      expect(error.message).toBe(
+        "Invalid currency definition for 'USD': exponent must be 0-18"
+      );
+    });
+
+    it('describes Mint-wide problems without a currency', () => {
+      const error = new InvalidCurrencyError(undefined, 'no currencies');
+      expect(error.currency).toBe('');
+      expect(error.message).toBe('Invalid Mint config: no currencies');
+    });
+
+    it('describes unsafe codes safely and briefly', () => {
+      const error = new InvalidCurrencyError('\u001b[31m'.repeat(1e5), 'bad');
+      expect(error.currency).not.toContain('\u001b');
+      expect(error.message).not.toContain('\u001b');
+      expect(error.currency.length).toBeLessThanOrEqual(64);
+      expect(error.message.length).toBeLessThan(120);
+    });
+  });
+
+  describe('InvalidRoundingModeError', () => {
+    it('keeps a plain mode as given', () => {
+      const error = new InvalidRoundingModeError('nope');
+      expect(error.mode).toBe('nope');
+      expect(error.message).toBe('Unknown rounding mode "nope"');
+    });
+
+    it('describes anything else safely', () => {
+      const fn = () => 0;
+      const toString = vi.fn(() => 'halfUp');
+      fn.toString = toString;
+      expect(new InvalidRoundingModeError(fn).mode).toBe('function');
+      expect(new InvalidRoundingModeError(fn).message).toBe(
+        'Unknown rounding mode function'
+      );
+      expect(toString).not.toHaveBeenCalled();
+      const long = new InvalidRoundingModeError('\u202e'.repeat(1e5));
+      expect(long.mode).not.toContain('\u202e');
+      expect(long.message.length).toBeLessThan(120);
+    });
+  });
+
+  describe('ResultTooLargeError', () => {
+    it('has a fixed message', () => {
+      expect(new ResultTooLargeError().message).toBe(
+        'Result is too large or too precise'
+      );
     });
   });
 

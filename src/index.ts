@@ -6,8 +6,11 @@ export {
   DivisionByZeroError,
   InvalidAllocationError,
   InvalidAmountError,
+  InvalidCurrencyError,
+  InvalidRoundingModeError,
   MissingCurrencyError,
   MoneyError,
+  ResultTooLargeError,
   UnknownCurrencyError,
   UnknownRateError,
 } from './errors';

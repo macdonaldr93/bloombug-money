@@ -3,10 +3,23 @@ import type { Currency } from './currency';
 import {
   CurrencyMismatchError,
   InvalidAmountError,
+  InvalidCurrencyError,
+  InvalidRoundingModeError,
   MissingCurrencyError,
   MoneyError,
+  ResultTooLargeError,
   UnknownCurrencyError,
 } from './errors';
+
+/** The error `fn` throws. */
+function thrown(fn: () => unknown): unknown {
+  try {
+    fn();
+  } catch (error) {
+    return error;
+  }
+  throw new Error('expected a throw');
+}
 import { Mint } from './mint';
 
 const currencies = { USD, CAD, JPY, BHD };
@@ -15,23 +28,51 @@ const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
 describe('Mint', () => {
   describe('constructor', () => {
     it('needs at least one currency', () => {
-      expect(() => new Mint({ currencies: {} })).toThrow(MoneyError);
+      const error = thrown(() => new Mint({ currencies: {} }));
+      expect(error).toBeInstanceOf(InvalidCurrencyError);
+      expect(error).toBeInstanceOf(MoneyError);
+      expect(error).toMatchObject({
+        currency: '',
+        reason: 'needs at least one currency',
+        message: 'Invalid Mint config: needs at least one currency',
+      });
     });
 
     it('rejects a currency registered under another code', () => {
       expect(
         () => new Mint({ currencies: { USD: { isoCode: 'CAD', exponent: 2 } } })
-      ).toThrow(MoneyError);
+      ).toThrow(InvalidCurrencyError);
+      expect(
+        thrown(
+          () =>
+            new Mint({ currencies: { USD: { isoCode: 'CAD', exponent: 2 } } })
+        )
+      ).toMatchObject({
+        currency: 'USD',
+        reason: 'isoCode must equal its key',
+      });
     });
 
     it('rejects a precision below 1', () => {
-      expect(() => new Mint({ currencies, precision: 0 })).toThrow(MoneyError);
+      expect(
+        thrown(() => new Mint({ currencies, precision: 0 }))
+      ).toMatchObject({
+        name: 'InvalidCurrencyError',
+        currency: '',
+        reason: 'precision must be an integer between 1 and 1000',
+      });
+      expect(() => new Mint({ currencies, precision: 0 })).toThrow(
+        InvalidCurrencyError
+      );
     });
 
     it('rejects an unknown rounding mode', () => {
       expect(
         () => new Mint({ currencies, roundingMode: 'nope' as never })
-      ).toThrow(MoneyError);
+      ).toThrow(InvalidRoundingModeError);
+      expect(
+        thrown(() => new Mint({ currencies, roundingMode: 'nope' as never }))
+      ).toMatchObject({ name: 'InvalidRoundingModeError', mode: 'nope' });
     });
 
     it('rejects an unregistered default currency', () => {
@@ -59,13 +100,24 @@ describe('Mint', () => {
       new Mint({ currencies: { [currency.isoCode]: currency } });
 
     it('rejects codes with odd characters', () => {
-      expect(() => make({ isoCode: 'X->Y', exponent: 2 })).toThrow(MoneyError);
+      expect(
+        thrown(() => make({ isoCode: 'X->Y', exponent: 2 }))
+      ).toMatchObject({
+        name: 'InvalidCurrencyError',
+        currency: '"X->Y"',
+        reason: 'isoCode must be 1-16 letters, digits or underscores',
+      });
     });
 
     it('rejects a base whose minor units do not terminate in decimal', () => {
-      expect(() => make({ isoCode: 'XTS', exponent: 1, base: 3 })).toThrow(
-        MoneyError
-      );
+      expect(
+        thrown(() => make({ isoCode: 'XTS', exponent: 1, base: 3 }))
+      ).toMatchObject({
+        name: 'InvalidCurrencyError',
+        currency: 'XTS',
+        reason:
+          'base must be an integer between 2 and 1000 whose minor units are finite decimals',
+      });
     });
 
     it('accepts base 5', () => {
@@ -152,7 +204,16 @@ describe('Mint', () => {
     it('still validates a frozen currency', () => {
       const bad = Object.freeze({ isoCode: 'USD', exponent: 1e9 });
 
-      expect(() => new Mint({ currencies: { USD: bad } })).toThrow(MoneyError);
+      expect(
+        thrown(() => new Mint({ currencies: { USD: bad } }))
+      ).toMatchObject({
+        name: 'InvalidCurrencyError',
+        currency: 'USD',
+        reason: 'exponent must be an integer between 0 and 18',
+      });
+      expect(
+        thrown(() => new Mint({ currencies: { USD: null as never } }))
+      ).toMatchObject({ currency: 'USD', reason: 'must be an object' });
     });
 
     it('stores frozen currencies', () => {
@@ -187,7 +248,15 @@ describe('Mint', () => {
       );
       expect(() =>
         mint.toCurrency({ isoCode: 'USD', exponent: 2, base: 5 })
-      ).toThrow('USD (exponent 2, base 5)');
+      ).toThrow(CurrencyMismatchError);
+      expect(
+        thrown(() => mint.toCurrency({ isoCode: 'USD', exponent: 2, base: 5 }))
+      ).toMatchObject({ left: 'USD', right: 'USD', detail: 'base 10 vs 5' });
+      expect(
+        thrown(() =>
+          mint.toCurrency({ isoCode: 'USD', exponent: '\u202e' as never })
+        )
+      ).toMatchObject({ detail: 'exponent 2 vs "\\u202e"' });
       expect(() => mint.Money('1', { isoCode: 'JPY', exponent: 2 })).toThrow(
         CurrencyMismatchError
       );
@@ -443,8 +512,8 @@ describe('Mint', () => {
 
       it('is bounded', () => {
         const precise = [usd('1e1000'), usd('1e-1000')];
-        expect(() => precise[0].add(precise[1])).toThrow(MoneyError);
-        expect(() => mint.sum(precise)).toThrow(MoneyError);
+        expect(() => precise[0].add(precise[1])).toThrow(ResultTooLargeError);
+        expect(() => mint.sum(precise)).toThrow(ResultTooLargeError);
       });
 
       it('works destructured', () => {

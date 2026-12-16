@@ -4,7 +4,11 @@ import {
   MathContext,
   RoundingMode as BigRoundingMode,
 } from 'bigdecimal.js';
-import { describeInput, InvalidAmountError, MoneyError } from './errors';
+import {
+  InvalidAmountError,
+  InvalidRoundingModeError,
+  ResultTooLargeError,
+} from './errors';
 
 /**
  * An exact decimal. The only module that touches bigdecimal.js is this one;
@@ -44,9 +48,7 @@ export function toBigRoundingMode(mode: RoundingMode): BigRoundingMode {
     typeof mode !== 'string' ||
     !Object.prototype.hasOwnProperty.call(ROUNDING_MODES, mode)
   ) {
-    throw new MoneyError(
-      `Unknown rounding mode ${typeof mode === 'string' ? describeInput(mode) : typeof mode}`
-    );
+    throw new InvalidRoundingModeError(mode);
   }
   return BigRoundingMode[ROUNDING_MODES[mode]];
 }
@@ -210,7 +212,7 @@ export function guardResult(value: Decimal): Decimal {
     Math.abs(value.scale()) > 2 * MAX_SCALE ||
     value.precision() > 2 * MAX_DIGITS
   ) {
-    throw new MoneyError('Result is too large or too precise');
+    throw new ResultTooLargeError();
   }
   return value;
 }
