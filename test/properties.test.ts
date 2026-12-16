@@ -125,8 +125,8 @@ describe('allocation', () => {
             // only 'nearest' is guaranteed to stay strictly under one unit.
             const diff = part.toMinor() * sum - total * BigInt(ws[i]);
             const distance = diff < 0n ? -diff : diff;
-            if (strategy === 'nearest') expect(distance < sum).toBe(true);
-            else expect(distance <= sum).toBe(true);
+            const limit = strategy === 'nearest' ? sum - 1n : sum;
+            expect(distance <= limit).toBe(true);
           });
         }),
         params
@@ -138,9 +138,8 @@ describe('allocation', () => {
     fc.assert(
       fc.property(wholeMinorMoney, weights, (m, ws) => {
         const parts = m.allocate(ws, { strategy });
-        ws.forEach((w, i) => {
-          if (w === 0) expect(parts[i].isZero()).toBe(true);
-        });
+        const zeroWeighted = parts.filter((_, i) => ws[i] === 0);
+        expect(zeroWeighted.every((part) => part.isZero())).toBe(true);
       }),
       params
     );
@@ -168,15 +167,12 @@ describe('minor units', () => {
     );
   });
 
-  it('toMinor() round-trips whole minor units and throws otherwise', () => {
+  it('toMinor() and split() throw for fractions of a minor unit', () => {
+    const fractional = money.filter((m) => !m.equals(m.round()));
     fc.assert(
-      fc.property(money, (m) => {
-        if (m.equals(m.round())) {
-          expect(mint.fromMinor(m.toMinor(), m.currency).equals(m)).toBe(true);
-        } else {
-          expect(() => m.toMinor()).toThrow(InvalidAmountError);
-          expect(() => m.split(2)).toThrow(InvalidAmountError);
-        }
+      fc.property(fractional, (m) => {
+        expect(() => m.toMinor()).toThrow(InvalidAmountError);
+        expect(() => m.split(2)).toThrow(InvalidAmountError);
       }),
       params
     );

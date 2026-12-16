@@ -97,7 +97,7 @@ describe.each(files)('%s', (file) => {
         `${sample.file.replace(/\W/g, '_')}-${sample.line}.${sample.lang}`
       );
       writeFileSync(path, compile(sample.code));
-      await import(pathToFileURL(path).href);
+      await expect(import(pathToFileURL(path).href)).resolves.toBeDefined();
     }
   );
 });

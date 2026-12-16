@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import { defineConfig } from 'eslint/config';
 import globals from 'globals';
@@ -62,6 +63,19 @@ export default defineConfig(
     files: ['examples/**/*.js'],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['src/**/*.test.ts', 'test/**', 'scripts/**/*.test.mjs'],
+    extends: [vitest.configs.recommended],
+    rules: {
+      // A skipped test should fail CI, not just warn.
+      'vitest/no-disabled-tests': 'error',
+      // Property tests assert through fast-check, which throws on a failing run.
+      'vitest/expect-expect': [
+        'error',
+        { assertFunctionNames: ['expect', 'fc.assert'] },
+      ],
+    },
   },
   prettier
 );
