@@ -41,7 +41,7 @@ describe('Mint', () => {
 
     it('resolves a default currency given as a string', () => {
       const mint = new Mint({ currencies, defaultCurrency: 'CAD' });
-      expect(mint.defaultCurrency).toEqual(CAD);
+      expect(mint.defaultCurrency).toBe(CAD);
     });
 
     it('is frozen', () => {
@@ -95,6 +95,61 @@ describe('Mint', () => {
       expect(mint.Money(1, 'USD').amount).toBe('1.00');
     });
 
+    it('keeps built-in currencies as-is', () => {
+      const mint = new Mint({ currencies, defaultCurrency: USD });
+
+      expect(mint.Money('1', 'USD').currency).toBe(USD);
+      expect(mint.toCurrency('CAD')).toBe(CAD);
+      expect(mint.defaultCurrency).toBe(USD);
+    });
+
+    it('copies a frozen currency that has a getter', () => {
+      const tricky = Object.freeze({
+        isoCode: 'USD',
+        get exponent() {
+          return 2;
+        },
+      });
+      const mint = new Mint({ currencies: { USD: tricky } });
+      const stored = mint.toCurrency('USD');
+
+      expect(stored).not.toBe(tricky);
+      expect(stored).toEqual({ isoCode: 'USD', exponent: 2 });
+      expect(
+        Object.getOwnPropertyDescriptor(stored, 'exponent')
+      ).toHaveProperty('value', 2);
+    });
+
+    it('copies a frozen currency that has extra properties', () => {
+      const extra = Object.freeze({ isoCode: 'USD', exponent: 2, symbol: '$' });
+      const mint = new Mint({ currencies: { USD: extra } });
+
+      expect(mint.toCurrency('USD')).not.toBe(extra);
+      expect(mint.toCurrency('USD')).toEqual({ isoCode: 'USD', exponent: 2 });
+    });
+
+    it('copies a frozen currency with a custom prototype', () => {
+      let reads = 0;
+      const proto = {
+        get base() {
+          return reads++ === 0 ? undefined : 7;
+        },
+      };
+      const sneaky = Object.freeze(
+        Object.assign(Object.create(proto), { isoCode: 'USD', exponent: 2 })
+      );
+      const mint = new Mint({ currencies: { USD: sneaky } });
+
+      expect(mint.toCurrency('USD')).not.toBe(sneaky);
+      expect(mint.toCurrency('USD').base).toBeUndefined();
+    });
+
+    it('still validates a frozen currency', () => {
+      const bad = Object.freeze({ isoCode: 'USD', exponent: 1e9 });
+
+      expect(() => new Mint({ currencies: { USD: bad } })).toThrow(MoneyError);
+    });
+
     it('stores frozen currencies', () => {
       const mint = new Mint({
         currencies: { USD: { isoCode: 'USD', exponent: 2 }, XB5 },
@@ -144,7 +199,7 @@ describe('Mint', () => {
 
     it('uses the default currency', () => {
       const mint = new Mint({ currencies, defaultCurrency: USD });
-      expect(mint.Money('10').currency).toEqual(USD);
+      expect(mint.Money('10').currency).toBe(USD);
     });
 
     it('rejects unknown currencies', () => {

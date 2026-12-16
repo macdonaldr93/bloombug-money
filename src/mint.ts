@@ -127,7 +127,13 @@ export class Mint {
   }
 }
 
-/** Reads each field once, validates the values read, and returns a frozen copy. */
+const CURRENCY_KEYS = new Set(['isoCode', 'exponent', 'base']);
+
+/**
+ * Reads each field once, validates the values read, and returns a frozen copy.
+ * A currency that is already frozen and holds only plain data fields (like the
+ * exported constants) is returned as-is, so `money.currency === USD` holds.
+ */
 function copyCurrency(key: string, c: Currency): Currency {
   if (typeof c !== 'object' || c === null) invalid(key);
   const { isoCode, exponent, base } = c;
@@ -143,8 +149,24 @@ function copyCurrency(key: string, c: Currency): Currency {
         base <= 1000 &&
         isDecimalFriendlyBase(base)));
   if (!ok) invalid(key);
+  if (isFrozenData(c)) return c;
   return Object.freeze(
     base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
+  );
+}
+
+/** True if `c` is a frozen plain object whose own properties are all known data fields. */
+function isFrozenData(c: Currency): boolean {
+  if (!Object.isFrozen(c)) return false;
+  // A custom prototype could supply a missing `base` through a getter.
+  const proto = Object.getPrototypeOf(c);
+  if (proto !== Object.prototype && proto !== null) return false;
+  const descriptors = Object.getOwnPropertyDescriptors(c);
+  return Reflect.ownKeys(descriptors).every(
+    (name) =>
+      typeof name === 'string' &&
+      CURRENCY_KEYS.has(name) &&
+      'value' in descriptors[name]
   );
 }
 
