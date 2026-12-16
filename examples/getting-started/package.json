@@ -2,10 +2,11 @@
   "name": "@bloombug/money-examples",
   "author": "Ryan Macdonald",
   "private": true,
+  "type": "module",
   "scripts": {
     "start": "node main.js"
   },
   "dependencies": {
-    "@bloombug/money": "latest"
+    "@bloombug/money": "^5.0.0"
   }
 }

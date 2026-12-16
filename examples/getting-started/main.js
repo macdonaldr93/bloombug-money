@@ -1,36 +1,58 @@
-const { CAD, USD, Mint, currencies } = require('@bloombug/money');
+import {
+  CAD,
+  Exchange,
+  Mint,
+  StaticRateProvider,
+  USD,
+  currencies,
+} from '@bloombug/money';
 
-const { Money, exchange } = new Mint({
+const { Money, fromMinor, sum, zero } = new Mint({
   currencies,
   defaultCurrency: USD,
 });
 
-exchange.addRate(USD, CAD, 1.26);
-exchange.addRate(CAD, USD, 0.74);
+const exchange = new Exchange(
+  new StaticRateProvider({
+    USD: { CAD: '1.3542' },
+    CAD: { USD: '0.7384' },
+  })
+);
 
-let wallet = Money();
-console.log(`My wallet has ${wallet.toLocaleString()}`);
+let wallet = zero();
+console.log(`My wallet has ${wallet}`);
 
-const payment1 = Money(1000);
+const payment1 = Money('1000');
 wallet = wallet.add(payment1);
-console.log(`+ Received payment of ${payment1.toLocaleString()}`);
-console.log(`My wallet has ${wallet.toLocaleString()}`);
+console.log(`+ Received ${payment1}`);
+console.log(`My wallet has ${wallet}`);
 
-const payment2 = Money(2000, CAD);
-wallet = wallet.add(payment2);
-console.log(`+ Received payment of ${payment2.toLocaleString()}`);
-console.log(
-  `Converting to USD: ${payment2} -> ${exchange.convert(payment2, USD)}`
-);
-console.log(`My wallet has ${wallet.toLocaleString()}`);
+// Money in another currency has to be converted before it can be added.
+const payment2 = Money('2000', CAD);
+const payment2InUSD = exchange.convert(payment2, USD).round();
+wallet = wallet.add(payment2InUSD);
+console.log(`+ Received ${payment2} (${payment2InUSD})`);
+console.log(`My wallet has ${wallet}`);
 
-const spending = Money(1000, CAD);
-console.log(`- Spending ${spending.toLocaleString()}`);
-console.log(
-  `Converting to USD: ${spending.toLocaleString()} -> ${exchange.convert(
-    spending,
-    USD
-  )}`
-);
-wallet = wallet.subtract(spending);
-console.log(`My wallet has ${wallet.toLocaleString()}`);
+const spending = Money('1000', CAD);
+const spendingInUSD = exchange.convert(spending, USD).round();
+wallet = wallet.subtract(spendingInUSD);
+console.log(`- Spent ${spending} (${spendingInUSD})`);
+console.log(`My wallet has ${wallet}`);
+
+// Amounts in cents, like a cart.js line item, come in through fromMinor.
+const groceries = [fromMinor(1299), fromMinor(450), fromMinor(2025)];
+const bill = sum(groceries);
+console.log(`- Groceries came to ${bill}`);
+wallet = wallet.subtract(bill);
+console.log(`My wallet has ${wallet}`);
+
+// Split the rest three ways without losing a cent.
+const shares = wallet.split(3);
+console.log(`Split three ways: ${shares.join(', ')}`);
+
+if (wallet.gt(Money('1000'))) {
+  console.log('Still over $1,000.');
+}
+
+console.log(`As JSON: ${JSON.stringify(wallet)}`);
