@@ -1,9 +1,19 @@
-import { CAD, JPY, USD } from './currencies';
-import { CurrencyMismatchError, DivisionByZeroError } from './errors';
+import { BHD, CAD, JPY, USD } from './currencies';
+import type { Currency } from './currency';
+import {
+  CurrencyMismatchError,
+  DivisionByZeroError,
+  InvalidAmountError,
+  UnknownCurrencyError,
+} from './errors';
 import { Mint } from './mint';
 import { Money as MoneyClass } from './money';
 
-const mint = new Mint({ currencies: { USD, CAD, JPY }, defaultCurrency: USD });
+const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
+const mint = new Mint({
+  currencies: { USD, CAD, JPY, BHD, XB5 },
+  defaultCurrency: USD,
+});
 const { Money } = mint;
 
 describe('Money', () => {
@@ -214,5 +224,102 @@ describe('Money', () => {
       const mintA = new Mint({ currencies: { USD }, precision: 5 });
       expect(mintA.Money('1', 'USD').ratio(Money('3', 'USD'))).toBe('0.33333');
     });
+  });
+  describe('round', () => {
+    const huge = '123456789012345678901234567890123456.785';
+
+    it('never truncates large values', () => {
+      expect(Money(huge, 'USD').round().amount).toBe(
+        '123456789012345678901234567890123456.79'
+      );
+    });
+
+    it('never truncates large values on a low-precision Mint', () => {
+      const small = new Mint({ currencies: { USD }, precision: 5 });
+      expect(small.Money(huge, 'USD').round().amount).toBe(
+        '123456789012345678901234567890123456.79'
+      );
+    });
+
+    it.each<[string, string, string | undefined, string]>([
+      ['10.005', 'USD', undefined, '10.01'],
+      ['10.005', 'USD', 'halfEven', '10.00'],
+      ['-10.005', 'USD', 'halfUp', '-10.01'],
+      ['1.5', 'JPY', undefined, '2'],
+      ['1.0005', 'BHD', undefined, '1.001'],
+      ['0.3', 'XB5', undefined, '0.4'],
+      ['0.1', 'XB5', undefined, '0.2'],
+    ])('rounds %s %s (%s) to %s', (input, code, mode, expected) => {
+      const m = Money(input, code);
+      const rounded = mode ? m.round(mode as 'halfEven') : m.round();
+      expect(rounded.amount).toBe(expected);
+    });
+  });
+
+  describe('toMinor', () => {
+    it.each<[string, string, bigint]>([
+      ['19.99', 'USD', 1999n],
+      ['19.995', 'USD', 2000n],
+      ['1999', 'JPY', 1999n],
+      ['0.4', 'XB5', 2n],
+    ])('%s %s is %s', (input, code, expected) => {
+      expect(Money(input, code).toMinor()).toBe(expected);
+    });
+
+    it('round-trips through fromMinor for whole minor values', () => {
+      for (const m of [Money('19.99'), Money('-0.01'), Money('1999', 'JPY')]) {
+        expect(mint.fromMinor(m.toMinor(), m.currency).equals(m)).toBe(true);
+      }
+    });
+  });
+
+  describe('toJSON', () => {
+    it('returns the MoneyV2 shape', () => {
+      expect(JSON.stringify(Money('19.99', 'USD'))).toBe(
+        '{"amount":"19.99","currencyCode":"USD"}'
+      );
+    });
+
+    it('round-trips through fromJSON', () => {
+      const m = Money('19.99', 'USD');
+      expect(mint.fromJSON(m.toJSON()).equals(m)).toBe(true);
+    });
+
+    it('keeps large values exact', () => {
+      const m = Money('90071992547409.93', 'USD');
+      const parsed = JSON.parse(JSON.stringify(m));
+      expect(parsed.amount).toBe('90071992547409.93');
+      expect(mint.fromJSON(parsed).equals(m)).toBe(true);
+    });
+  });
+
+  describe('convert', () => {
+    it('multiplies by an explicit rate exactly', () => {
+      const cad = Money('19.99', 'USD').convert('CAD', '1.3542');
+      expect(cad.amount).toBe('27.070458');
+      expect(cad.currency).toBe(CAD);
+    });
+
+    it('returns the same instance for the same currency', () => {
+      const m = Money('19.99', 'USD');
+      expect(m.convert('USD', '2')).toBe(m);
+      expect(m.convert(USD, '2')).toBe(m);
+    });
+
+    it.each([0, '-1'])('rejects rate %s', (rate) => {
+      expect(() => Money('1', 'USD').convert('CAD', rate)).toThrow(
+        InvalidAmountError
+      );
+    });
+
+    it('rejects an unknown target currency', () => {
+      expect(() => Money('1', 'USD').convert('XYZ', '1')).toThrow(
+        UnknownCurrencyError
+      );
+    });
+  });
+
+  it('never uses exponent notation', () => {
+    expect(Money('1e25', 'USD').amount).toBe('10000000000000000000000000.00');
   });
 });

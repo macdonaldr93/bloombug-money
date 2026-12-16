@@ -1,8 +1,21 @@
 import type { BigDecimal } from 'bigdecimal.js';
 import type { Currency } from './currency';
-import { parseDecimal, type Scalar, toCanonical } from './decimal';
-import { CurrencyMismatchError, DivisionByZeroError } from './errors';
-import type { Mint } from './mint';
+import { minorUnitBase } from './currency';
+import {
+  Big,
+  fromMinorUnits,
+  parseDecimal,
+  type RoundingMode,
+  type Scalar,
+  toBigRoundingMode,
+  toCanonical,
+} from './decimal';
+import {
+  CurrencyMismatchError,
+  DivisionByZeroError,
+  InvalidAmountError,
+} from './errors';
+import type { Mint, MoneyV2 } from './mint';
 
 export class Money {
   readonly amount: string;
@@ -95,6 +108,47 @@ export class Money {
   }
   abs(): Money {
     return this.#with(this.#value.abs());
+  }
+
+  // ── rounding, minor units, serialisation, conversion
+  /** Rounds to the currency's minor unit (base-aware). */
+  round(mode: RoundingMode = this.#mint.roundingMode): Money {
+    const minor = this.#value
+      .multiply(this.#factor())
+      .setScale(0, toBigRoundingMode(mode));
+    // exact, never precision-bounded
+    return this.#with(
+      fromMinorUnits(
+        minor,
+        minorUnitBase(this.currency),
+        this.currency.exponent
+      )
+    );
+  }
+  /** Integer minor units, rounded with the Mint's rounding mode (cart.js / Liquid shape). */
+  toMinor(): bigint {
+    return this.#value
+      .multiply(this.#factor())
+      .setScale(0, toBigRoundingMode(this.#mint.roundingMode))
+      .toBigInt();
+  }
+  toJSON(): MoneyV2 {
+    return { amount: this.amount, currencyCode: this.currency.isoCode };
+  }
+  /** Converts with an explicit rate: units of `to` per one unit of this currency. */
+  convert(to: Currency | string, rate: Scalar): Money {
+    const target = this.#mint.toCurrency(to);
+    if (target.isoCode === this.currency.isoCode) return this;
+    const r = parseScalar(rate);
+    if (r.signum() <= 0) {
+      throw new InvalidAmountError(rate, 'is not a positive exchange rate');
+    }
+    return this.#with(this.#value.multiply(r), target);
+  }
+
+  /** Minor units per major unit: base ** exponent. */
+  #factor(): BigDecimal {
+    return Big(minorUnitBase(this.currency)).pow(this.currency.exponent);
   }
 
   #with(value: BigDecimal, currency: Currency = this.currency): Money {
