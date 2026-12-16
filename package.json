@@ -1,6 +1,21 @@
 {
   "name": "@bloombug/money",
   "version": "4.1.1",
+  "description": "Money and currency for JavaScript, modelled on Shopify's MoneyV2",
+  "keywords": [
+    "money",
+    "currency",
+    "iso-4217",
+    "shopify",
+    "decimal",
+    "typescript"
+  ],
+  "homepage": "https://macdonaldr93.github.io/bloombug-money/",
+  "bugs": "https://github.com/macdonaldr93/bloombug-money/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/macdonaldr93/bloombug-money.git"
+  },
   "author": "Ryan Macdonald <hi@ryanmacdonald.ca>",
   "license": "MIT",
   "type": "module",
@@ -95,5 +110,10 @@
       "path": "dist/index.cjs",
       "limit": "17.2 kB"
     }
-  ]
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "packageManager": "yarn@1.22.22"
 }
