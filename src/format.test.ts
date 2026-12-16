@@ -1,6 +1,7 @@
 import { BHD, BYR, CAD, JPY, USD } from './currencies';
 import type { Currency } from './currency';
 import { formatMoney, formatterCacheSize, getFormatter } from './format';
+import type { RoundingMode } from './decimal';
 import { Mint } from './mint';
 
 const POPS: Currency = { isoCode: 'POPS', exponent: 2 };
@@ -85,6 +86,65 @@ describe('Money#format', () => {
     expect(() =>
       Money('1', 'POPS').format('en-US', { minimumFractionDigits: 101 })
     ).toThrow(RangeError);
+  });
+});
+
+describe('Money#format rounding', () => {
+  const MODES: RoundingMode[] = [
+    'up',
+    'down',
+    'ceiling',
+    'floor',
+    'halfUp',
+    'halfDown',
+    'halfEven',
+  ];
+
+  it("rounds with the Mint's rounding mode", () => {
+    const even = new Mint({ currencies: { USD }, roundingMode: 'halfEven' });
+    const m = even.Money('0.125', 'USD');
+    expect(m.format()).toBe('$0.12');
+    expect(m.format()).toBe(m.round().format());
+    expect(m.toString()).toBe('$0.12');
+  });
+
+  describe.each(MODES)('%s', (mode) => {
+    const modal = new Mint({ currencies: { USD, JPY }, roundingMode: mode });
+
+    it.each(['0.125', '-0.125', '0.135', '-0.135'])(
+      'formats %s with the digits of round()',
+      (amount) => {
+        const m = modal.Money(amount, 'USD');
+        const rounded = m.round(mode).amount;
+        const expected = rounded.startsWith('-')
+          ? `-$${rounded.slice(1)}`
+          : `$${rounded}`;
+        expect(m.format()).toBe(expected);
+        expect(m.formatter().format(amount as never)).toBe(expected);
+      }
+    );
+
+    it('matches round() for zero-exponent currencies too', () => {
+      const m = modal.Money('-2.5', 'JPY');
+      expect(m.format()).toBe(m.round().format());
+    });
+  });
+
+  it('lets options.roundingMode override the Mint', () => {
+    const even = new Mint({ currencies: { USD }, roundingMode: 'halfEven' });
+    const m = even.Money('0.125', 'USD');
+    expect(m.format('en-US', { roundingMode: 'ceil' })).toBe('$0.13');
+    expect(m.format('en-US', { roundingMode: undefined })).toBe('$0.12');
+  });
+
+  it('keeps formatters for different rounding modes apart', () => {
+    const up = new Mint({ currencies: { USD }, roundingMode: 'up' });
+    const down = new Mint({ currencies: { USD }, roundingMode: 'down' });
+    expect(up.Money('0.121', 'USD').format()).toBe('$0.13');
+    expect(down.Money('0.121', 'USD').format()).toBe('$0.12');
+    expect(up.Money('1', 'USD').formatter()).not.toBe(
+      down.Money('1', 'USD').formatter()
+    );
   });
 });
 

@@ -1,3 +1,5 @@
+import type { RoundingMode } from './decimal';
+
 /** Intl.NumberFormat options for money; `style` and `currency` come from the Money. */
 export type CurrencyFormatOptions = Omit<
   Intl.NumberFormatOptions,
@@ -40,6 +42,31 @@ export function formatMoney(
   }
   const plain = cached(locs, currency, exponent, options, 'decimal');
   return `${plain.format(value)} ${currency}`;
+}
+
+type IntlRoundingMode = NonNullable<Intl.NumberFormatOptions['roundingMode']>;
+
+const INTL_ROUNDING_MODES: Record<RoundingMode, IntlRoundingMode> = {
+  up: 'expand',
+  down: 'trunc',
+  ceiling: 'ceil',
+  floor: 'floor',
+  halfUp: 'halfExpand',
+  halfDown: 'halfTrunc',
+  halfEven: 'halfEven',
+};
+
+/**
+ * Adds the Intl equivalent of `mode` to `options`, so displayed digits are
+ * rounded the way round() would; an explicit `options.roundingMode` wins.
+ */
+export function withRoundingMode(
+  options: CurrencyFormatOptions | undefined,
+  mode: RoundingMode
+): CurrencyFormatOptions {
+  return options?.roundingMode === undefined
+    ? { ...options, roundingMode: INTL_ROUNDING_MODES[mode] }
+    : options;
 }
 
 /** @internal Number of cached formatters, for tests. */

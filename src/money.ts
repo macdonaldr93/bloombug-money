@@ -31,6 +31,7 @@ import {
   type CurrencyFormatOptions,
   formatMoney,
   getFormatter,
+  withRoundingMode,
 } from './format';
 import { type Mint, mathContextOf, type MoneyV2 } from './mint';
 
@@ -210,7 +211,8 @@ export class Money {
   // ── formatting
   /**
    * Formats with Intl.NumberFormat from the exact decimal string (no float rounding).
-   * Defaults to the Mint's defaultLocale and the currency's exponent for fraction digits.
+   * Defaults to the Mint's defaultLocale, the currency's exponent for fraction digits
+   * and the Mint's rounding mode (pass `options.roundingMode` to override).
    * Codes Intl can't format (not three letters) render as "<number> <CODE>".
    */
   format(locales?: string | string[], options?: CurrencyFormatOptions): string {
@@ -219,7 +221,7 @@ export class Money {
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
       this.currency.exponent,
-      options
+      withRoundingMode(options, this.#mint.roundingMode)
     );
   }
   /** Same as format(). */
@@ -245,7 +247,7 @@ export class Money {
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
       this.currency.exponent,
-      options
+      withRoundingMode(options, this.#mint.roundingMode)
     );
   }
 
