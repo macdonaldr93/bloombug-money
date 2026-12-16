@@ -5,6 +5,7 @@ import {
   DivisionByZeroError,
   InvalidAllocationError,
   InvalidAmountError,
+  MoneyError,
   UnknownCurrencyError,
 } from './errors';
 import { Mint } from './mint';
@@ -443,6 +444,44 @@ describe('Money', () => {
       expect(() =>
         Money('1', 'USD').allocate([Money('1', 'USD') as never])
       ).toThrow(TypeError);
+    });
+  });
+
+  describe('result size bounds', () => {
+    function stepsUntilThrow(step: (m: MoneyClass) => MoneyClass): number {
+      let m = Money('1', 'USD');
+      let steps = 0;
+      expect(() => {
+        for (let i = 0; i < 1000; i++) {
+          m = step(m);
+          steps++;
+        }
+      }).toThrow(new MoneyError('Result is too large or too precise'));
+      return steps;
+    }
+
+    it('stops repeated multiply by a huge factor', { timeout: 1000 }, () => {
+      expect(stepsUntilThrow((m) => m.multiply('1e999'))).toBe(2);
+    });
+
+    it('stops repeated multiply by a tiny factor', { timeout: 1000 }, () => {
+      expect(stepsUntilThrow((m) => m.multiply('1e-999'))).toBe(2);
+    });
+
+    it('stops repeated divide by a tiny divisor', { timeout: 1000 }, () => {
+      expect(stepsUntilThrow((m) => m.divide('1e-999'))).toBe(2);
+    });
+
+    it('bounds ratio results', { timeout: 1000 }, () => {
+      const huge = Money('1e999', 'USD').multiply('1e999');
+      const tiny = Money('1e-999', 'USD').multiply('1e-999');
+      expect(() => huge.ratio(tiny)).toThrow(MoneyError);
+    });
+
+    it('still allows the largest and most precise inputs', () => {
+      expect(Money('1e999', 'USD').amount).toHaveLength(1003);
+      const sum = Money('1e999', 'USD').add(Money('1e-999', 'USD'));
+      expect(sum.amount).toHaveLength(2000);
     });
   });
 

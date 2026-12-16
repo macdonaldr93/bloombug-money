@@ -4,6 +4,7 @@ import type { Currency } from './currency';
 import { minorUnitBase } from './currency';
 import {
   fromMinorUnits,
+  guardResult,
   parseDecimal,
   type RoundingMode,
   type Scalar,
@@ -116,7 +117,9 @@ export class Money {
     this.#assertSameCurrency(other);
     if (other.#value.signum() === 0) throw new DivisionByZeroError();
     return toCanonical(
-      this.#value.divideWithMathContext(other.#value, this.#mint.mathContext),
+      guardResult(
+        this.#value.divideWithMathContext(other.#value, this.#mint.mathContext)
+      ),
       0
     );
   }
@@ -243,7 +246,7 @@ export class Money {
   }
 
   #with(value: BigDecimal, currency: Currency = this.currency): Money {
-    return new Money(value, currency, this.#mint);
+    return new Money(guardResult(value), currency, this.#mint);
   }
 
   #assertSameCurrency(other: Money): void {

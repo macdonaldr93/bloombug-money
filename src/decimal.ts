@@ -95,6 +95,17 @@ function guard(value: BigDecimal, input: unknown): BigDecimal {
   return value;
 }
 
+/** Bounds computed results at twice the input limits, so repeated operations can't grow without limit. */
+export function guardResult(value: BigDecimal): BigDecimal {
+  if (
+    Math.abs(value.scale()) > 2 * MAX_SCALE ||
+    value.precision() > 2 * MAX_DIGITS
+  ) {
+    throw new MoneyError('Result is too large or too precise');
+  }
+  return value;
+}
+
 /** Plain-notation string with at least `minScale` decimals and no trailing zeros beyond that. */
 export function toCanonical(value: BigDecimal, minScale: number): string {
   const stripped = value.signum() === 0 ? Big(0) : value.stripTrailingZeros();
