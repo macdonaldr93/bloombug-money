@@ -31,8 +31,8 @@
     "build": "tsup",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . && prettier --check . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
-    "format": "prettier --write . --ignore-path .gitignore --ignore-path .prettierignore --ignore-path .git/info/exclude",
+    "lint": "eslint . && prettier --check src examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
+    "format": "prettier --write src examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
     "typecheck": "tsc",
     "size": "size-limit",
     "prepublishOnly": "yarn lint && yarn typecheck && yarn test && yarn build"
