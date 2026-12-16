@@ -53,7 +53,8 @@
     "currencies": "node scripts/generate-currencies.mjs && prettier --write src/currencies/iso-4217.ts",
     "currencies:check": "node scripts/generate-currencies.mjs --check",
     "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
-    "check:package": "publint --pack npm && attw --pack . --profile node16"
+    "check:package": "publint --pack npm && attw --pack . --profile node16",
+    "test:oracle": "vitest run --mode oracle test/decimal-oracle.test.ts"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",
