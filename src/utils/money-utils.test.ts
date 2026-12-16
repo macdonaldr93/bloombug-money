@@ -34,5 +34,11 @@ describe('utils/money-utils', () => {
     it('return false when object is boolean', () => {
       expect(isMoney(true)).toBeFalsy();
     });
+
+    it('return false when object is null, undefined or a primitive', () => {
+      expect(isMoney(null)).toBe(false);
+      expect(isMoney(undefined)).toBe(false);
+      expect(isMoney(42)).toBe(false);
+    });
   });
 });

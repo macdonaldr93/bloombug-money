@@ -1,5 +1,10 @@
 import { Money } from '../money';
 
-export function isMoney(object: any): object is Money {
-  return object.hasOwnProperty('amount') && object.hasOwnProperty('currency');
+export function isMoney(object: unknown): object is Money {
+  return (
+    typeof object === 'object' &&
+    object !== null &&
+    Object.prototype.hasOwnProperty.call(object, 'amount') &&
+    Object.prototype.hasOwnProperty.call(object, 'currency')
+  );
 }
