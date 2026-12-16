@@ -67,13 +67,33 @@
   },
   "size-limit": [
     {
+      "name": "{ USD }",
       "path": "dist/index.js",
-      "import": "{ Mint }",
-      "limit": "15 KB"
+      "import": "{ USD }",
+      "limit": "50 B"
     },
     {
+      "name": "{ currencies }",
+      "path": "dist/index.js",
+      "import": "{ currencies }",
+      "limit": "810 B"
+    },
+    {
+      "name": "{ Mint }",
+      "path": "dist/index.js",
+      "import": "{ Mint }",
+      "limit": "14.3 kB"
+    },
+    {
+      "name": "{ Mint, Money }",
+      "path": "dist/index.js",
+      "import": "{ Mint, Money }",
+      "limit": "14.3 kB"
+    },
+    {
+      "name": "dist/index.cjs",
       "path": "dist/index.cjs",
-      "limit": "25 KB"
+      "limit": "17.2 kB"
     }
   ]
 }

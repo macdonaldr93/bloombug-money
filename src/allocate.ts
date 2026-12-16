@@ -1,5 +1,4 @@
-import { Big, type BigDecimal } from 'bigdecimal.js';
-import { RoundingModeDown } from './decimal';
+import { Big, type BigDecimal, RoundingMode } from 'bigdecimal.js';
 import { describeInput, InvalidAllocationError } from './errors';
 
 export type AllocationStrategy = 'roundRobin' | 'roundRobinReverse' | 'nearest';
@@ -30,9 +29,9 @@ export function allocateMinor(
   const bigTotal = Big(absTotal);
 
   const exact = weights.map((w) =>
-    bigTotal.multiply(w).divide(sum, SHARE_SCALE, RoundingModeDown)
+    bigTotal.multiply(w).divide(sum, SHARE_SCALE, RoundingMode.DOWN)
   );
-  const shares = exact.map((e) => e.setScale(0, RoundingModeDown).toBigInt());
+  const shares = exact.map((e) => e.setScale(0, RoundingMode.DOWN).toBigInt());
   const remainders = exact.map((e, i) => e.subtract(Big(shares[i])));
 
   let leftover = absTotal - shares.reduce((a, b) => a + b, 0n);

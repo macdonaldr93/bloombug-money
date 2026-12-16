@@ -55,3 +55,18 @@ export const ZWL: Currency = /*#__PURE__*/ Object.freeze({
   isoCode: 'ZWL',
   exponent: 2,
 });
+
+/** Every currency in this group, keyed by code. Not re-exported by `export *`. */
+export default /*#__PURE__*/ Object.freeze({
+  ANG,
+  BGN,
+  BYR,
+  HRK,
+  LTL,
+  LVL,
+  MRO,
+  SLL,
+  STD,
+  VEF,
+  ZWL,
+});

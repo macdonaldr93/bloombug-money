@@ -1,16 +1,38 @@
 import type { Currency } from '../currency';
 import { currencies } from '.';
-import * as historical from './historical';
-import * as iso4217 from './iso-4217';
-import * as nonStandard from './non-standard';
+import historical, * as historicalModule from './historical';
+import iso4217, * as iso4217Module from './iso-4217';
+import nonStandard, * as nonStandardModule from './non-standard';
 
-const groups: Record<string, Record<string, Currency>> = {
+const groups: Record<string, Readonly<Record<string, Currency>>> = {
   historical,
   iso4217,
   nonStandard,
 };
 
 describe('currencies', () => {
+  it.each([
+    ['historical', historical, historicalModule],
+    ['iso4217', iso4217, iso4217Module],
+    ['nonStandard', nonStandard, nonStandardModule],
+  ])('groups every %s export in its frozen default', (_, group, module) => {
+    const named = Object.fromEntries(
+      Object.entries(module).filter(([name]) => name !== 'default')
+    );
+
+    expect(group).toStrictEqual(named);
+    expect(Object.isFrozen(group)).toBe(true);
+  });
+
+  it('combines every group into a frozen currencies object', () => {
+    expect(currencies).toStrictEqual({
+      ...historical,
+      ...iso4217,
+      ...nonStandard,
+    });
+    expect(Object.isFrozen(currencies)).toBe(true);
+  });
+
   it('exports each code from only one group', () => {
     const names = Object.keys(groups);
 

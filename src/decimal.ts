@@ -10,14 +10,17 @@ export type Scalar = string | number | bigint;
 export type RoundingMode =
   'up' | 'down' | 'ceiling' | 'floor' | 'halfUp' | 'halfDown' | 'halfEven';
 
-const ROUNDING_MODES: Record<RoundingMode, BigRoundingMode> = {
-  up: BigRoundingMode.UP,
-  down: BigRoundingMode.DOWN,
-  ceiling: BigRoundingMode.CEILING,
-  floor: BigRoundingMode.FLOOR,
-  halfUp: BigRoundingMode.HALF_UP,
-  halfDown: BigRoundingMode.HALF_DOWN,
-  halfEven: BigRoundingMode.HALF_EVEN,
+// Enum member names, not values: reading `BigRoundingMode.UP` at module level
+// is a property access on an import, which bundlers keep (and with it all of
+// bigdecimal.js) even when nothing uses this module.
+const ROUNDING_MODES: Record<RoundingMode, keyof typeof BigRoundingMode> = {
+  up: 'UP',
+  down: 'DOWN',
+  ceiling: 'CEILING',
+  floor: 'FLOOR',
+  halfUp: 'HALF_UP',
+  halfDown: 'HALF_DOWN',
+  halfEven: 'HALF_EVEN',
 };
 
 /** Inputs longer than this are rejected before parsing. */
@@ -25,9 +28,6 @@ export const MAX_INPUT_LENGTH = 1100;
 /** Largest |scale| and digit count accepted, so values can't explode when printed. */
 export const MAX_SCALE = 1000;
 export const MAX_DIGITS = 1000;
-
-/** Truncation toward zero, for internal integer flooring of non-negative values. */
-export const RoundingModeDown = BigRoundingMode.DOWN;
 
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,9})?$/;
 
@@ -40,7 +40,7 @@ export function toBigRoundingMode(mode: RoundingMode): BigRoundingMode {
       `Unknown rounding mode ${typeof mode === 'string' ? describeInput(mode) : typeof mode}`
     );
   }
-  return ROUNDING_MODES[mode];
+  return BigRoundingMode[ROUNDING_MODES[mode]];
 }
 
 export function mathContext(

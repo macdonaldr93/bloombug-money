@@ -125,4 +125,15 @@ describe('renderModule', () => {
       "/** Euro */\nexport const EUR: Currency = /*#__PURE__*/ Object.freeze({\n  isoCode: 'EUR',\n  exponent: 2,\n});"
     );
   });
+
+  it('renders a pure default export grouping every currency', () => {
+    const output = renderModule('2026-01-01', [
+      { code: 'EUR', exponent: 2, name: 'Euro' },
+      { code: 'USD', exponent: 2, name: 'US Dollar' },
+    ]);
+
+    expect(output).toContain(
+      'export default /*#__PURE__*/ Object.freeze({\n  EUR,\n  USD,\n});'
+    );
+  });
 });

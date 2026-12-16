@@ -20,3 +20,6 @@ export const XXX: Currency = /*#__PURE__*/ Object.freeze({
   isoCode: 'XXX',
   exponent: 0,
 });
+
+/** Every currency in this group, keyed by code. Not re-exported by `export *`. */
+export default /*#__PURE__*/ Object.freeze({ CUC, JEP, KID, XXX });
