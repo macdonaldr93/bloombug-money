@@ -11,7 +11,11 @@ const INTERNAL_NAMES = [
   'mathContextOf',
 ];
 
-/** Returns a description of each leak found in a declaration file's text. */
+/**
+ * Returns a description of each leak found in a declaration file's text.
+ * @param {string} text
+ * @returns {string[]}
+ */
 export function findLeaks(text) {
   const leaks = [];
   if (/\bbigdecimal\.js\b/.test(text)) leaks.push('references bigdecimal.js');
@@ -36,9 +40,7 @@ function main() {
   console.log('Type declarations expose no internals.');
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+const entry = process.argv.at(1);
+if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
   main();
 }

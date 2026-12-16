@@ -15,6 +15,9 @@ const HISTORICAL = fileURLToPath(
 const MAX_BYTES = 2_000_000;
 const MIN_CURRENCIES = 150;
 
+/** @typedef {{ code: string, exponent: number, name: string }} IsoCurrency */
+
+/** @type {Record<string, string>} */
 const ENTITIES = {
   '&amp;': '&',
   '&lt;': '<',
@@ -23,24 +26,37 @@ const ENTITIES = {
   '&apos;': "'",
 };
 
-/** Decodes the five predefined XML entities. */
+/**
+ * Decodes the five predefined XML entities.
+ * @param {string} s
+ */
 function decode(s) {
-  return s.replace(/&(amp|lt|gt|quot|apos);/g, (m) => ENTITIES[m]);
+  return s.replace(/&(amp|lt|gt|quot|apos);/g, (m) => ENTITIES[m] ?? m);
 }
 
-/** Decodes a name and strips anything that could escape a JSDoc comment. */
+/**
+ * Decodes a name and strips anything that could escape a JSDoc comment.
+ * @param {string} s
+ */
 function safeComment(s) {
   return decode(s)
     .replace(/[^\p{L}\p{N} .,'()-]/gu, '')
     .trim();
 }
 
-/** Quotes untrusted text for an error message, truncated and escaped. */
+/**
+ * Quotes untrusted text for an error message, truncated and escaped.
+ * @param {unknown} value
+ */
 function quote(value) {
   return JSON.stringify(String(value).slice(0, 20));
 }
 
-/** Downloads `url` as UTF-8 text, refusing redirects and bodies over MAX_BYTES. */
+/**
+ * Downloads `url` as UTF-8 text, refusing redirects and bodies over MAX_BYTES.
+ * @param {string} url
+ * @returns {Promise<string>}
+ */
 export async function download(url) {
   const res = await fetch(url, {
     redirect: 'error',
@@ -49,13 +65,17 @@ export async function download(url) {
   if (!res.ok) {
     throw new Error(`Failed to download ISO 4217 list: HTTP ${res.status}`);
   }
+  if (res.body === null) throw new Error('ISO 4217 list has no body');
   const declared = Number(res.headers.get('content-length') ?? 0);
   if (declared > MAX_BYTES) {
     throw new Error('ISO 4217 list is unexpectedly large');
   }
+  /** @type {Uint8Array[]} */
   const chunks = [];
   let received = 0;
-  for await (const chunk of res.body) {
+  for await (const chunk of /** @type {AsyncIterable<Uint8Array>} */ (
+    res.body
+  )) {
     received += chunk.length;
     if (received > MAX_BYTES) {
       throw new Error('ISO 4217 list is unexpectedly large');
@@ -65,11 +85,19 @@ export async function download(url) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** Parses the ISO list into its publication date and validated currencies. */
+/**
+ * Parses the ISO list into its publication date and validated currencies.
+ * @param {string} xml
+ * @param {{ minCurrencies?: number }} [options]
+ * @returns {{ published: string, currencies: IsoCurrency[] }}
+ */
 export function parseList(xml, { minCurrencies = MIN_CURRENCIES } = {}) {
-  const published = xml.match(/<ISO_4217 Pblshd="(\d{4}-\d{2}-\d{2})"/)?.[1];
-  if (!published) throw new Error('Could not find publication date');
+  const published = /<ISO_4217 Pblshd="(\d{4}-\d{2}-\d{2})"/.exec(xml)?.[1];
+  if (published === undefined) {
+    throw new Error('Could not find publication date');
+  }
 
+  /** @type {Map<string, IsoCurrency>} */
   const byCode = new Map();
   for (const piece of xml.split('<CcyNtry>').slice(1)) {
     const end = piece.indexOf('</CcyNtry>');
@@ -77,9 +105,9 @@ export function parseList(xml, { minCurrencies = MIN_CURRENCIES } = {}) {
       throw new Error('Malformed ISO 4217 list: unterminated entry');
     }
     const entry = piece.slice(0, end);
-    const code = entry.match(/<Ccy>([^<]*)<\/Ccy>/)?.[1];
-    const units = entry.match(/<CcyMnrUnts>([^<]*)<\/CcyMnrUnts>/)?.[1];
-    const name = entry.match(/<CcyNm(?:\s[^<>]*)?>([^<]*)<\/CcyNm>/)?.[1] ?? '';
+    const code = /<Ccy>([^<]*)<\/Ccy>/.exec(entry)?.[1];
+    const units = /<CcyMnrUnts>([^<]*)<\/CcyMnrUnts>/.exec(entry)?.[1];
+    const name = /<CcyNm(?:\s[^<>]*)?>([^<]*)<\/CcyNm>/.exec(entry)?.[1] ?? '';
     if (code === undefined) {
       if (/<Ccy(?![A-Za-z])/.test(entry)) {
         throw new Error('Unparseable currency code in entry');
@@ -95,7 +123,7 @@ export function parseList(xml, { minCurrencies = MIN_CURRENCIES } = {}) {
     }
     const exponent = Number(units);
     const existing = byCode.get(code);
-    if (existing && existing.exponent !== exponent) {
+    if (existing !== undefined && existing.exponent !== exponent) {
       throw new Error(`Conflicting minor units for ${code}`);
     }
     byCode.set(code, { code, exponent, name: safeComment(name) });
@@ -110,7 +138,11 @@ export function parseList(xml, { minCurrencies = MIN_CURRENCIES } = {}) {
   return { published, currencies };
 }
 
-/** Renders the TypeScript module source for the parsed currencies. */
+/**
+ * Renders the TypeScript module source for the parsed currencies.
+ * @param {string} published
+ * @param {IsoCurrency[]} currencies
+ */
 export function renderModule(published, currencies) {
   const body = currencies
     .map(
@@ -133,7 +165,11 @@ ${group}
 `;
 }
 
-/** Codes exported as `export const XXX` from a currency module's source. */
+/**
+ * Codes exported as `export const XXX` from a currency module's source.
+ * @param {string} source
+ * @returns {string[]}
+ */
 export function exportedCodes(source) {
   return [...source.matchAll(/^export const (\w+): Currency\b/gm)].map(
     (m) => m[1]
@@ -143,6 +179,9 @@ export function exportedCodes(source) {
 /**
  * Throws if a code `previous` exported is missing from `currencies` and from
  * historical.ts, so regenerating can't silently remove a public export.
+ * @param {string} previous
+ * @param {string} historical
+ * @param {IsoCurrency[]} currencies
  */
 export function assertNothingDropped(previous, historical, currencies) {
   const kept = new Set([
@@ -159,13 +198,21 @@ export function assertNothingDropped(previous, historical, currencies) {
   }
 }
 
-/** Returns whether the file at `path` already matches `output`. */
+/**
+ * Returns whether the file at `path` already matches `output`.
+ * @param {string} path
+ * @param {string} output
+ */
 async function checkUpToDate(path, output) {
   const current = await readFile(path, 'utf8').catch(() => '');
   return current === output;
 }
 
-/** Writes `output` to `path`. */
+/**
+ * Writes `output` to `path`.
+ * @param {string} path
+ * @param {string} output
+ */
 async function write(path, output) {
   await writeFile(path, output);
 }
@@ -197,12 +244,10 @@ async function main() {
   }
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
-) {
-  main().catch((err) => {
-    console.error(err.message);
+const entry = process.argv.at(1);
+if (entry !== undefined && import.meta.url === pathToFileURL(entry).href) {
+  main().catch((/** @type {unknown} */ err) => {
+    console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
   });
 }

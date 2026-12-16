@@ -6,10 +6,17 @@ import {
   renderModule,
 } from './generate-currencies.mjs';
 
+/**
+ * @param {string} name
+ * @param {string} code
+ * @param {string} units
+ */
 const entry = (name, code, units) =>
   `<CcyNtry><CtryNm>X</CtryNm><CcyNm>${name}</CcyNm><Ccy>${code}</Ccy><CcyNbr>1</CcyNbr><CcyMnrUnts>${units}</CcyMnrUnts></CcyNtry>`;
+/** @param {string[]} entries */
 const list = (...entries) =>
   `<?xml version="1.0"?><ISO_4217 Pblshd="2026-01-01"><CcyTbl>${entries.join('')}</CcyTbl></ISO_4217>`;
+/** @param {string} xml */
 const parse = (xml) => parseList(xml, { minCurrencies: 0 });
 
 describe('parseList', () => {
@@ -143,11 +150,13 @@ describe('renderModule', () => {
 });
 
 describe('assertNothingDropped', () => {
+  /** @param {string[]} codes */
   const module = (...codes) =>
     renderModule(
       '2026-01-01',
       codes.map((code) => ({ code, exponent: 2, name: code }))
     );
+  /** @param {string[]} codes */
   const currencies = (...codes) =>
     codes.map((code) => ({ code, exponent: 2, name: code }));
 
@@ -156,23 +165,23 @@ describe('assertNothingDropped', () => {
   });
 
   it('allows adding codes and dropping ones already in historical.ts', () => {
-    expect(() =>
+    expect(() => {
       assertNothingDropped(
         module('ANG', 'USD'),
         module('ANG'),
         currencies('USD', 'XCG')
-      )
-    ).not.toThrow();
+      );
+    }).not.toThrow();
   });
 
   it('refuses to drop an exported code that is not in historical.ts', () => {
-    expect(() =>
+    expect(() => {
       assertNothingDropped(
         module('HRK', 'SLL', 'USD'),
         module('ANG'),
         currencies('USD')
-      )
-    ).toThrow(
+      );
+    }).toThrow(
       'HRK, SLL are no longer in the ISO 4217 list. Move them to src/currencies/historical.ts first'
     );
   });
