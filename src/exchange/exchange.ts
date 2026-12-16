@@ -32,12 +32,25 @@ export class Exchange {
     const rate = this.getRate(money.currency, to);
     const fromFactor = Big(money.currency.base).pow(money.currency.exponent);
     const toFactor = Big(to.base).pow(to.exponent);
-    const amount = money.amount
-      .multiply(rate)
-      .multiply(toFactor)
-      .divideWithMathContext(fromFactor, this.mint.mathContext);
+    const scaled = money.amount.multiply(rate).multiply(toFactor);
 
-    return this.mint.Money(amount, to);
+    return this.mint.Money(this.divideByFactor(scaled, fromFactor), to);
+  }
+
+  private divideByFactor(amount: BigDecimal, factor: BigDecimal): BigDecimal {
+    if (factor.compareTo(Big(1)) === 0) {
+      return amount;
+    }
+
+    try {
+      return amount.divide(factor);
+    } catch (error) {
+      if (error instanceof RangeError) {
+        return amount.divideWithMathContext(factor, this.mint.mathContext);
+      }
+
+      throw error;
+    }
   }
 
   refreshRates() {

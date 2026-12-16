@@ -106,6 +106,31 @@ describe('Exchange', () => {
       );
     });
 
+    it('converts without losing precision', () => {
+      const { exchange, Money } = new Mint({ currencies });
+
+      exchange.addRate(USD, CAD, '1.3333333333333333333');
+
+      const money = Money('123456789012345.67', USD);
+      const converted = exchange.convert(money, CAD);
+      const expected = money.amount.multiply(exchange.getRate(USD, CAD));
+
+      expect(converted.amount.compareTo(expected)).toBe(0);
+    });
+
+    it('rounds to the math context when the division does not terminate', () => {
+      const XTB = { isoCode: 'XTB', base: 3, exponent: 1 };
+      const { exchange, Money } = new Mint({
+        currencies: { ...currencies, XTB },
+      });
+
+      exchange.addRate(XTB, USD, '1');
+
+      const converted = exchange.convert(Money(1, XTB), USD);
+
+      expect(converted.amount.toString()).toEqual('33.33333333333333');
+    });
+
     it('throws if rate is unknown', () => {
       const { exchange, Money } = new Mint({ currencies });
 
