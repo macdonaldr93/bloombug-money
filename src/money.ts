@@ -35,23 +35,31 @@ export interface AllocateOptions {
   strategy?: AllocationStrategy;
 }
 
+/** Proves a constructor call came from createMoney(); never exported. */
+const TOKEN: unique symbol = Symbol('createMoney');
+
 export class Money {
   readonly amount: string;
   readonly currency: Currency;
   readonly #value: BigDecimal;
   readonly #mint: Mint;
 
-  private constructor(value: BigDecimal, currency: Currency, mint: Mint) {
+  private constructor(
+    token: typeof TOKEN,
+    value: BigDecimal,
+    currency: Currency,
+    mint: Mint
+  ) {
+    if (token !== TOKEN) {
+      throw new TypeError(
+        'Money cannot be constructed directly. Use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().'
+      );
+    }
     this.#value = value;
     this.#mint = mint;
     this.currency = currency;
     this.amount = toCanonical(value, currency.exponent);
     Object.freeze(this);
-  }
-
-  /** @internal Use mint.Money(), mint.fromMinor() or mint.fromMoneyV2(). */
-  static create(value: BigDecimal, currency: Currency, mint: Mint): Money {
-    return new Money(value, currency, mint);
   }
 
   /** True for Money created by this copy of the library (instanceof; a duplicate install's Money is not accepted anywhere). */
@@ -246,7 +254,7 @@ export class Money {
   }
 
   #with(value: BigDecimal, currency: Currency = this.currency): Money {
-    return new Money(guardResult(value), currency, this.#mint);
+    return createMoney(guardResult(value), currency, this.#mint);
   }
 
   #assertSameCurrency(other: Money): void {
@@ -259,6 +267,25 @@ export class Money {
       );
     }
   }
+}
+
+/**
+ * Creates Money from an already-validated value. Only Mint and Money call this.
+ * @internal Not exported from the package; use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().
+ */
+export function createMoney(
+  value: BigDecimal,
+  currency: Currency,
+  mint: Mint
+): Money {
+  // The constructor is private to TypeScript; the token enforces it at runtime.
+  const Ctor = Money as unknown as new (
+    token: typeof TOKEN,
+    value: BigDecimal,
+    currency: Currency,
+    mint: Mint
+  ) => Money;
+  return new Ctor(TOKEN, value, currency, mint);
 }
 
 function parseScalar(value: Scalar): BigDecimal {

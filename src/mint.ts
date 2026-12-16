@@ -16,7 +16,7 @@ import {
   MoneyError,
   UnknownCurrencyError,
 } from './errors';
-import { Money } from './money';
+import { createMoney, type Money } from './money';
 
 export interface MintConfig {
   currencies: Record<string, Currency>;
@@ -73,7 +73,7 @@ export class Mint {
 
   /** Creates money from an amount in major units, e.g. Money('19.99', 'USD'). */
   readonly Money = (amount: Scalar = 0, currency?: Currency | string): Money =>
-    Money.create(parseDecimal(amount), this.resolve(currency), this);
+    createMoney(parseDecimal(amount), this.resolve(currency), this);
 
   /** Creates money from an integer amount in minor units, e.g. fromMinor(1999, 'USD'). */
   readonly fromMinor = (minor: Scalar, currency?: Currency | string): Money => {
@@ -85,7 +85,7 @@ export class Mint {
         'is not a whole number of minor units'
       );
     }
-    return Money.create(
+    return createMoney(
       // exact, never precision-bounded
       fromMinorUnits(value, minorUnitBase(resolved), resolved.exponent),
       resolved,

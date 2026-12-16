@@ -1,3 +1,4 @@
+import { Big } from 'bigdecimal.js';
 import { BHD, CAD, JPY, USD } from './currencies';
 import type { Currency } from './currency';
 import {
@@ -124,6 +125,37 @@ describe('Money', () => {
     it('rejects null and look-alikes', () => {
       expect(MoneyClass.isMoney(null)).toBe(false);
       expect(MoneyClass.isMoney({ amount: '1', currency: USD })).toBe(false);
+    });
+
+    it('is instanceof Money for every way of making money', () => {
+      const made = [
+        Money('1'),
+        mint.fromMinor(100, 'USD'),
+        mint.fromMoneyV2({ amount: '1', currencyCode: 'USD' }),
+        Money('1').add(Money('2')),
+        Money('1').convert('CAD', '1.35'),
+        ...Money('1').split(2),
+      ];
+      for (const money of made) {
+        expect(money).toBeInstanceOf(MoneyClass);
+        expect(MoneyClass.isMoney(money)).toBe(true);
+      }
+    });
+  });
+
+  describe('construction', () => {
+    it('cannot be constructed directly', () => {
+      const Ctor = MoneyClass as unknown as new (...args: unknown[]) => unknown;
+      const [value, currency] = [Big('1'), USD];
+
+      expect(() => new Ctor(value, currency, mint)).toThrow(TypeError);
+      expect(() => new Ctor(undefined, value, currency, mint)).toThrow(
+        TypeError
+      );
+    });
+
+    it('has no public factory', () => {
+      expect(MoneyClass).not.toHaveProperty('create');
     });
   });
   describe('arithmetic', () => {
