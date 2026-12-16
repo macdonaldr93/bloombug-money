@@ -7,6 +7,7 @@ import { InMemoryExchangeStore } from './inMemoryExchangeStore';
 import { ExchangeStore } from './exchangeStore';
 import { Rate } from './rate';
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface ExchangeOptions {}
 
 export class Exchange {
@@ -16,6 +17,7 @@ export class Exchange {
   constructor(
     store: ExchangeStore = new InMemoryExchangeStore(),
     mint: Mint,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _options: ExchangeOptions = {}
   ) {
     this.mint = mint;
@@ -60,7 +62,7 @@ export class Exchange {
   addRates(rates: Rate[]) {
     return this.store
       .addRates(rates)
-      .map(r => Big(r, undefined, this.mint.mathContext));
+      .map((r) => Big(r, undefined, this.mint.mathContext));
   }
 
   addRate(

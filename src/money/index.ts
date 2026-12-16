@@ -1,1 +1,2 @@
-export { Money, MoneyOptions } from './money';
+export { Money } from './money';
+export type { MoneyOptions } from './money';

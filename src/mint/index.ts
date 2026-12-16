@@ -1,1 +1,2 @@
-export { Mint, MintConfig } from './mint';
+export { Mint } from './mint';
+export type { MintConfig } from './mint';

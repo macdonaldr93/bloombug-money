@@ -22,7 +22,11 @@ export const createIntlNumberFormatter = memoize(
     currency: string,
     options: Intl.NumberFormatOptions = {}
   ) => {
-    const mergedOptions = { style: 'currency', ...options, currency };
+    const mergedOptions: Intl.NumberFormatOptions = {
+      style: 'currency',
+      ...options,
+      currency,
+    };
 
     if (options.currencyDisplay === 'narrowSymbol') {
       try {

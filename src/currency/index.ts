@@ -1,1 +1,1 @@
-export { Currency } from './currency';
+export type { Currency } from './currency';

@@ -5,6 +5,7 @@ import { Mint } from '../mint';
 import { Amount, CurrencyFormatOptions } from '../types';
 import { createIntlNumberFormatter, isLocales } from '../utils/intl-utils';
 
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface MoneyOptions {}
 
 export class Money {
@@ -20,6 +21,7 @@ export class Money {
     amount: Amount = Money.ZERO,
     currency: Currency,
     mint: Mint,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     _options: MoneyOptions = {}
   ) {
     this.mint = mint;
@@ -32,6 +34,9 @@ export class Money {
       this.amount = Big(amount, undefined, this.mint.mathContext).multiply(
         this.currencyFactor
       );
+    } else if (amount instanceof BigDecimal) {
+      // bigdecimal.js 1.7 rounds BigDecimal input to the MathContext; keep v4 exact
+      this.amount = amount;
     } else {
       this.amount = Big(amount, undefined, this.mint.mathContext);
     }
@@ -262,6 +267,7 @@ export class Money {
     return this.format(this.mint.defaultLocale);
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-wrapper-object-types
   toBigInt(): BigInt {
     return this.amount.toBigInt();
   }

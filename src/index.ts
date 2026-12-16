@@ -1,16 +1,16 @@
 export { Big, BigDecimal, RoundingMode } from 'bigdecimal.js';
 export * from './currencies';
-export { Currency } from './currency';
+export type { Currency } from './currency';
 export * from './errors';
 export {
   Exchange,
-  ExchangeOptions,
-  ExchangeStore,
+  type ExchangeOptions,
+  type ExchangeStore,
   InMemoryExchangeStore,
-  Rate,
+  type Rate,
 } from './exchange';
 export * from './globals';
-export { Mint, MintConfig } from './mint';
-export { Money, MoneyOptions } from './money';
+export { Mint, type MintConfig } from './mint';
+export { Money, type MoneyOptions } from './money';
 export { isMoney } from './utils/money-utils';
-export { Amount, CurrencyFormatOptions } from './types';
+export type { Amount, CurrencyFormatOptions } from './types';

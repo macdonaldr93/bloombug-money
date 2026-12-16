@@ -56,6 +56,8 @@ export function initGlobalMint(
     }
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (globalThis as any).Mint = mint;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (globalThis as any).Money = mint.Money;
 }

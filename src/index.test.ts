@@ -51,11 +51,7 @@ describe('@bloombug/money', () => {
     let usage = Money(0, 'USD');
     const usagePercentage = 3 / 100;
 
-    usage = usage
-      .add(order1)
-      .add(order2)
-      .add(order3)
-      .multiply(usagePercentage);
+    usage = usage.add(order1).add(order2).add(order3).multiply(usagePercentage);
 
     expect(usage.toFractional()).toEqual(1651.89);
     expect(usage.toDecimal()).toEqual('16.5189');
