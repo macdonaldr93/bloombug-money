@@ -1,0 +1,165 @@
+import { BHD, BYR, CAD, JPY, USD } from './currencies';
+import type { Currency } from './currency';
+import { formatMoney, formatterCacheSize, getFormatter } from './format';
+import { Mint } from './mint';
+
+const POPS: Currency = { isoCode: 'POPS', exponent: 2 };
+const mint = new Mint({
+  currencies: { USD, CAD, JPY, BHD, BYR, POPS },
+  defaultCurrency: USD,
+});
+const { Money } = mint;
+
+describe('Money#format', () => {
+  it('formats with the Mint default locale', () => {
+    expect(Money('19.99', 'USD').format()).toBe('$19.99');
+  });
+
+  it('formats with a given locale and options', () => {
+    expect(
+      Money('19.99', 'USD').format('fr-CA', { currencyDisplay: 'code' })
+    ).toMatch(/^19,99\sUSD$/);
+  });
+
+  it('applies options when no locale is given', () => {
+    expect(
+      Money('19.99', 'USD').format(undefined, { currencyDisplay: 'code' })
+    ).toMatch(/^USD\s19\.99$/);
+  });
+
+  it('uses defaultLocale from the Mint', () => {
+    const de = new Mint({ currencies: { USD }, defaultLocale: 'de-DE' });
+    expect(de.Money('1234.5', 'USD').format()).toMatch(/^1\.234,50\s\$$/);
+  });
+
+  it('formats large amounts exactly', () => {
+    expect(Money('12345678901234567.89', 'USD').format()).toBe(
+      '$12,345,678,901,234,567.89'
+    );
+  });
+
+  it('rounds for display only', () => {
+    const m = Money('29.999', 'USD');
+    expect(m.format()).toBe('$30.00');
+    expect(m.amount).toBe('29.999');
+  });
+
+  it('uses the currency exponent for fraction digits', () => {
+    expect(Money('1999', 'JPY').format()).toBe('¥1,999');
+    expect(Money('1.5', 'BHD').format()).toContain('1.500');
+  });
+
+  it('accepts maximumFractionDigits alone', () => {
+    expect(
+      Money('19.99', 'USD').format('en-US', { maximumFractionDigits: 0 })
+    ).toBe('$20');
+  });
+
+  it('supports narrowSymbol', () => {
+    expect(
+      Money('19.99', 'CAD').format('en-US', { currencyDisplay: 'narrowSymbol' })
+    ).toBe('$19.99');
+  });
+
+  it('formats negative amounts', () => {
+    expect(Money('-1.5', 'USD').format()).toBe('-$1.50');
+  });
+
+  it('falls back to "<number> <CODE>" for codes Intl rejects', () => {
+    expect(Money('1', 'POPS').format()).toBe('1.00 POPS');
+    expect(Money('1234.5', 'POPS').format('de-DE')).toBe('1.234,50 POPS');
+  });
+
+  it('formats historical codes Intl does not know', () => {
+    expect(Money('100', 'BYR').format()).toMatch(/^BYR\s100$/);
+  });
+
+  it('throws RangeError for an invalid locale tag', () => {
+    expect(() => Money('1', 'USD').format('not a locale!')).toThrow(RangeError);
+    expect(() => Money('1', 'POPS').format('not a locale!')).toThrow(
+      RangeError
+    );
+  });
+
+  it('does not swallow invalid options', () => {
+    expect(() =>
+      Money('1', 'POPS').format('en-US', { minimumFractionDigits: 101 })
+    ).toThrow(RangeError);
+  });
+});
+
+describe('Money#toLocaleString / toString', () => {
+  it('toLocaleString is format', () => {
+    const m = Money('19.99', 'USD');
+    expect(m.toLocaleString('fr-CA', { currencyDisplay: 'code' })).toBe(
+      m.format('fr-CA', { currencyDisplay: 'code' })
+    );
+  });
+
+  it('String() and template literals use toString', () => {
+    const m = Money('19.99', 'USD');
+    expect(m.toString()).toBe('$19.99');
+    expect(String(m)).toBe('$19.99');
+    expect(`${m}`).toBe('$19.99');
+  });
+
+  it('never throws for a registered currency', () => {
+    expect(String(Money('1', 'POPS'))).toBe('1.00 POPS');
+    expect(String(Money('1', 'BYR'))).toMatch(/^BYR\s1$/);
+  });
+});
+
+describe('Money#formatter', () => {
+  it('returns a cached Intl.NumberFormat', () => {
+    const m = Money('19.99', 'USD');
+    const f = m.formatter();
+    expect(f).toBeInstanceOf(Intl.NumberFormat);
+    expect(f).toBe(m.formatter('en-US'));
+    expect(f.format(m.amount as Intl.StringNumericLiteral)).toBe('$19.99');
+  });
+});
+
+describe('getFormatter cache', () => {
+  it('distinguishes Intl.Locale objects', () => {
+    const m = Money('1234.5', 'USD');
+    const fr = m.format(new Intl.Locale('fr-FR') as never);
+    const de = m.format(new Intl.Locale('de-DE') as never);
+    expect(fr).not.toBe(de);
+    expect(fr).toBe(m.format('fr-FR'));
+    expect(de).toBe(m.format('de-DE'));
+  });
+
+  it('treats undefined options as absent', () => {
+    const m = Money('12345', 'USD');
+    expect(m.format('en-US', { useGrouping: undefined })).toBe('$12,345.00');
+    expect(m.format('en-US', { useGrouping: false })).toBe('$12345.00');
+    expect(getFormatter('en-US', 'USD', 2, { useGrouping: undefined })).toBe(
+      getFormatter('en-US', 'USD', 2)
+    );
+  });
+
+  it('shares formatters across equivalent locales and option order', () => {
+    expect(getFormatter('EN-us', 'USD', 2)).toBe(
+      getFormatter('en-US', 'USD', 2)
+    );
+    expect(
+      getFormatter('en-US', 'USD', 2, {
+        useGrouping: false,
+        currencyDisplay: 'code',
+      })
+    ).toBe(
+      getFormatter('en-US', 'USD', 2, {
+        currencyDisplay: 'code',
+        useGrouping: false,
+      })
+    );
+  });
+
+  it('is capped at 200 entries', () => {
+    for (let i = 0; i < 250; i++) {
+      formatMoney('1', `en-US-x-t${i}`, 'USD', 2);
+      expect(formatterCacheSize()).toBeLessThanOrEqual(200);
+    }
+    expect(formatterCacheSize()).toBeGreaterThan(0);
+  });
+});

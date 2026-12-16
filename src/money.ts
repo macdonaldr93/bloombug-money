@@ -17,9 +17,15 @@ import {
   InvalidAllocationError,
   InvalidAmountError,
 } from './errors';
+import {
+  type CurrencyFormatOptions,
+  formatMoney,
+  getFormatter,
+} from './format';
 import type { Mint, MoneyV2 } from './mint';
 
 export type { AllocationStrategy } from './allocate';
+export type { CurrencyFormatOptions } from './format';
 
 /** Upper bound on the number of parts, so a single call can't allocate unbounded memory. */
 const MAX_PARTS = 100_000;
@@ -188,6 +194,48 @@ export class Money {
       throw new InvalidAmountError(rate, 'is not a positive exchange rate');
     }
     return this.#with(this.#value.multiply(r), target);
+  }
+
+  // ── formatting
+  /**
+   * Formats with Intl.NumberFormat from the exact decimal string (no float rounding).
+   * Defaults to the Mint's defaultLocale and the currency's exponent for fraction digits.
+   * Codes Intl can't format (not three letters) render as "<number> <CODE>".
+   */
+  format(locales?: string | string[], options?: CurrencyFormatOptions): string {
+    return formatMoney(
+      this.amount,
+      locales ?? this.#mint.defaultLocale,
+      this.currency.isoCode,
+      this.currency.exponent,
+      options
+    );
+  }
+  /** Same as format(). */
+  toLocaleString(
+    locales?: string | string[],
+    options?: CurrencyFormatOptions
+  ): string {
+    return this.format(locales, options);
+  }
+  /** format() with the Mint's defaultLocale, so String(money) and template literals read well. */
+  toString(): string {
+    return this.format();
+  }
+  /**
+   * The cached Intl.NumberFormat that format() would use, e.g. for formatToParts().
+   * Throws RangeError for codes Intl can't format.
+   */
+  formatter(
+    locales?: string | string[],
+    options?: CurrencyFormatOptions
+  ): Intl.NumberFormat {
+    return getFormatter(
+      locales ?? this.#mint.defaultLocale,
+      this.currency.isoCode,
+      this.currency.exponent,
+      options
+    );
   }
 
   /** Minor units per major unit: base ** exponent. */
