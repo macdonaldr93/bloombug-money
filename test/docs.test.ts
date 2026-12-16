@@ -6,12 +6,20 @@ import { pathToFileURL } from 'node:url';
 // Runs every ```js and ```ts block in the docs against the source. Inside a
 // block, a line ending in `// => value` asserts the expression equals value,
 // and `// throws Name` asserts it throws an error with that name.
+//
+// A block fenced as ```js no-run (or ```ts no-run) is skipped. Use it only for
+// code that needs something the tests don't have, like a database driver.
 
 const root = resolve(__dirname, '..');
 const entry = pathToFileURL(join(root, 'src/index.ts')).href;
-const files = ['README.md', 'docs/README.md', 'docs/MIGRATING-v5.md'];
+const files = [
+  'README.md',
+  'docs/README.md',
+  'docs/MIGRATING-v5.md',
+  'docs/STORING-MONEY.md',
+];
 
-const BLOCK = /^```(js|ts)\n([\s\S]*?)^```$/gm;
+const BLOCK = /^```(js|ts)( no-run)?\n([\s\S]*?)^```$/gm;
 const RESULT = /^(\s*)(.+?);?\s*\/\/ => (.+)$/;
 const THROWS = /^(\s*)(.+?);?\s*\/\/ throws (\w+)$/;
 
@@ -24,12 +32,14 @@ interface Sample {
 
 function samples(file: string): Sample[] {
   const text = readFileSync(join(root, file), 'utf8');
-  return [...text.matchAll(BLOCK)].map((match) => ({
-    file,
-    line: text.slice(0, match.index).split('\n').length,
-    lang: match[1],
-    code: match[2],
-  }));
+  return [...text.matchAll(BLOCK)]
+    .filter((match) => match[2] === undefined)
+    .map((match) => ({
+      file,
+      line: text.slice(0, match.index).split('\n').length,
+      lang: match[1],
+      code: match[3],
+    }));
 }
 
 /** Turns the sample into a module that imports the source and checks its comments. */

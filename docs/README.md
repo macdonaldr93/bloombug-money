@@ -11,7 +11,8 @@ npm install @bloombug/money
 
 Requires Node 22 or later, or any ES2022 browser. The package ships ESM,
 CommonJS and TypeScript types. Upgrading from v4? Read the
-[migration guide](MIGRATING-v5.md).
+[migration guide](MIGRATING-v5.md). Saving money to a database or sending it to
+the browser? Read [Storing money](STORING-MONEY.md).
 
 ## Why
 
@@ -471,6 +472,9 @@ JSON.stringify({ price }); // => '{"price":{"amount":"19.99","currencyCode":"USD
 const parsed = JSON.parse('{"amount":"19.99","currencyCode":"USD"}');
 mint.fromJSON(parsed).equals(price); // => true
 ```
+
+For database columns, drivers and passing Money from server to client, see
+[Storing money](STORING-MONEY.md).
 
 ## Currencies
 

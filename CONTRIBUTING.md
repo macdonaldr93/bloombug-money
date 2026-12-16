@@ -23,6 +23,10 @@ yarn size       # bundle size limits
 
 Please add a test for any bug fix or new behaviour.
 
+Code samples fenced as `js` or `ts` in the README and `docs/` run as tests.
+Fence a sample as `js no-run` only when it needs something the tests don't
+have, like a database driver.
+
 ## Currencies
 
 `src/currencies/iso-4217.ts` is generated from the official ISO 4217 list.

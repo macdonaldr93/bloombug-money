@@ -40,4 +40,6 @@ TypeScript types.
 
 - [Guide and API](https://macdonaldr93.github.io/bloombug-money/#/)
 - [Upgrading from v4](./docs/MIGRATING-v5.md)
+- [Storing money](./docs/STORING-MONEY.md): database columns, drivers and
+  server-rendered apps
 - [Examples](./examples)
