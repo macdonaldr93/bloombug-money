@@ -64,7 +64,7 @@ export class Money {
 
   /** True for Money created by this copy of the library (instanceof; a duplicate install's Money is not accepted anywhere). */
   static isMoney(value: unknown): value is Money {
-    return value instanceof Money;
+    return isMoney(value);
   }
 
   // ── comparison
@@ -273,6 +273,11 @@ export class Money {
  * Creates Money from an already-validated value. Only Mint and Money call this.
  * @internal Not exported from the package; use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().
  */
+/** True for Money created by this copy of the library (instanceof; a duplicate install's Money is not accepted anywhere). */
+export function isMoney(value: unknown): value is Money {
+  return value instanceof Money;
+}
+
 export function createMoney(
   value: BigDecimal,
   currency: Currency,

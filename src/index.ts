@@ -11,7 +11,8 @@ export {
   UnknownCurrencyError,
   UnknownRateError,
 } from './errors';
-export type { CurrencyFormatOptions } from './format';
 export { Exchange, type RateProvider, StaticRateProvider } from './exchange';
 export { Mint, type MintConfig, type MoneyV2 } from './mint';
-export { Money } from './money';
+export type { AllocationStrategy } from './allocate';
+export type { CurrencyFormatOptions } from './format';
+export { isMoney, Money, type AllocateOptions } from './money';
