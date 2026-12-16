@@ -1,6 +1,6 @@
 import { type AllocationStrategy, allocateMinor } from './allocate';
 import type { Currency } from './currency';
-import { minorUnitBase } from './currency';
+import { decimalPlaces, minorUnitBase } from './currency';
 import {
   abs,
   add,
@@ -69,7 +69,7 @@ export class Money {
     this.#value = value;
     this.#mint = mint;
     this.currency = currency;
-    this.amount = toCanonical(value, currency.exponent);
+    this.amount = toCanonical(value, decimalPlaces(currency));
     Object.freeze(this);
   }
 
@@ -211,7 +211,7 @@ export class Money {
   // ── formatting
   /**
    * Formats with Intl.NumberFormat from the exact decimal string (no float rounding).
-   * Defaults to the Mint's defaultLocale, the currency's exponent for fraction digits
+   * Defaults to the Mint's defaultLocale, the currency's decimal places for fraction digits
    * and the Mint's rounding mode (pass `options.roundingMode` to override).
    * Codes Intl can't format (not three letters) render as "<number> <CODE>".
    */
@@ -220,7 +220,7 @@ export class Money {
       this.amount,
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
-      this.currency.exponent,
+      decimalPlaces(this.currency),
       withRoundingMode(options, this.#mint.roundingMode)
     );
   }
@@ -246,7 +246,7 @@ export class Money {
     return getFormatter(
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
-      this.currency.exponent,
+      decimalPlaces(this.currency),
       withRoundingMode(options, this.#mint.roundingMode)
     );
   }

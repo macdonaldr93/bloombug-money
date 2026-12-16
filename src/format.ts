@@ -21,10 +21,10 @@ const WELL_FORMED_CURRENCY = /^[A-Za-z]{3}$/;
 export function getFormatter(
   locales: Locales,
   currency: string,
-  exponent: number,
+  places: number,
   options: CurrencyFormatOptions = {}
 ): Intl.NumberFormat {
-  return cached(canonical(locales), currency, exponent, options, 'currency');
+  return cached(canonical(locales), currency, places, options, 'currency');
 }
 
 /** Formats an exact decimal string; falls back to "<number> <CODE>" when Intl can't format the code. */
@@ -32,15 +32,15 @@ export function formatMoney(
   amount: string,
   locales: Locales,
   currency: string,
-  exponent: number,
+  places: number,
   options: CurrencyFormatOptions = {}
 ): string {
   const locs = canonical(locales);
   const value = amount as Intl.StringNumericLiteral;
   if (WELL_FORMED_CURRENCY.test(currency)) {
-    return cached(locs, currency, exponent, options, 'currency').format(value);
+    return cached(locs, currency, places, options, 'currency').format(value);
   }
-  const plain = cached(locs, currency, exponent, options, 'decimal');
+  const plain = cached(locs, currency, places, options, 'decimal');
   return `${plain.format(value)} ${currency}`;
 }
 
@@ -83,7 +83,7 @@ function canonical(locales: Locales): string[] {
 function cached(
   locs: string[],
   currency: string,
-  exponent: number,
+  places: number,
   options: CurrencyFormatOptions,
   style: Style
 ): Intl.NumberFormat {
@@ -91,13 +91,13 @@ function cached(
   const opts = Object.entries(options)
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const key = JSON.stringify([style, locs, currency, exponent, opts]);
+  const key = JSON.stringify([style, locs, currency, places, opts]);
   let formatter = cache.get(key);
   if (!formatter) {
     formatter = create(
       locs.length ? locs : undefined,
       currency,
-      exponent,
+      places,
       options,
       style
     );
@@ -110,14 +110,14 @@ function cached(
 function create(
   locales: string[] | undefined,
   currency: string,
-  exponent: number,
+  places: number,
   options: CurrencyFormatOptions,
   style: Style
 ): Intl.NumberFormat {
   const digits =
     options.minimumFractionDigits === undefined &&
     options.maximumFractionDigits === undefined
-      ? { minimumFractionDigits: exponent, maximumFractionDigits: exponent }
+      ? { minimumFractionDigits: places, maximumFractionDigits: places }
       : {};
   const merged: Intl.NumberFormatOptions =
     style === 'currency'

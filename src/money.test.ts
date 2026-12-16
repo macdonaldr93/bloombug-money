@@ -186,6 +186,33 @@ describe('Money', () => {
     });
   });
 
+  describe('non-decimal minor units', () => {
+    const XQ4: Currency = { isoCode: 'XQ4', exponent: 2, base: 4 };
+    const XBT: Currency = { isoCode: 'XBT', exponent: 1, base: 20 };
+    const odd = new Mint({ currencies: { XQ4, XBT, XB5, USD } });
+
+    it('shows every digit of a base-4 minor unit', () => {
+      const m = odd.fromMinor(1, 'XQ4');
+      expect(m.amount).toBe('0.0625');
+      expect(m.format()).toBe('0.0625 XQ4');
+      expect(odd.Money(1, 'XQ4').amount).toBe('1.0000');
+      expect(odd.Money(1, 'XQ4').format()).toBe('1.0000 XQ4');
+    });
+
+    it('shows every digit of a base-20 minor unit', () => {
+      const m = odd.fromMinor(1, 'XBT');
+      expect(m.amount).toBe('0.05');
+      expect(m.format()).toMatch(/^XBT\s0\.05$/);
+      expect(m.formatter().resolvedOptions().maximumFractionDigits).toBe(2);
+    });
+
+    it('leaves base 10 and base 5 unchanged', () => {
+      expect(odd.fromMinor(3, 'XB5').amount).toBe('0.6');
+      expect(odd.Money(1, 'XB5').amount).toBe('1.0');
+      expect(odd.fromMinor(1, 'USD').format()).toBe('$0.01');
+    });
+  });
+
   describe('construction', () => {
     it('cannot be constructed directly', () => {
       const Ctor = MoneyClass as unknown as new (...args: unknown[]) => unknown;
