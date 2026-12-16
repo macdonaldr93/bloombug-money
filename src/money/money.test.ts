@@ -493,6 +493,21 @@ describe('Money', () => {
     });
   });
 
+  describe('comparisons across currencies', () => {
+    const mint2 = new Mint({ currencies });
+    mint2.exchange.addRate(CAD, USD, '0.74');
+    const usd = mint2.Money(10000, USD);
+    const cad = mint2.Money(100, CAD);
+
+    it('agrees with compareTo', () => {
+      expect(usd.compareTo(cad)).toBe(1);
+      expect(usd.gt(cad)).toBe(true);
+      expect(usd.gte(cad)).toBe(true);
+      expect(usd.lt(cad)).toBe(false);
+      expect(usd.lte(cad)).toBe(false);
+    });
+  });
+
   describe('toString()', () => {
     it('returns expected value', () => {
       const money = Money(400, USD);

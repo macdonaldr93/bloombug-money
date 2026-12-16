@@ -49,33 +49,19 @@ export class Money {
   }
 
   gt(other: Money): boolean {
-    return (
-      this.compareTo(other) === 1 &&
-      this.currency.isoCode === other.currency.isoCode
-    );
+    return this.compareTo(other) > 0;
   }
 
   gte(other: Money): boolean {
-    const comparison = this.compareTo(other);
-    return (
-      (comparison === 1 || comparison === 0) &&
-      this.currency.isoCode === other.currency.isoCode
-    );
+    return this.compareTo(other) >= 0;
   }
 
   lt(other: Money): boolean {
-    return (
-      this.compareTo(other) === -1 &&
-      this.currency.isoCode === other.currency.isoCode
-    );
+    return this.compareTo(other) < 0;
   }
 
   lte(other: Money): boolean {
-    const comparison = this.compareTo(other);
-    return (
-      (comparison === -1 || comparison === 0) &&
-      this.currency.isoCode === other.currency.isoCode
-    );
+    return this.compareTo(other) <= 0;
   }
 
   compareTo(other: Money): number {
