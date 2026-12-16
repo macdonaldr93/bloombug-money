@@ -506,6 +506,29 @@ describe('Money', () => {
       expect(usd.lt(cad)).toBe(false);
       expect(usd.lte(cad)).toBe(false);
     });
+
+    describe('when converted order differs from raw amounts', () => {
+      const mint3 = new Mint({ currencies });
+      mint3.exchange.addRate(CAD, USD, '0.76');
+
+      it('compares the converted amounts', () => {
+        const usd = mint3.Money(80, USD);
+        const cad = mint3.Money(100, CAD);
+
+        expect(usd.gt(cad)).toBe(true);
+        expect(usd.lt(cad)).toBe(false);
+      });
+
+      it('treats equal converted amounts as equal', () => {
+        const usd = mint3.Money(76, USD);
+        const cad = mint3.Money(100, CAD);
+
+        expect(usd.gte(cad)).toBe(true);
+        expect(usd.lte(cad)).toBe(true);
+        expect(usd.gt(cad)).toBe(false);
+        expect(usd.lt(cad)).toBe(false);
+      });
+    });
   });
 
   describe('toString()', () => {

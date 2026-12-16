@@ -1,5 +1,5 @@
 import { Big } from 'bigdecimal.js';
-import { CAD, ISK, JPY, MRU, USD } from '../currencies';
+import { CAD, ISK, JPY, MGA, MRU, USD } from '../currencies';
 import { Mint } from '../mint';
 
 describe('Exchange', () => {
@@ -104,6 +104,24 @@ describe('Exchange', () => {
       expect(exchange.convert(Money(10000, USD), JPY).toMinorUnit()).toBe(
         15000
       );
+    });
+
+    it('converts from a currency without minor units', () => {
+      const { exchange, Money } = new Mint({ currencies });
+
+      exchange.addRate(JPY, USD, '0.0066');
+
+      expect(exchange.convert(Money(1000, JPY), USD).toMinorUnit()).toBe(660);
+    });
+
+    it('converts between currencies with the same non-decimal base', () => {
+      const { exchange, Money } = new Mint({
+        currencies: { ...currencies, MGA, MRU },
+      });
+
+      exchange.addRate(MRU, MGA, '115');
+
+      expect(exchange.convert(Money(3, MRU), MGA).toMinorUnit()).toBe(345);
     });
 
     it('converts without losing precision', () => {
