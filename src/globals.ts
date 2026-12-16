@@ -25,7 +25,10 @@ export interface GlobalMintOptions {
  *
  * initGlobalMint({currencies});
  */
-export function initGlobalMint(config: MintConfig, options: GlobalMintOptions) {
+export function initGlobalMint(
+  config: MintConfig,
+  options: GlobalMintOptions = {}
+) {
   const mint = new Mint(config);
 
   if (typeof globalThis === 'undefined') {
