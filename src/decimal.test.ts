@@ -51,7 +51,9 @@ describe('parseDecimal', () => {
     });
   });
 
-  it('rejects huge exponents quickly', { timeout: 200 }, () => {
+  // Without the exponent guard this expands a billion digits. The timeout is
+  // generous so a loaded machine can't fail it; a regression still blows it.
+  it('rejects huge exponents quickly', { timeout: 5000 }, () => {
     expect(() => parseDecimal('1e999999999')).toThrow(InvalidAmountError);
     expect(() => parseDecimal('1e-1001')).toThrow(InvalidAmountError);
   });

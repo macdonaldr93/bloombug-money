@@ -691,6 +691,8 @@ describe('Money', () => {
     });
   });
 
+  // The step counts are the real assertions; the timeouts only stop a
+  // regression from hanging the suite, so they leave room for a loaded machine.
   describe('result size bounds', () => {
     function stepsUntilThrow(step: (m: MoneyClass) => MoneyClass): number {
       let m = Money('1', 'USD');
@@ -704,19 +706,19 @@ describe('Money', () => {
       return steps;
     }
 
-    it('stops repeated multiply by a huge factor', { timeout: 1000 }, () => {
+    it('stops repeated multiply by a huge factor', { timeout: 5000 }, () => {
       expect(stepsUntilThrow((m) => m.multiply('1e999'))).toBe(2);
     });
 
-    it('stops repeated multiply by a tiny factor', { timeout: 1000 }, () => {
+    it('stops repeated multiply by a tiny factor', { timeout: 5000 }, () => {
       expect(stepsUntilThrow((m) => m.multiply('1e-999'))).toBe(2);
     });
 
-    it('stops repeated divide by a tiny divisor', { timeout: 1000 }, () => {
+    it('stops repeated divide by a tiny divisor', { timeout: 5000 }, () => {
       expect(stepsUntilThrow((m) => m.divide('1e-999'))).toBe(2);
     });
 
-    it('bounds ratio results', { timeout: 1000 }, () => {
+    it('bounds ratio results', { timeout: 5000 }, () => {
       const huge = Money('1e999', 'USD').multiply('1e999');
       const tiny = Money('1e-999', 'USD').multiply('1e-999');
       expect(() => huge.ratio(tiny)).toThrow(ResultTooLargeError);

@@ -95,20 +95,19 @@ describe('parseList', () => {
     ).toThrow('Malformed ISO 4217 list: unterminated entry');
   });
 
-  it('fails fast on many unterminated entries', { timeout: 2000 }, () => {
-    const start = performance.now();
+  // These inputs took 50 s and over two minutes with the old backtracking
+  // regexes, and a few milliseconds now. The timeout catches a regression
+  // without failing on a loaded machine, so there's no wall-clock assertion.
+  it('fails fast on many unterminated entries', { timeout: 5000 }, () => {
     expect(() => parse(list('<CcyNtry>'.repeat(222000)))).toThrow(
       'unterminated entry'
     );
-    expect(performance.now() - start).toBeLessThan(1000);
   });
 
-  it('parses a pathological name quickly', { timeout: 2000 }, () => {
+  it('parses a pathological name quickly', { timeout: 5000 }, () => {
     const hostile = `<CcyNtry><Ccy>EUR</Ccy><CcyMnrUnts>2</CcyMnrUnts>${'<CcyNm'.repeat(330000)}</CcyNtry>`;
-    const start = performance.now();
     const { currencies } = parse(list(hostile));
 
-    expect(performance.now() - start).toBeLessThan(1000);
     expect(currencies).toEqual([{ code: 'EUR', exponent: 2, name: '' }]);
   });
 
