@@ -1,6 +1,6 @@
-import { Big } from 'bigdecimal.js';
 import { BHD, CAD, JPY, USD } from './currencies';
 import type { Currency } from './currency';
+import { parseDecimal } from './decimal';
 import {
   CurrencyMismatchError,
   DivisionByZeroError,
@@ -189,7 +189,7 @@ describe('Money', () => {
   describe('construction', () => {
     it('cannot be constructed directly', () => {
       const Ctor = MoneyClass as unknown as new (...args: unknown[]) => unknown;
-      const [value, currency] = [Big('1'), USD];
+      const [value, currency] = [parseDecimal('1'), USD];
 
       expect(() => new Ctor(value, currency, mint)).toThrow(TypeError);
       expect(() => new Ctor(undefined, value, currency, mint)).toThrow(

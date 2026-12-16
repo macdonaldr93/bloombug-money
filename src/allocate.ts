@@ -1,4 +1,15 @@
-import { Big, type BigDecimal, RoundingMode } from 'bigdecimal.js';
+import {
+  add,
+  cmp,
+  type Decimal,
+  divToScale,
+  fromBigInt,
+  mul,
+  roundToScale,
+  sign,
+  sub,
+  toBigInt,
+} from './decimal';
 import { describeInput, InvalidAllocationError } from './errors';
 
 export type AllocationStrategy = 'roundRobin' | 'roundRobinReverse' | 'nearest';
@@ -12,32 +23,30 @@ const SHARE_SCALE = 40;
  */
 export function allocateMinor(
   total: bigint,
-  weights: BigDecimal[],
+  weights: Decimal[],
   strategy: AllocationStrategy = 'roundRobin'
 ): bigint[] {
   if (weights.length === 0) throw new InvalidAllocationError('no ratios given');
-  if (weights.some((w) => w.signum() < 0)) {
+  if (weights.some((w) => sign(w) < 0)) {
     throw new InvalidAllocationError('ratios must not be negative');
   }
-  const sum = weights.reduce((a, b) => a.add(b), Big(0));
-  if (sum.signum() === 0) {
+  const sum = weights.reduce(add, fromBigInt(0n));
+  if (sign(sum) === 0) {
     throw new InvalidAllocationError('ratios must not all be zero');
   }
 
   const negative = total < 0n;
   const absTotal = negative ? -total : total;
-  const bigTotal = Big(absTotal);
+  const bigTotal = fromBigInt(absTotal);
 
   const exact = weights.map((w) =>
-    bigTotal.multiply(w).divide(sum, SHARE_SCALE, RoundingMode.DOWN)
+    divToScale(mul(bigTotal, w), sum, SHARE_SCALE, 'down')
   );
-  const shares = exact.map((e) => e.setScale(0, RoundingMode.DOWN).toBigInt());
-  const remainders = exact.map((e, i) => e.subtract(Big(shares[i])));
+  const shares = exact.map((e) => toBigInt(roundToScale(e, 0, 'down')));
+  const remainders = exact.map((e, i) => sub(e, fromBigInt(shares[i])));
 
   let leftover = absTotal - shares.reduce((a, b) => a + b, 0n);
-  const eligible = weights
-    .map((_, i) => i)
-    .filter((i) => weights[i].signum() > 0);
+  const eligible = weights.map((_, i) => i).filter((i) => sign(weights[i]) > 0);
 
   for (const i of distributionOrder(eligible, remainders, strategy)) {
     if (leftover === 0n) break;
@@ -49,7 +58,7 @@ export function allocateMinor(
 
 function distributionOrder(
   eligible: number[],
-  remainders: BigDecimal[],
+  remainders: Decimal[],
   strategy: AllocationStrategy
 ): number[] {
   switch (strategy) {
@@ -59,7 +68,7 @@ function distributionOrder(
       return [...eligible].reverse();
     case 'nearest':
       return [...eligible].sort(
-        (a, b) => remainders[b].compareTo(remainders[a]) || a - b
+        (a, b) => cmp(remainders[b], remainders[a]) || a - b
       );
     default:
       return invalidStrategy(strategy);

@@ -1,9 +1,10 @@
-import type { MathContext } from 'bigdecimal.js';
 import type { Currency } from './currency';
 import { minorUnitBase } from './currency';
 import {
+  type DecimalContext,
   fromMinorUnits,
   isDecimalFriendlyBase,
+  isInteger,
   mathContext,
   parseDecimal,
   type RoundingMode,
@@ -34,14 +35,14 @@ export interface MoneyV2 {
 
 // A WeakMap rather than a #private field read through a static block: a static
 // block is a side effect, so bundlers would keep Mint in every import.
-const mathContexts = /*#__PURE__*/ new WeakMap<Mint, MathContext>();
+const mathContexts = /*#__PURE__*/ new WeakMap<Mint, DecimalContext>();
 
 /**
  * The precision and rounding mode used by divide() and ratio().
  * @internal Not exported from the package.
  */
-export function mathContextOf(mint: Mint): MathContext {
-  return mathContexts.get(mint) as MathContext;
+export function mathContextOf(mint: Mint): DecimalContext {
+  return mathContexts.get(mint) as DecimalContext;
 }
 
 export class Mint {
@@ -89,7 +90,7 @@ export class Mint {
   readonly fromMinor = (minor: Scalar, currency?: Currency | string): Money => {
     const resolved = this.resolve(currency);
     const value = parseDecimal(minor);
-    if (value.stripTrailingZeros().scale() > 0) {
+    if (!isInteger(value)) {
       throw new InvalidAmountError(
         minor,
         'is not a whole number of minor units'

@@ -1,15 +1,25 @@
-import { Big, type BigDecimal } from 'bigdecimal.js';
 import { type AllocationStrategy, allocateMinor } from './allocate';
 import type { Currency } from './currency';
 import { minorUnitBase } from './currency';
 import {
+  abs,
+  add,
+  cmp,
+  type Decimal,
+  div,
   fromMinorUnits,
   guardResult,
+  isZero,
+  mul,
+  negate,
   parseDecimal,
   type RoundingMode,
   type Scalar,
-  toBigRoundingMode,
+  sign,
+  sub,
   toCanonical,
+  toMinorBigInt,
+  toMinorUnits,
 } from './decimal';
 import {
   CurrencyMismatchError,
@@ -41,12 +51,12 @@ const TOKEN: unique symbol = Symbol('createMoney');
 export class Money {
   readonly amount: string;
   readonly currency: Currency;
-  readonly #value: BigDecimal;
+  readonly #value: Decimal;
   readonly #mint: Mint;
 
   private constructor(
     token: typeof TOKEN,
-    value: BigDecimal,
+    value: Decimal,
     currency: Currency,
     mint: Mint
   ) {
@@ -72,12 +82,12 @@ export class Money {
     return (
       other instanceof Money &&
       sameCurrency(this.currency, other.currency) &&
-      this.#value.compareTo(other.#value) === 0
+      cmp(this.#value, other.#value) === 0
     );
   }
   compare(other: Money): -1 | 0 | 1 {
     this.#assertSameCurrency(other);
-    return Math.sign(this.#value.compareTo(other.#value)) as -1 | 0 | 1;
+    return cmp(this.#value, other.#value);
   }
   gt(other: Money) {
     return this.compare(other) > 0;
@@ -92,53 +102,46 @@ export class Money {
     return this.compare(other) <= 0;
   }
   isZero() {
-    return this.#value.signum() === 0;
+    return isZero(this.#value);
   }
   isPositive() {
-    return this.#value.signum() > 0;
+    return sign(this.#value) > 0;
   }
   isNegative() {
-    return this.#value.signum() < 0;
+    return sign(this.#value) < 0;
   }
 
   // ── arithmetic
   add(other: Money): Money {
     this.#assertSameCurrency(other);
-    return this.#with(this.#value.add(other.#value));
+    return this.#with(add(this.#value, other.#value));
   }
   subtract(other: Money): Money {
     this.#assertSameCurrency(other);
-    return this.#with(this.#value.subtract(other.#value));
+    return this.#with(sub(this.#value, other.#value));
   }
   multiply(factor: Scalar): Money {
-    return this.#with(this.#value.multiply(parseScalar(factor)));
+    return this.#with(mul(this.#value, parseScalar(factor)));
   }
   divide(divisor: Scalar): Money {
     const d = parseScalar(divisor);
-    if (d.signum() === 0) throw new DivisionByZeroError();
-    return this.#with(
-      this.#value.divideWithMathContext(d, mathContextOf(this.#mint))
-    );
+    if (isZero(d)) throw new DivisionByZeroError();
+    return this.#with(div(this.#value, d, mathContextOf(this.#mint)));
   }
   /** Ratio of two same-currency amounts as a plain decimal string. */
   ratio(other: Money): string {
     this.#assertSameCurrency(other);
-    if (other.#value.signum() === 0) throw new DivisionByZeroError();
+    if (isZero(other.#value)) throw new DivisionByZeroError();
     return toCanonical(
-      guardResult(
-        this.#value.divideWithMathContext(
-          other.#value,
-          mathContextOf(this.#mint)
-        )
-      ),
+      guardResult(div(this.#value, other.#value, mathContextOf(this.#mint))),
       0
     );
   }
   negate(): Money {
-    return this.#with(this.#value.negate());
+    return this.#with(negate(this.#value));
   }
   abs(): Money {
-    return this.#with(this.#value.abs());
+    return this.#with(abs(this.#value));
   }
 
   // ── allocation
@@ -156,8 +159,7 @@ export class Money {
     const weights = ratios.map(parseScalar);
     const base = minorUnitBase(this.currency);
     return allocateMinor(this.toMinor(), weights, options.strategy).map(
-      (minor) =>
-        this.#with(fromMinorUnits(Big(minor), base, this.currency.exponent))
+      (minor) => this.#with(fromMinorUnits(minor, base, this.currency.exponent))
     );
   }
   /** Splits into `parts` equal shares, losing no minor units. */
@@ -176,24 +178,20 @@ export class Money {
   // ── rounding, minor units, serialisation, conversion
   /** Rounds to the currency's minor unit (base-aware). */
   round(mode: RoundingMode = this.#mint.roundingMode): Money {
-    const minor = this.#value
-      .multiply(this.#factor())
-      .setScale(0, toBigRoundingMode(mode));
+    const { exponent } = this.currency;
+    const base = minorUnitBase(this.currency);
+    const minor = toMinorUnits(this.#value, base, exponent, mode);
     // exact, never precision-bounded
-    return this.#with(
-      fromMinorUnits(
-        minor,
-        minorUnitBase(this.currency),
-        this.currency.exponent
-      )
-    );
+    return this.#with(fromMinorUnits(minor, base, exponent));
   }
   /** Integer minor units, rounded with the Mint's rounding mode (cart.js / Liquid shape). */
   toMinor(): bigint {
-    return this.#value
-      .multiply(this.#factor())
-      .setScale(0, toBigRoundingMode(this.#mint.roundingMode))
-      .toBigInt();
+    return toMinorBigInt(
+      this.#value,
+      minorUnitBase(this.currency),
+      this.currency.exponent,
+      this.#mint.roundingMode
+    );
   }
   toJSON(): MoneyV2 {
     return { amount: this.amount, currencyCode: this.currency.isoCode };
@@ -203,10 +201,10 @@ export class Money {
     const target = this.#mint.toCurrency(to);
     if (target.isoCode === this.currency.isoCode) return this;
     const r = parseScalar(rate);
-    if (r.signum() <= 0) {
+    if (sign(r) <= 0) {
       throw new InvalidAmountError(rate, 'is not a positive exchange rate');
     }
-    return this.#with(this.#value.multiply(r), target);
+    return this.#with(mul(this.#value, r), target);
   }
 
   // ── formatting
@@ -251,12 +249,7 @@ export class Money {
     );
   }
 
-  /** Minor units per major unit: base ** exponent. */
-  #factor(): BigDecimal {
-    return Big(minorUnitBase(this.currency)).pow(this.currency.exponent);
-  }
-
-  #with(value: BigDecimal, currency: Currency = this.currency): Money {
+  #with(value: Decimal, currency: Currency = this.currency): Money {
     return createMoney(guardResult(value), currency, this.#mint);
   }
 
@@ -282,14 +275,14 @@ export function isMoney(value: unknown): value is Money {
  * @internal Not exported from the package; use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().
  */
 export function createMoney(
-  value: BigDecimal,
+  value: Decimal,
   currency: Currency,
   mint: Mint
 ): Money {
   // The constructor is private to TypeScript; the token enforces it at runtime.
   const Ctor = Money as unknown as new (
     token: typeof TOKEN,
-    value: BigDecimal,
+    value: Decimal,
     currency: Currency,
     mint: Mint
   ) => Money;
@@ -312,7 +305,7 @@ function describeUnits(c: Currency): string {
   return `${c.isoCode} (exponent ${c.exponent}${base === 10 ? '' : `, base ${base}`})`;
 }
 
-function parseScalar(value: Scalar): BigDecimal {
+function parseScalar(value: Scalar): Decimal {
   if ((value as unknown) instanceof Money) {
     throw new TypeError(
       'Expected a number, not Money. Use ratio() to divide money by money.'

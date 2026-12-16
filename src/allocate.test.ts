@@ -1,8 +1,9 @@
 import { type AllocationStrategy, allocateMinor } from './allocate';
-import { Big } from 'bigdecimal.js';
+import { parseDecimal } from './decimal';
 import { InvalidAllocationError } from './errors';
 
-const w = (...values: (string | number)[]) => values.map((v) => Big(v));
+const w = (...values: (string | number)[]) =>
+  values.map((v) => parseDecimal(v));
 const strategies: AllocationStrategy[] = [
   'roundRobin',
   'roundRobinReverse',

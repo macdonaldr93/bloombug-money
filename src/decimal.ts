@@ -6,6 +6,14 @@ import {
 } from 'bigdecimal.js';
 import { describeInput, InvalidAmountError, MoneyError } from './errors';
 
+/**
+ * An exact decimal. The only module that touches bigdecimal.js is this one;
+ * everything else goes through the functions below.
+ */
+export type Decimal = BigDecimal;
+/** Precision and rounding mode for divisions that may not terminate. */
+export type DecimalContext = MathContext;
+
 export type Scalar = string | number | bigint;
 export type RoundingMode =
   'up' | 'down' | 'ceiling' | 'floor' | 'halfUp' | 'halfDown' | 'halfEven';
@@ -46,11 +54,11 @@ export function toBigRoundingMode(mode: RoundingMode): BigRoundingMode {
 export function mathContext(
   precision: number,
   mode: RoundingMode
-): MathContext {
+): DecimalContext {
   return new MathContext(precision, toBigRoundingMode(mode));
 }
 
-export function parseDecimal(input: unknown): BigDecimal {
+export function parseDecimal(input: unknown): Decimal {
   if (typeof input === 'bigint') return guard(safeBig(input, input), input);
   if (typeof input === 'number') {
     if (!Number.isFinite(input)) throw new InvalidAmountError(input);
@@ -66,7 +74,7 @@ export function parseDecimal(input: unknown): BigDecimal {
 }
 
 /** Big() throws plain Errors (e.g. "Exponent overflow"); normalise them. */
-function safeBig(value: string | bigint, input: unknown): BigDecimal {
+function safeBig(value: string | bigint, input: unknown): Decimal {
   try {
     return Big(value);
   } catch {
@@ -74,15 +82,102 @@ function safeBig(value: string | bigint, input: unknown): BigDecimal {
   }
 }
 
+// ── arithmetic
+
+export function add(a: Decimal, b: Decimal): Decimal {
+  return a.add(b);
+}
+export function sub(a: Decimal, b: Decimal): Decimal {
+  return a.subtract(b);
+}
+export function mul(a: Decimal, b: Decimal): Decimal {
+  return a.multiply(b);
+}
+/** Divides, rounding to the context's precision. */
+export function div(a: Decimal, b: Decimal, context: DecimalContext): Decimal {
+  return a.divideWithMathContext(b, context);
+}
+/** Divides, rounding to `scale` decimal places. */
+export function divToScale(
+  a: Decimal,
+  b: Decimal,
+  scale: number,
+  mode: RoundingMode
+): Decimal {
+  return a.divide(b, scale, toBigRoundingMode(mode));
+}
+export function negate(a: Decimal): Decimal {
+  return a.negate();
+}
+export function abs(a: Decimal): Decimal {
+  return a.abs();
+}
+
+// ── comparison
+
+export function cmp(a: Decimal, b: Decimal): -1 | 0 | 1 {
+  return Math.sign(a.compareTo(b)) as -1 | 0 | 1;
+}
+export function sign(a: Decimal): -1 | 0 | 1 {
+  return Math.sign(a.signum()) as -1 | 0 | 1;
+}
+export function isZero(a: Decimal): boolean {
+  return a.signum() === 0;
+}
+/** True when `a` has no non-zero digits after the decimal point. */
+export function isInteger(a: Decimal): boolean {
+  return a.stripTrailingZeros().scale() <= 0;
+}
+
+// ── rounding and integers
+
+/** Rounds to `scale` decimal places. */
+export function roundToScale(
+  a: Decimal,
+  scale: number,
+  mode: RoundingMode
+): Decimal {
+  return a.setScale(scale, toBigRoundingMode(mode));
+}
+export function fromBigInt(n: bigint): Decimal {
+  return Big(n);
+}
+/** The integer part of `a`, which must already be a whole number. */
+export function toBigInt(a: Decimal): bigint {
+  return a.toBigInt();
+}
+
+// ── minor units
+
+/** Major → whole minor units (`a × base^exponent`), rounded with `mode`. */
+export function toMinorUnits(
+  a: Decimal,
+  base: number,
+  exponent: number,
+  mode: RoundingMode
+): Decimal {
+  return roundToScale(a.multiply(Big(base).pow(exponent)), 0, mode);
+}
+/** toMinorUnits() as a bigint. */
+export function toMinorBigInt(
+  a: Decimal,
+  base: number,
+  exponent: number,
+  mode: RoundingMode
+): bigint {
+  return toMinorUnits(a, base, exponent, mode).toBigInt();
+}
+
 /** Exact minor → major conversion. Requires a base whose prime factors are only 2 and 5 (validated by Mint). */
 export function fromMinorUnits(
-  minor: BigDecimal,
+  minor: Decimal | bigint,
   base: number,
   exponent: number
-): BigDecimal {
+): Decimal {
+  const value = typeof minor === 'bigint' ? Big(minor) : minor;
   return base === 10
-    ? minor.movePointLeft(exponent)
-    : minor.divide(Big(base).pow(exponent));
+    ? value.movePointLeft(exponent)
+    : value.divide(Big(base).pow(exponent));
 }
 
 /** True when 1/base terminates in decimal, so minor-unit division is always exact. */
@@ -93,7 +188,7 @@ export function isDecimalFriendlyBase(base: number): boolean {
   return b === 1;
 }
 
-function guard(value: BigDecimal, input: unknown): BigDecimal {
+function guard(value: Decimal, input: unknown): Decimal {
   if (Math.abs(value.scale()) > MAX_SCALE || value.precision() > MAX_DIGITS) {
     throw new InvalidAmountError(input, 'is too large or too precise');
   }
@@ -101,7 +196,7 @@ function guard(value: BigDecimal, input: unknown): BigDecimal {
 }
 
 /** Bounds computed results at twice the input limits, so repeated operations can't grow without limit. */
-export function guardResult(value: BigDecimal): BigDecimal {
+export function guardResult(value: Decimal): Decimal {
   if (
     Math.abs(value.scale()) > 2 * MAX_SCALE ||
     value.precision() > 2 * MAX_DIGITS
@@ -112,7 +207,7 @@ export function guardResult(value: BigDecimal): BigDecimal {
 }
 
 /** Plain-notation string with at least `minScale` decimals and no trailing zeros beyond that. */
-export function toCanonical(value: BigDecimal, minScale: number): string {
+export function toCanonical(value: Decimal, minScale: number): string {
   const stripped = value.signum() === 0 ? Big(0) : value.stripTrailingZeros();
   return stripped
     .setScale(Math.max(stripped.scale(), minScale))
