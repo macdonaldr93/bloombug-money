@@ -13,6 +13,7 @@ import {
 } from './decimal';
 import {
   CurrencyMismatchError,
+  describeInput,
   InvalidAmountError,
   InvalidCurrencyError,
   MissingCurrencyError,
@@ -34,6 +35,8 @@ export interface MoneyV2 {
   amount: string;
   currencyCode: string;
 }
+
+const MAX_PRECISION = 1000;
 
 // A WeakMap rather than a #private field read through a static block: a static
 // block is a side effect, so bundlers would keep Mint in every import.
@@ -78,10 +81,13 @@ export class Mint {
     for (const [key, currency] of Object.entries(currencies)) {
       registry[key] = copyCurrency(key, currency);
     }
-    if (!Number.isInteger(precision) || precision < 1 || precision > 1000) {
-      throw new InvalidCurrencyError(
-        undefined,
-        'precision must be an integer between 1 and 1000'
+    if (
+      !Number.isInteger(precision) ||
+      precision < 1 ||
+      precision > MAX_PRECISION
+    ) {
+      throw new RangeError(
+        `Invalid Mint precision ${describeInput(precision)}: must be an integer between 1 and ${MAX_PRECISION}`
       );
     }
     toBigRoundingMode(roundingMode); // validates

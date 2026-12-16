@@ -1,8 +1,10 @@
 /**
  * Base class for every error this library throws about values and config.
- * Programming errors throw TypeError instead: a non-Money operand (or Money
- * where a number is expected), constructing Money directly, coercing Money to
- * a number, an empty min()/max(), and a rate table that isn't an object.
+ * Programming errors throw native errors instead, as Intl does for bad
+ * options. TypeError: a non-Money operand (or Money where a number is
+ * expected), constructing Money directly, coercing Money to a number, an
+ * empty min()/max(), and a rate table that isn't an object. RangeError: a
+ * Mint precision that isn't an integer between 1 and 1000.
  */
 export class MoneyError extends Error {
   constructor(message: string) {
@@ -32,8 +34,8 @@ export class CurrencyMismatchError extends MoneyError {
 }
 
 /**
- * A currency definition or Mint option is invalid. `currency` is the
- * registry key involved (described safely), or '' for Mint-wide options.
+ * A currency definition is invalid, or the Mint has no currencies. `currency`
+ * is the registry key involved (described safely), or '' when there are none.
  */
 export class InvalidCurrencyError extends MoneyError {
   readonly currency: string;

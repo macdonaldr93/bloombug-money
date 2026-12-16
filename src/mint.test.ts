@@ -53,16 +53,24 @@ describe('Mint', () => {
       });
     });
 
-    it('rejects a precision below 1', () => {
-      expect(
-        thrown(() => new Mint({ currencies, precision: 0 }))
-      ).toMatchObject({
-        name: 'InvalidCurrencyError',
-        currency: '',
-        reason: 'precision must be an integer between 1 and 1000',
-      });
+    it.each([0, 1001, 1.5, NaN, '34' as never])(
+      'throws RangeError for an invalid precision (%s)',
+      (precision) => {
+        const error = thrown(() => new Mint({ currencies, precision }));
+        expect(error).toBeInstanceOf(RangeError);
+        expect(error).not.toBeInstanceOf(InvalidCurrencyError);
+        expect((error as Error).message).toMatch(
+          /^Invalid Mint precision .+: must be an integer between 1 and 1000$/
+        );
+      }
+    );
+
+    it('names the invalid precision in the message', () => {
       expect(() => new Mint({ currencies, precision: 0 })).toThrow(
-        InvalidCurrencyError
+        'Invalid Mint precision 0: must be an integer between 1 and 1000'
+      );
+      expect(() => new Mint({ currencies, precision: '34' as never })).toThrow(
+        'Invalid Mint precision "34": must be an integer between 1 and 1000'
       );
     });
 
