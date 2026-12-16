@@ -111,9 +111,19 @@ export class UnknownRateError extends MoneyError {
   }
 }
 
+/**
+ * An amount, rate or MoneyV2 object can't be read. A missing amount
+ * (undefined or null, with no more specific reason) reads 'amount is required'.
+ */
 export class InvalidAmountError extends MoneyError {
-  constructor(input: unknown, reason = 'is not a valid decimal amount') {
-    super(`${describeInput(input)} ${reason}`);
+  constructor(input: unknown, reason?: string) {
+    super(
+      reason !== undefined
+        ? `${describeInput(input)} ${reason}`
+        : input == null
+          ? 'amount is required'
+          : `${describeInput(input)} is not a valid decimal amount`
+    );
     this.name = 'InvalidAmountError';
   }
 }

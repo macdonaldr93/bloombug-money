@@ -138,6 +138,7 @@ export class Mint {
       amount: unknown;
       currencyCode: unknown;
     };
+    if (amount == null) throw new InvalidAmountError(amount);
     if (typeof amount !== 'string' && typeof amount !== 'number') {
       throw new InvalidAmountError(amount, 'is not a MoneyV2 amount');
     }

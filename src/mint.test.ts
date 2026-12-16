@@ -309,6 +309,19 @@ describe('Mint', () => {
   });
 
   describe('Money', () => {
+    it('says that a missing amount is required', () => {
+      const mint = new Mint({ currencies, defaultCurrency: USD });
+      expect(() => mint.Money(undefined as never)).toThrow(
+        /^amount is required$/
+      );
+      expect(() => mint.fromMinor(undefined as never)).toThrow(
+        /^amount is required$/
+      );
+      expect(() => mint.fromMinor(null as never)).toThrow(
+        /^amount is required$/
+      );
+    });
+
     it('needs a currency when there is no default', () => {
       const mint = new Mint({ currencies });
       expect(() => mint.Money('10')).toThrow(MissingCurrencyError);
@@ -379,6 +392,20 @@ describe('Mint', () => {
       expect(() => mint.fromMoneyV2('1.00' as never)).toThrow(
         InvalidAmountError
       );
+    });
+
+    it('says that a missing amount is required', () => {
+      for (const input of [
+        { currencyCode: 'USD' },
+        { amount: null, currencyCode: 'USD' },
+      ]) {
+        expect(() => mint.fromMoneyV2(input as never)).toThrow(
+          /^amount is required$/
+        );
+      }
+      expect(() =>
+        mint.fromMoneyV2({ amount: true, currencyCode: 'USD' } as never)
+      ).toThrow('true is not a MoneyV2 amount');
     });
 
     it('rejects a missing amount instead of reading it as zero', () => {

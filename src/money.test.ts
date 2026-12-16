@@ -53,6 +53,16 @@ describe('Money', () => {
       );
       expect(() => Money(null as never, 'USD')).toThrow(InvalidAmountError);
     });
+
+    it('says that the amount is required', () => {
+      expect(() => Money(undefined as never, 'USD')).toThrow(
+        new InvalidAmountError(undefined)
+      );
+      expect(() => Money(undefined as never, 'USD')).toThrow(
+        /^amount is required$/
+      );
+      expect(() => Money(null as never, 'USD')).toThrow(/^amount is required$/);
+    });
   });
 
   describe('immutability', () => {
@@ -557,6 +567,12 @@ describe('Money', () => {
         );
       }
     );
+
+    it('calls a missing rate a rate, not an amount', () => {
+      expect(() =>
+        Money('1', 'USD').convert('CAD', undefined as never)
+      ).toThrow('undefined is not a positive exchange rate');
+    });
 
     it('rejects an unknown target currency', () => {
       expect(() => Money('1', 'USD').convert('XYZ', '1')).toThrow(

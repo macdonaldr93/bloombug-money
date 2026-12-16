@@ -77,8 +77,8 @@ export function parseDecimal(input: unknown): Decimal {
 
 /** Parses an exchange rate, which must be a positive decimal. */
 export function parseRate(input: unknown): Decimal {
-  const rate = parseDecimal(input);
-  if (rate.signum() <= 0) {
+  const rate = input == null ? undefined : parseDecimal(input);
+  if (rate === undefined || rate.signum() <= 0) {
     throw new InvalidAmountError(input, 'is not a positive exchange rate');
   }
   return rate;

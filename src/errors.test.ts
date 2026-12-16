@@ -49,6 +49,10 @@ describe('errors', () => {
     expect(new InvalidAmountError('abc').message).toBe(
       '"abc" is not a valid decimal amount'
     );
+    expect(new InvalidAmountError(undefined).message).toBe(
+      'amount is required'
+    );
+    expect(new InvalidAmountError(null).message).toBe('amount is required');
     expect(new InvalidAllocationError('no ratios').message).toBe(
       'Invalid allocation: no ratios'
     );
