@@ -307,4 +307,5 @@ Money('10').toJSON(); // => { amount: '10.00', currencyCode: 'USD' }
 - The package ships ESM (`dist/index.js`), CommonJS (`dist/index.cjs`) and
   types for both, through `exports`. Deep imports into `dist` aren't
   supported.
-- bigdecimal.js is an internal dependency and no longer part of the API.
+- bigdecimal.js is no longer a dependency or part of the API; the package has
+  no runtime dependencies.

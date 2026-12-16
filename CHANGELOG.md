@@ -57,6 +57,12 @@ once 5.0.0 is published.
 - Formatting works from the exact decimal string, uses the Mint's rounding
   mode, and never shows negative zero.
 
+### Changed
+
+- No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
+  of bigdecimal.js. `Mint` and `Money` together are about 5.3 kB minified and
+  brotlied, down from 14.3 kB.
+
 ### Removed
 
 - `toNumber()`, `toDecimal()`, `toFractional()`, `toMinorUnit()`, `toBigInt()`

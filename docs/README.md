@@ -10,7 +10,8 @@ npm install @bloombug/money
 ```
 
 Requires Node 22 or later, or any ES2022 browser. The package ships ESM,
-CommonJS and TypeScript types. Upgrading from v4? Read the
+CommonJS and TypeScript types, with no runtime dependencies: `Mint` and
+`Money` together are about 5.3 kB minified and brotlied. Upgrading from v4? Read the
 [migration guide](MIGRATING-v5.md). Saving money to a database or sending it to
 the browser? Read [Storing money](STORING-MONEY.md).
 
@@ -590,5 +591,5 @@ React components and hooks live in
 **@bloombug/money** is inspired by Shopify's
 [money gem](https://github.com/Shopify/money), Ruby's
 [money gem](https://github.com/RubyMoney/money),
-[Dinero.js](https://github.com/dinerojs/dinero.js), and built on
-[bigdecimal.js](https://github.com/srknzl/bigdecimal.js).
+[Dinero.js](https://github.com/dinerojs/dinero.js). Its decimal arithmetic
+is tested against [bigdecimal.js](https://github.com/srknzl/bigdecimal.js).
