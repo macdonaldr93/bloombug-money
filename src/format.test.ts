@@ -1,6 +1,8 @@
+import fc from 'fast-check';
 import { BHD, BYR, CAD, JPY, USD } from './currencies';
 import type { Currency } from './currency';
 import {
+  cacheKey,
   formatDefault,
   formatMoney,
   formatterCacheSize,
@@ -348,6 +350,139 @@ describe('getFormatter cache', () => {
       expect(formatterCacheSize()).toBeLessThanOrEqual(200);
     }
     expect(formatterCacheSize()).toBeGreaterThan(0);
+  });
+});
+
+describe('cacheKey', () => {
+  const key = (options: object) =>
+    cacheKey(['en-US'], 'USD', 2, options, 'currency');
+  // Every Intl.NumberFormat option in ECMA-402 (2023).
+  const KNOWN = [
+    'localeMatcher',
+    'style',
+    'currency',
+    'currencyDisplay',
+    'currencySign',
+    'unit',
+    'unitDisplay',
+    'minimumIntegerDigits',
+    'minimumFractionDigits',
+    'maximumFractionDigits',
+    'minimumSignificantDigits',
+    'maximumSignificantDigits',
+    'roundingPriority',
+    'roundingIncrement',
+    'roundingMode',
+    'trailingZeroDisplay',
+    'notation',
+    'compactDisplay',
+    'useGrouping',
+    'signDisplay',
+    'numberingSystem',
+  ];
+
+  it('reads known options without the generic JSON key', () => {
+    expect(key({ currencyDisplay: 'code' }).startsWith('[')).toBe(false);
+    expect(key(Object.fromEntries(KNOWN.map((k) => [k, 'x'])))).not.toMatch(
+      /^\[/
+    );
+  });
+
+  it('ignores key order and undefined values', () => {
+    expect(key({ useGrouping: false, currencyDisplay: 'code' })).toBe(
+      key({ currencyDisplay: 'code', useGrouping: false })
+    );
+    expect(key({ useGrouping: undefined, signDisplay: 'always' })).toBe(
+      key({ signDisplay: 'always' })
+    );
+    expect(key({ useGrouping: undefined })).toBe(key({}));
+  });
+
+  it('tells values apart by type', () => {
+    expect(key({ useGrouping: false })).not.toBe(key({ useGrouping: 'false' }));
+    expect(key({ minimumIntegerDigits: 2 })).not.toBe(
+      key({ minimumIntegerDigits: '2' })
+    );
+  });
+
+  it('cannot be forged by separators inside values', () => {
+    expect(key({ currencyDisplay: 'x,s1:y' })).not.toBe(
+      key({ currencyDisplay: 'x', currencySign: 'y' })
+    );
+    expect(key({ currencyDisplay: 'x|y' })).not.toBe(
+      key({ currencyDisplay: 'x', currencySign: 'y' })
+    );
+    expect(key({ localeMatcher: '' })).not.toBe(key({}));
+  });
+
+  it('keeps unknown options in the key', () => {
+    expect(key({ futureOption: 'x' }).startsWith('#')).toBe(true);
+    expect(key({ futureOption: 'x' })).not.toBe(key({ futureOption: 'y' }));
+    expect(key({ futureOption: 'x' })).not.toBe(key({}));
+    expect(key({ futureOption: 'x', currencyDisplay: 'code' })).toBe(
+      key({ currencyDisplay: 'code', futureOption: 'x' })
+    );
+  });
+
+  it('falls back to the sorted JSON key for object values', () => {
+    expect(key({ useGrouping: {} }).startsWith('[')).toBe(true);
+    expect(key({ useGrouping: {}, signDisplay: 'always' })).toBe(
+      key({ signDisplay: 'always', useGrouping: {} })
+    );
+  });
+
+  it('falls back to the sorted JSON key past 64 option names', async () => {
+    vi.resetModules();
+    const fresh = await import('./format');
+    const freshKey = (options: object) =>
+      fresh.cacheKey(['en-US'], 'USD', 2, options, 'currency');
+    for (let i = 0; i < 64; i++) {
+      expect(freshKey({ [`o${i}`]: 1 }).startsWith('#')).toBe(true);
+    }
+    expect(freshKey({ o0: 1 }).startsWith('#')).toBe(true);
+    expect(freshKey({ o64: 1 }).startsWith('[')).toBe(true);
+    expect(freshKey({ o64: 1, o0: 2 })).toBe(freshKey({ o0: 2, o64: 1 }));
+  });
+
+  it('is equal exactly when the defined options are equal', () => {
+    const value = fc.oneof(
+      fc.constant(undefined),
+      fc.string({
+        maxLength: 6,
+        unit: fc.constantFrom('a', ',', ':', '1', 's'),
+      }),
+      fc.integer({ min: -3, max: 30 }),
+      fc.boolean()
+    );
+    const options = fc.dictionary(fc.constantFrom(...KNOWN), value, {
+      maxKeys: 5,
+    });
+    const defined = (o: Record<string, unknown>) =>
+      JSON.stringify(
+        Object.entries(o)
+          .filter(([, v]) => v !== undefined)
+          .sort(([a], [b]) => (a < b ? -1 : 1))
+      );
+    fc.assert(
+      fc.property(options, options, (a, b) => {
+        expect(key(a) === key(b)).toBe(defined(a) === defined(b));
+      }),
+      { numRuns: 2000 }
+    );
+  });
+
+  it('keeps the formatter instance shared for equivalent options', () => {
+    const a = getFormatter('en-US', 'USD', 2, {
+      signDisplay: 'always',
+      currencyDisplay: 'name',
+      useGrouping: undefined,
+    });
+    expect(
+      getFormatter('en-US', 'USD', 2, {
+        currencyDisplay: 'name',
+        signDisplay: 'always',
+      })
+    ).toBe(a);
   });
 });
 

@@ -51,7 +51,7 @@ export function formatDefault(
     );
   }
   // Shares the formatter cache: a valid tag has no comma and never starts with
-  // "[" like cached()'s JSON keys, so no two calls can share a key.
+  // "[" or "#" like cacheKey()'s keys, so no two calls can share a key.
   return memo(cache, `${locale},${currency},${places},${mode}`, () =>
     getFormatter(locale, currency, places, withDefaults({}, mode))
   ).format(amount as Intl.StringNumericLiteral);
@@ -169,14 +169,84 @@ function cached(
   options: CurrencyFormatOptions,
   style: Style
 ): Intl.NumberFormat {
-  // Undefined options are absent to Intl, so drop them; sort so key order doesn't matter.
-  const opts = Object.entries(options as Record<string, unknown>)
-    .filter(([, v]) => v !== undefined)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const key = JSON.stringify([style, locs, currency, places, opts]);
-  return memo(cache, key, () =>
+  return memo(cache, cacheKey(locs, currency, places, options, style), () =>
     create(locs.length > 0 ? locs : undefined, currency, places, options, style)
   );
+}
+
+/**
+ * A fixed slot for each option name, given the first time the name is seen.
+ * Capped, so option names from untrusted input can't grow it without bound;
+ * Intl.NumberFormat has 21 options.
+ */
+const optionSlots = new Map<string, number>();
+const MAX_OPTION_SLOTS = 64;
+
+/**
+ * The formatter cache key. Each option name has its own slot, so key order
+ * never matters and nothing is sorted. A slot is empty (undefined, which Intl
+ * treats as absent), `t`/`f` (boolean), `n<number>` or `s<length>:<string>`;
+ * slots are joined with commas. The length prefix means a comma inside a
+ * string can't end its slot early, so no two option sets share a key.
+ * Non-primitive values, or a name past the slot cap, fall back to a sorted
+ * JSON key, which starts with "[" where these start with "#", so the two kinds
+ * never collide.
+ * @internal Exported for tests.
+ */
+export function cacheKey(
+  locs: readonly string[],
+  currency: string,
+  places: number,
+  options: CurrencyFormatOptions,
+  style: Style
+): string {
+  const record = options as Record<string, unknown>;
+  const slots: string[] = [];
+  for (const name in record) {
+    const value = record[name];
+    let slot = optionSlots.get(name);
+    if (slot === undefined) {
+      if (optionSlots.size >= MAX_OPTION_SLOTS) {
+        return jsonKey(locs, currency, places, record, style);
+      }
+      slot = optionSlots.size;
+      optionSlots.set(name, slot);
+    }
+    switch (typeof value) {
+      case 'undefined':
+        continue;
+      case 'boolean':
+        slots[slot] = value ? 't' : 'f';
+        break;
+      case 'number':
+        slots[slot] = `n${value}`;
+        break;
+      case 'string':
+        slots[slot] = `s${value.length}:${value}`;
+        break;
+      case 'bigint':
+      case 'function':
+      case 'object':
+      case 'symbol':
+        return jsonKey(locs, currency, places, record, style);
+    }
+  }
+  // Canonical tags and currency codes have no commas, so ',' separates them.
+  return `#${style},${currency},${places},${locs.length},${locs.join(',')},${slots.join(',')}`;
+}
+
+/** The generic key: undefined options dropped, the rest sorted by name. */
+function jsonKey(
+  locs: readonly string[],
+  currency: string,
+  places: number,
+  record: Record<string, unknown>,
+  style: Style
+): string {
+  const opts = Object.entries(record)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return JSON.stringify([style, locs, currency, places, opts]);
 }
 
 function create(
