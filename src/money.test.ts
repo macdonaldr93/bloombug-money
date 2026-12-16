@@ -472,6 +472,43 @@ describe('Money', () => {
     });
   });
 
+  describe('primitive coercion', () => {
+    const NOT_A_NUMBER =
+      'Money cannot be converted to a primitive number; use compare(), gt(), lt() or equals()';
+    const m = Money('19.99', 'USD');
+    const loose = m as unknown as number;
+
+    it.each<[string, () => unknown]>([
+      ['>', () => loose > 5],
+      ['<', () => loose < 5],
+      ['unary +', () => +loose],
+      ['== 5', () => (loose as unknown) == 5],
+      ["'' +", () => '' + (m as unknown as string)],
+      ['valueOf()', () => m.valueOf()],
+      ['Number()', () => Number(m)],
+    ])('throws TypeError for %s', (_, coerce) => {
+      expect(coerce).toThrow(new TypeError(NOT_A_NUMBER));
+    });
+
+    it('converts to a string through template literals and String()', () => {
+      expect(`${m}`).toBe('$19.99');
+      expect(String(m)).toBe('$19.99');
+      expect(m.toString()).toBe('$19.99');
+    });
+
+    it('still serialises, inspects and compares in tests', async () => {
+      const { inspect } = await import('node:util');
+      expect(JSON.stringify(m)).toBe('{"amount":"19.99","currencyCode":"USD"}');
+      expect(inspect(m)).toBe(
+        "Money { amount: '19.99', currency: { isoCode: 'USD', exponent: 2 } }"
+      );
+      expect(m).toBe(m);
+      expect(m).toEqual(Money('19.99', 'USD'));
+      expect(m).not.toEqual(Money('20', 'USD'));
+      expect([m]).toContain(m);
+    });
+  });
+
   describe('convert', () => {
     it('multiplies by an explicit rate exactly', () => {
       const cad = Money('19.99', 'USD').convert('CAD', '1.3542');

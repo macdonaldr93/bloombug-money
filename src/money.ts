@@ -46,6 +46,9 @@ export interface AllocateOptions {
   strategy?: AllocationStrategy;
 }
 
+const NOT_A_NUMBER =
+  'Money cannot be converted to a primitive number; use compare(), gt(), lt() or equals()';
+
 /** Proves a constructor call came from createMoney(); never exported. */
 const TOKEN: unique symbol = Symbol('createMoney');
 
@@ -231,6 +234,15 @@ export class Money {
   /** format() with the Mint's defaultLocale, so String(money) and template literals read well. */
   toString(): string {
     return this.format();
+  }
+  /** Always throws: compare with compare(), gt(), lt() or equals() instead of `<`, `>` or `==`. */
+  valueOf(): never {
+    throw new TypeError(NOT_A_NUMBER);
+  }
+  /** Template literals and String() get toString(); numeric and default coercion throw like valueOf(). */
+  [Symbol.toPrimitive](hint: 'string' | 'number' | 'default'): string {
+    if (hint === 'string') return this.toString();
+    throw new TypeError(NOT_A_NUMBER);
   }
   /**
    * The cached Intl.NumberFormat that format() would use, e.g. for formatToParts().
