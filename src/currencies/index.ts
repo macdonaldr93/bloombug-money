@@ -1,14 +1,8 @@
-import * as currenciesHistorical from './historical';
-import * as currenciesISO4217 from './iso-4217';
-import * as currenciesNonStandard from './non-standard';
+import * as historical from './historical';
+import * as iso4217 from './iso-4217';
+import * as nonStandard from './non-standard';
 
-const currencies = {
-  ...currenciesHistorical,
-  ...currenciesISO4217,
-  ...currenciesNonStandard,
-};
-
-export { currencies };
+export const currencies = { ...historical, ...iso4217, ...nonStandard };
 
 export * from './historical';
 export * from './iso-4217';

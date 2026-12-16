@@ -1,5 +1,5 @@
 import { Big, BigDecimal } from 'bigdecimal.js';
-import { Currency } from '../currency';
+import { Currency, minorUnitBase } from '../currency';
 import { Mint } from '../mint';
 import { Money } from '../money';
 import { Amount } from '../types';
@@ -32,8 +32,10 @@ export class Exchange {
     }
 
     const rate = this.getRate(money.currency, to);
-    const fromFactor = Big(money.currency.base).pow(money.currency.exponent);
-    const toFactor = Big(to.base).pow(to.exponent);
+    const fromFactor = Big(minorUnitBase(money.currency)).pow(
+      money.currency.exponent
+    );
+    const toFactor = Big(minorUnitBase(to)).pow(to.exponent);
     const scaled = money.amount.multiply(rate).multiply(toFactor);
 
     return this.mint.Money(this.divideByFactor(scaled, fromFactor), to);

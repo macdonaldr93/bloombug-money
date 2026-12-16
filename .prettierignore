@@ -2,3 +2,4 @@ dist
 coverage
 docs/index.html
 yarn.lock
+src/currencies/iso-4217.ts

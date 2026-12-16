@@ -1,9 +1,14 @@
 import { Big } from 'bigdecimal.js';
-import { CAD, ISK, JPY, MGA, MRU, USD } from '../currencies';
+import { CAD, ISK, JPY, USD } from '../currencies';
+import type { Currency } from '../currency';
 import { Mint } from '../mint';
 
 describe('Exchange', () => {
   const currencies = { CAD, JPY, USD };
+  // ISO lists MRU and MGA with two decimal minor units; these model the
+  // traditional fifth-unit subdivisions to exercise non-decimal bases.
+  const MRU: Currency = { isoCode: 'MRU', exponent: 1, base: 5 };
+  const MGA: Currency = { isoCode: 'MGA', exponent: 1, base: 5 };
 
   it('adds the rate as number', () => {
     const { exchange } = new Mint({ currencies });
@@ -81,7 +86,7 @@ describe('Exchange', () => {
 
     it('returns expected money with different base', () => {
       const { exchange, Money } = new Mint({
-        currencies,
+        currencies: { ...currencies, MRU },
         defaultLocale: 'en-US',
       });
 

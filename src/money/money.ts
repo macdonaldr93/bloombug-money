@@ -1,5 +1,5 @@
 import { Big, BigDecimal } from 'bigdecimal.js';
-import { Currency } from '../currency';
+import { Currency, minorUnitBase } from '../currency';
 import { ExchangeMissingError } from '../errors';
 import { Mint } from '../mint';
 import { Amount, CurrencyFormatOptions } from '../types';
@@ -26,7 +26,8 @@ export class Money {
   ) {
     this.mint = mint;
     this.currency = currency;
-    this.currencyFactor = this.currency.base ** this.currency.exponent;
+    this.currencyFactor =
+      minorUnitBase(this.currency) ** this.currency.exponent;
 
     // When amount is a string with a period, we treat as decimal
     // 100.0 = $100.00 = ¢10000
@@ -301,7 +302,7 @@ export class Money {
    * For USD, the decimal amount can return 100.121 dollars.
    */
   toDecimal(): string {
-    const factor = this.currency.base ** this.currency.exponent;
+    const factor = minorUnitBase(this.currency) ** this.currency.exponent;
     const float = this.amount
       .divideWithMathContext(factor, this.mint.mathContext)
       .numberValue();
@@ -317,7 +318,7 @@ export class Money {
    * For USD, the decimal amount can return 100.121 dollars.
    */
   toNumber(): number {
-    const factor = this.currency.base ** this.currency.exponent;
+    const factor = minorUnitBase(this.currency) ** this.currency.exponent;
 
     return this.amount
       .divideWithMathContext(factor, this.mint.mathContext)

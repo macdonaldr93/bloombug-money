@@ -31,10 +31,12 @@
     "build": "tsup",
     "test": "vitest run",
     "test:watch": "vitest",
-    "lint": "eslint . && prettier --check src examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
-    "format": "prettier --write src examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
+    "lint": "eslint . && prettier --check src scripts examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
+    "format": "prettier --write src scripts examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
     "typecheck": "tsc",
     "size": "size-limit",
+    "currencies": "node scripts/generate-currencies.mjs && prettier --write src/currencies/iso-4217.ts",
+    "currencies:check": "node scripts/generate-currencies.mjs --check",
     "prepublishOnly": "yarn lint && yarn typecheck && yarn test && yarn build"
   },
   "dependencies": {
@@ -51,6 +53,7 @@
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "fast-check": "4.11.0",
+    "globals": "17.15.0",
     "prettier": "3.10.3",
     "size-limit": "14.3.0",
     "tsup": "9.0.0",
