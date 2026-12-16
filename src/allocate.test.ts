@@ -78,4 +78,14 @@ describe('allocateMinor', () => {
   ])('throws InvalidAllocationError for %s', (_, fn) => {
     expect(fn).toThrow(InvalidAllocationError);
   });
+
+  it('describes an unknown strategy without calling user code', () => {
+    const toString = vi.fn(() => 'nearest');
+    const strategy = { toString };
+
+    expect(() => allocateMinor(1n, w(1, 1), strategy as never)).toThrow(
+      'Invalid allocation: unknown strategy object'
+    );
+    expect(toString).not.toHaveBeenCalled();
+  });
 });

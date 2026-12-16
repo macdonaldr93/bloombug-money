@@ -109,10 +109,12 @@ export class Mint {
 
   readonly toCurrency = (currency: Currency | string): Currency => {
     const code = typeof currency === 'string' ? currency : currency?.isoCode;
-    const found = Object.prototype.hasOwnProperty.call(this.currencies, code)
-      ? this.currencies[code]
-      : undefined;
-    if (!found) throw new UnknownCurrencyError(String(code));
+    const found =
+      typeof code === 'string' &&
+      Object.prototype.hasOwnProperty.call(this.currencies, code)
+        ? this.currencies[code]
+        : undefined;
+    if (!found) throw new UnknownCurrencyError(code);
     return found;
   };
 

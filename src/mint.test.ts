@@ -108,6 +108,34 @@ describe('Mint', () => {
     });
   });
 
+  describe('toCurrency', () => {
+    const mint = new Mint({ currencies });
+
+    it('never runs user code for an unknown code', () => {
+      const toString = vi.fn(() => '\u001b[31mUSD');
+      const isoCode = { toString };
+
+      expect(() => mint.toCurrency({ isoCode } as never)).toThrow(
+        new UnknownCurrencyError(isoCode)
+      );
+      expect(() => mint.toCurrency({ isoCode } as never)).toThrow(
+        'Unknown currency object'
+      );
+      expect(toString).not.toHaveBeenCalled();
+    });
+
+    it('keeps the message short for a huge code', () => {
+      let message = '';
+      try {
+        mint.toCurrency('A'.repeat(1_400_000));
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toMatch(/^Unknown currency /);
+      expect(message.length).toBeLessThan(120);
+    });
+  });
+
   describe('Money', () => {
     it('needs a currency when there is no default', () => {
       const mint = new Mint({ currencies });

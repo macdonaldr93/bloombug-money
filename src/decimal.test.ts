@@ -110,4 +110,21 @@ describe('toBigRoundingMode', () => {
   it('rejects prototype keys', () => {
     expect(() => toBigRoundingMode('toString' as never)).toThrow(MoneyError);
   });
+
+  it('describes non-string modes by type without calling user code', () => {
+    const mode = () => 0;
+    const toString = vi.fn(() => 'halfUp');
+    mode.toString = toString;
+
+    expect(() => toBigRoundingMode(mode as never)).toThrow(
+      new MoneyError('Unknown rounding mode function')
+    );
+    expect(toString).not.toHaveBeenCalled();
+  });
+
+  it('escapes string modes', () => {
+    expect(() => toBigRoundingMode('\u001b[2J\u202e' as never)).toThrow(
+      new MoneyError('Unknown rounding mode "\\u001b[2J\\u202e"')
+    );
+  });
 });

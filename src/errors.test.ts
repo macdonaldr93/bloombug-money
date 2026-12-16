@@ -1,5 +1,6 @@
 import {
   CurrencyMismatchError,
+  describeInput,
   DivisionByZeroError,
   InvalidAllocationError,
   InvalidAmountError,
@@ -81,6 +82,60 @@ describe('errors', () => {
       const { message } = new InvalidAmountError('a\nb\u001b[31m');
       expect(message).not.toContain('\n');
       expect(message).not.toContain('\u001b');
+    });
+  });
+
+  describe('describeInput', () => {
+    it('names functions and symbols without calling user code', () => {
+      const fn = () => 0;
+      const toString = vi.fn(() => 'hostile');
+      fn.toString = toString;
+
+      expect(describeInput(fn)).toBe('function');
+      expect(describeInput(Symbol('x'))).toBe('symbol');
+      expect(toString).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['line separator', '\u2028', '\\u2028'],
+      ['paragraph separator', '\u2029', '\\u2029'],
+      ['right-to-left override', '\u202e', '\\u202e'],
+      ['left-to-right embedding', '\u202a', '\\u202a'],
+      ['first strong isolate', '\u2068', '\\u2068'],
+      ['pop directional isolate', '\u2069', '\\u2069'],
+    ])('escapes the %s', (_, char, escaped) => {
+      const text = describeInput(`a${char}b`);
+      expect(text).not.toContain(char);
+      expect(text).toBe(`"a${escaped}b"`);
+    });
+
+    it('caps very long strings', () => {
+      expect(describeInput('x'.repeat(1_400_000)).length).toBeLessThan(70);
+    });
+  });
+
+  describe('UnknownCurrencyError', () => {
+    it('quotes plain codes', () => {
+      expect(new UnknownCurrencyError('XYZ').message).toBe(
+        "Unknown currency 'XYZ'"
+      );
+    });
+
+    it('describes anything else safely', () => {
+      const hostile = {
+        toString() {
+          throw new Error('called');
+        },
+      };
+      expect(new UnknownCurrencyError(hostile).message).toBe(
+        'Unknown currency object'
+      );
+      expect(new UnknownCurrencyError('\u001b[31m').message).toBe(
+        'Unknown currency "\\u001b[31m"'
+      );
+      expect(
+        new UnknownCurrencyError('X'.repeat(1_400_000)).message.length
+      ).toBeLessThan(120);
     });
   });
 });

@@ -4,7 +4,7 @@ import {
   MathContext,
   RoundingMode as BigRoundingMode,
 } from 'bigdecimal.js';
-import { InvalidAmountError, MoneyError } from './errors';
+import { describeInput, InvalidAmountError, MoneyError } from './errors';
 
 export type Scalar = string | number | bigint;
 export type RoundingMode =
@@ -32,8 +32,13 @@ export const RoundingModeDown = BigRoundingMode.DOWN;
 const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,9})?$/;
 
 export function toBigRoundingMode(mode: RoundingMode): BigRoundingMode {
-  if (!Object.prototype.hasOwnProperty.call(ROUNDING_MODES, mode)) {
-    throw new MoneyError(`Unknown rounding mode '${String(mode)}'`);
+  if (
+    typeof mode !== 'string' ||
+    !Object.prototype.hasOwnProperty.call(ROUNDING_MODES, mode)
+  ) {
+    throw new MoneyError(
+      `Unknown rounding mode ${typeof mode === 'string' ? describeInput(mode) : typeof mode}`
+    );
   }
   return ROUNDING_MODES[mode];
 }

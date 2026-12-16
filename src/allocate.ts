@@ -1,6 +1,6 @@
 import { Big, type BigDecimal } from 'bigdecimal.js';
 import { RoundingModeDown } from './decimal';
-import { InvalidAllocationError } from './errors';
+import { describeInput, InvalidAllocationError } from './errors';
 
 export type AllocationStrategy = 'roundRobin' | 'roundRobinReverse' | 'nearest';
 
@@ -68,5 +68,7 @@ function distributionOrder(
 }
 
 function invalidStrategy(strategy: never): never {
-  throw new InvalidAllocationError(`unknown strategy '${String(strategy)}'`);
+  throw new InvalidAllocationError(
+    `unknown strategy ${describeInput(strategy)}`
+  );
 }
