@@ -10,9 +10,9 @@ import {
  * Representation: a decimal is a pair (coefficient, scale) of a bigint and an
  * integer, with value = coefficient × 10^-scale. So 19.99 is (1999, 2), 1e3
  * is (1, -3) and 10.50 is (1050, 2). The pair is not normalised: 10.50 and
- * 10.5 are different pairs with equal values, and the scale an operation
- * produces is part of its contract (it matches Java's BigDecimal, which this
- * module replaced via bigdecimal.js), because the size guards look at it.
+ * 10.5 are different pairs with equal values. The scale an operation
+ * produces is part of its contract, matching Java's BigDecimal, because the
+ * size guards look at it.
  *
  * Invariants:
  * - Values are immutable; every operation returns a new one.
@@ -514,7 +514,7 @@ function guard(value: Decimal, input: unknown): Decimal {
   return value;
 }
 
-/** Bounds computed results at twice the input limits, so repeated operations can't grow without limit. */
+/** Rejects results past twice the input limits, so repeated operations can't grow without bound. */
 export function guardResult(value: Decimal): Decimal {
   if (exceeds(value, 2 * MAX_SCALE, 2 * MAX_DIGITS)) {
     throw new ResultTooLargeError();

@@ -1,3 +1,4 @@
+/** A currency: its ISO code and minor unit. */
 export interface Currency {
   /** ISO 4217 alphabetic code, e.g. 'USD'. */
   readonly isoCode: string;

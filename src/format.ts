@@ -167,9 +167,12 @@ export function localeTagMemoSize(): number {
   return tags.size;
 }
 
-// Canonicalise so Intl.Locale objects (which JSON-serialise as {}) and tag casing can't collide.
-// Invalid tags throw RangeError, as Intl does. A plain object is almost
-// certainly options in the v4 position, which Intl would silently ignore.
+/**
+ * Canonical tags, so Intl.Locale objects (which JSON-serialise as {}) and tag
+ * casing can't collide in cache keys. Invalid tags throw RangeError, as Intl
+ * does. A plain object throws TypeError: it is almost certainly options passed
+ * first, which Intl would silently ignore.
+ */
 function canonical(locales: Locales): readonly string[] {
   // Checked as unknown: JavaScript callers can pass anything here.
   const value: unknown = locales;

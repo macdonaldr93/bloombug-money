@@ -1,11 +1,11 @@
 /**
  * Base class for every error this library throws about values and config.
- * Programming errors throw native errors instead, as Intl does for bad
- * options. TypeError: a non-Money operand (or Money where a number is
- * expected), constructing Money directly, coercing Money to a number, an
- * empty min()/max(), a rate table that isn't an object, and format() options
- * passed in place of locales. RangeError: a Mint precision that isn't an
- * integer between 1 and 1000.
+ * Programming errors throw native errors instead, as Intl does:
+ * - TypeError: a non-Money operand (or Money where a number is expected),
+ *   constructing Money directly, coercing Money to a number, an empty
+ *   min()/max(), a rate table that isn't an object, or format() options
+ *   passed in place of locales.
+ * - RangeError: a Mint precision that isn't an integer from 1 to 1000.
  */
 export class MoneyError extends Error {
   constructor(message: string) {
@@ -36,7 +36,7 @@ export class CurrencyMismatchError extends MoneyError {
 
 /**
  * A currency definition is invalid, or the Mint has no currencies. `currency`
- * is the registry key involved (described safely), or '' when there are none.
+ * is the registry key involved (described safely), or '' for the latter.
  */
 export class InvalidCurrencyError extends MoneyError {
   readonly currency: string;
@@ -87,6 +87,7 @@ export class MissingCurrencyError extends MoneyError {
   }
 }
 
+/** A currency code isn't registered with the Mint. */
 export class UnknownCurrencyError extends MoneyError {
   /** The code as given when it was a string, otherwise a safe description of it. */
   readonly code: string;
@@ -104,6 +105,7 @@ export class UnknownCurrencyError extends MoneyError {
   }
 }
 
+/** The RateProvider has no rate for the pair. */
 export class UnknownRateError extends MoneyError {
   constructor(
     readonly from: string,
@@ -131,6 +133,7 @@ export class InvalidAmountError extends MoneyError {
   }
 }
 
+/** divide() by zero, or ratio() against a zero amount. */
 export class DivisionByZeroError extends MoneyError {
   constructor() {
     super('Division by zero');
@@ -138,6 +141,7 @@ export class DivisionByZeroError extends MoneyError {
   }
 }
 
+/** allocate() or split() got unusable ratios, parts or strategy. */
 export class InvalidAllocationError extends MoneyError {
   constructor(reason: string) {
     super(`Invalid allocation: ${reason}`);

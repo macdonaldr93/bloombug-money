@@ -30,14 +30,19 @@ import {
 } from './money';
 
 export interface MintConfig {
+  /** Currencies this Mint accepts, keyed by ISO code. At least one. */
   currencies: Record<string, Currency>;
+  /** Currency for Money(), fromMinor() and zero() when none is given. */
   defaultCurrency?: Currency | string;
+  /** Locale for format() when none is given. Default 'en-US'. */
   defaultLocale?: string;
   /** Significant digits used by divide() and ratio(). Default 34. */
   precision?: number;
+  /** Mode for round(), divide(), ratio() and formatting. Default 'halfUp'. */
   roundingMode?: RoundingMode;
 }
 
+/** Shopify's MoneyV2 shape: a decimal string in major units and an ISO code. */
 export interface MoneyV2 {
   amount: string;
   currencyCode: string;
@@ -104,7 +109,7 @@ export class Mint {
         `Invalid Mint precision ${describeInput(precision)}: must be an integer between 1 and ${MAX_PRECISION}`
       );
     }
-    checkRoundingMode(roundingMode); // validates
+    checkRoundingMode(roundingMode);
 
     this.currencies = Object.freeze(registry);
     this.defaultLocale = defaultLocale;
@@ -132,7 +137,7 @@ export class Mint {
       );
     }
     return createMoney(
-      // exact, never precision-bounded
+      // Exact: the precision setting doesn't apply.
       fromMinorUnits(value, minorUnitBase(resolved), resolved.exponent),
       resolved,
       this
@@ -171,6 +176,7 @@ export class Mint {
     return this.Money(amount, currencyCode);
   };
 
+  /** Same as fromMoneyV2(); the inverse of Money#toJSON(). */
   readonly fromJSON = this.fromMoneyV2;
 
   /**
@@ -218,12 +224,11 @@ export class Mint {
   readonly max = (...list: Money[]): Money => pickMoney(list, 1);
 
   /**
-   * Returns a function that formats Money exactly like
-   * `money.format(locales, options)`, for formatting many amounts. Locales and
-   * options are checked once, here, so a bad tag throws RangeError and options
-   * in the locales position throw TypeError now rather than on first use. Uses
-   * this Mint's defaultLocale and rounding mode; Money from another Mint is
-   * formatted in its own currency with this Mint's defaults.
+   * Returns a function that formats Money like `money.format(locales, options)`,
+   * for formatting many amounts. Locales and options are checked here, so a bad
+   * tag (RangeError) or options in the locales position (TypeError) throw now
+   * rather than on first use. Uses this Mint's defaultLocale and rounding mode,
+   * also for Money from another Mint.
    *
    * @example
    * const price = formatter('en-US');

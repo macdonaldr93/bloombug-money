@@ -67,7 +67,12 @@ const INSPECT = Symbol.for('nodejs.util.inspect.custom');
 /** The subset of util.inspect that Node passes to an inspect hook. */
 type Inspect = (value: unknown, options?: object) => string;
 
+/**
+ * An immutable, exact amount in one currency. Create it through a Mint;
+ * every operation returns new Money.
+ */
 export class Money {
+  /** Exact decimal string with at least the currency's decimal places, e.g. '19.90'. */
   readonly amount: string;
   readonly currency: Currency;
   readonly #value: Decimal;
@@ -201,7 +206,6 @@ export class Money {
     const { exponent } = this.currency;
     const base = minorUnitBase(this.currency);
     const minor = toMinorUnits(this.#value, base, exponent, mode);
-    // exact, never precision-bounded
     return this.#with(fromMinorUnits(minor, base, exponent));
   }
   /**
@@ -222,6 +226,7 @@ export class Money {
     }
     return minor;
   }
+  /** The MoneyV2 shape, `{ amount, currencyCode }`; read it back with mint.fromJSON(). */
   toJSON(): MoneyV2 {
     return { amount: this.amount, currencyCode: this.currency.isoCode };
   }
@@ -235,13 +240,12 @@ export class Money {
 
   // ── formatting
   /**
-   * Formats with Intl.NumberFormat from the exact decimal string (no float rounding).
-   * Defaults to the Mint's defaultLocale, the currency's decimal places for fraction digits
-   * and the Mint's rounding mode (pass `options.roundingMode` to override).
-   * Currencies whose minor unit isn't a power of ten (base 5, say) are rounded to
-   * a whole minor unit first, so the display always equals round().format().
-   * Codes Intl can't format (not three letters) render as "<number> <CODE>".
-   * Options passed as the first argument throw TypeError.
+   * Formats the exact decimal string with Intl.NumberFormat, with no float rounding.
+   * Defaults to the Mint's defaultLocale and rounding mode and the currency's
+   * decimal places; `options` override them. Currencies whose minor unit isn't a
+   * power of ten (base 5, say) are rounded to a whole minor unit first, so the
+   * output equals round().format(). Codes Intl can't format (not three letters)
+   * render as "<number> <CODE>". Options passed as the first argument throw TypeError.
    */
   format(locales?: string | string[], options?: CurrencyFormatOptions): string {
     const locale = locales ?? this.#mint.defaultLocale;
