@@ -118,7 +118,7 @@
       "name": "Mint and Money",
       "path": "dist/index.js",
       "import": "{ Mint }",
-      "limit": "8 kB"
+      "limit": "7 kB"
     },
     {
       "name": "CommonJS",

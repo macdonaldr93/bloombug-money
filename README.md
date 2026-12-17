@@ -3,7 +3,7 @@
 # @bloombug/money
 
 ![NPM](https://img.shields.io/npm/l/@bloombug/money)
-![npm bundle size (scoped)](https://img.shields.io/bundlephobia/min/@bloombug/money)
+![npm bundle size (scoped)](https://img.shields.io/bundlephobia/minzip/@bloombug/money)
 
 Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals.
 
@@ -17,8 +17,8 @@ Exact, immutable money for JavaScript and TypeScript, with human- and API-friend
   total.
 - **API- and database-ready.** Values use the same `{ amount, currencyCode }`
   shape as Shopify's `MoneyV2`.
-- **Small.** No dependencies, about 6.7 kB, and works in modern browsers and
-  Node 22.12+.
+- **Small.** No dependencies, and `Mint` and `Money` are about 6.7 kB
+  minified and brotlied. Works in modern browsers and Node 22.12+.
 
 ```js
 import { Mint, USD, CAD } from '@bloombug/money';
@@ -51,8 +51,7 @@ Works in any browser or runtime with native `BigInt`, ES2022 and
 (iOS 15.4+) and Node 22.12+. `BigInt` can't be polyfilled, so there is no
 fallback for older browsers.
 
-Ships ESM, CommonJS and TypeScript types, with no runtime dependencies: `Mint`
-and `Money` together are about 6.7 kB minified and brotlied.
+Ships ESM, CommonJS and TypeScript types, with no runtime dependencies.
 
 ## Performance
 

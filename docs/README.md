@@ -1,7 +1,7 @@
 # @bloombug/money
 
 ![NPM](https://img.shields.io/npm/l/@bloombug/money)
-![npm bundle size (scoped)](https://img.shields.io/bundlephobia/min/@bloombug/money)
+![npm bundle size (scoped)](https://img.shields.io/bundlephobia/minzip/@bloombug/money)
 
 Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals.
 
@@ -74,7 +74,7 @@ Money('9007199254740993').amount; // => '9007199254740993.00'
 On top of exact arithmetic you get the parts numbers don't have: a currency
 on every value, one rounding mode used everywhere, minor units per currency
 (0 for JPY, 3 for BHD, 4 for CLF), and strict parsing that rejects `'$5'` or
-`'1,000'` instead of guessing. The cost is about 6.7 kB.
+`'1,000'` instead of guessing.
 
 There are three pieces:
 
