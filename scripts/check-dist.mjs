@@ -26,9 +26,8 @@ const missing = [esmEntry.default, cjsEntry.default].filter(
 );
 
 if (missing.length > 0) {
-  console.log(
-    `Skipping the dist smoke test: ${missing.join(', ')} not built. Run \`npm run test:dist\`.`
-  );
+  console.error(`${missing.join(', ')} not built. Run \`npm run test:dist\`.`);
+  process.exitCode = 1;
 } else {
   // Loaded by package name, so the exports map is what resolves each entry.
   const esm = /** @type {Library} */ (await import(pkg.name));

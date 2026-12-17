@@ -33,5 +33,5 @@ jobs:
       - run: npm run check:package
       - name: Run the getting-started example against the build
         working-directory: examples/getting-started
-        run: npm install --no-audit --no-fund --ignore-scripts && node main.js
+        run: npm install --offline --no-audit --no-fund --ignore-scripts && node main.js
       - run: npm run size
