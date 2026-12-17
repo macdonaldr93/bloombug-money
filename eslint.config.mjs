@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
 import vitest from '@vitest/eslint-plugin';
 import prettier from 'eslint-config-prettier';
 import { defineConfig } from 'eslint/config';
@@ -79,5 +80,16 @@ export default defineConfig(
       ],
     },
   },
-  prettier
+  prettier,
+  {
+    // Prettier keeps blank lines but never adds them, so lint enforces these.
+    plugins: { '@stylistic': stylistic },
+    rules: {
+      '@stylistic/lines-between-class-members': [
+        'error',
+        'always',
+        { exceptAfterSingleLine: true },
+      ],
+    },
+  }
 );
