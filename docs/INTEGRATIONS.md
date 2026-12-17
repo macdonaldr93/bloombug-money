@@ -35,15 +35,18 @@ const { Money, fromMinor } = new Mint({
 });
 
 function toStripe(money) {
-  return {
-    amount: Number(money.toMinor()),
-    currency: money.currency.isoCode.toLowerCase(),
-  };
+  const amount = Number(money.toMinor());
+  // Past Number.MAX_SAFE_INTEGER the number would no longer be exact.
+  if (!Number.isSafeInteger(amount)) {
+    throw new RangeError(`${money.amount} is too large to send as a number`);
+  }
+  return { amount, currency: money.currency.isoCode.toLowerCase() };
 }
 
 toStripe(Money('1.005').round()); // => { amount: 101, currency: 'usd' }
 toStripe(Money('500', 'JPY')); // => { amount: 500, currency: 'jpy' }
 toStripe(Money('1.005')); // throws InvalidAmountError
+toStripe(Money('100000000000000')); // throws RangeError
 
 // Reading a PaymentIntent back, from the API or a webhook
 const intent = { amount_received: 1999, currency: 'usd' };

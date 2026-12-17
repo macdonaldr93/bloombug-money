@@ -31,6 +31,9 @@ once 5.0.0 is published.
   `defaultPrecision` and `defaultRoundingMode` are now `precision` and
   `roundingMode`, and rounding modes are strings such as `'halfEven'`.
 - `Money()` with no amount throws instead of returning zero.
+- `fromMinor()` rejects a number that isn't a safe integer with
+  `InvalidAmountError`, since it may already have lost units; pass larger
+  amounts as a bigint or string.
 - `new Mint()` checks `defaultLocale`: a non-string throws `TypeError` and an
   invalid tag throws `RangeError`. The tag is stored canonical, so
   `mint.defaultLocale` may differ in case from what was passed.

@@ -130,7 +130,10 @@ export class Mint {
   readonly Money = (amount: Scalar, currency?: Currency | string): Money =>
     createMoney(parseDecimal(amount), this.resolve(currency), this);
 
-  /** Creates money from an integer amount in minor units, e.g. fromMinor(1999, 'USD'). */
+  /**
+   * Creates money from an integer amount in minor units, e.g. fromMinor(1999, 'USD').
+   * A number must be a safe integer; pass larger amounts as a bigint or string.
+   */
   readonly fromMinor = (minor: Scalar, currency?: Currency | string): Money => {
     const resolved = this.resolve(currency);
     const value = parseDecimal(minor);
@@ -138,6 +141,13 @@ export class Mint {
       throw new InvalidAmountError(
         minor,
         'is not a whole number of minor units'
+      );
+    }
+    if (typeof minor === 'number' && !Number.isSafeInteger(minor)) {
+      // Past 2^53 a number may already be off by a few units.
+      throw new InvalidAmountError(
+        minor,
+        'is not a safe integer; pass minor units this large as a bigint or string'
       );
     }
     return createMoney(

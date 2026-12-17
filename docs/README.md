@@ -145,10 +145,16 @@ Money(10n, JPY).amount; // => '10'
 // Integer minor units, like cart.js and Liquid
 fromMinor(1999).amount; // => '19.99'
 fromMinor(1999, 'JPY').amount; // => '1999'
+fromMinor(2 ** 53); // throws InvalidAmountError
+fromMinor('9007199254740993').amount; // => '90071992547409.93'
 
 // Shopify's MoneyV2 (also what toJSON() returns)
 fromMoneyV2({ amount: '29.99', currencyCode: 'USD' }).format(); // => '$29.99'
 ```
+
+A number passed to `fromMinor` must be a safe integer: past
+`Number.MAX_SAFE_INTEGER` it may already be off by a few units, so pass larger
+amounts as a bigint or string.
 
 `fromMoneyV2` needs both fields, even when the Mint has a default currency: a
 payload you stored or received has to say what currency it's in, so a missing

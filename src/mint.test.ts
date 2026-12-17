@@ -402,6 +402,24 @@ describe('Mint', () => {
       expect(() => mint.fromMinor('19.5', 'USD')).toThrow(InvalidAmountError);
     });
 
+    it.each([2 ** 53, -(2 ** 53), 1e21, Number.MAX_VALUE])(
+      'rejects the unsafe integer number %s',
+      (minor) => {
+        expect(() => mint.fromMinor(minor, 'USD')).toThrow(InvalidAmountError);
+        expect(() => mint.fromMinor(minor, 'USD')).toThrow(/safe integer/);
+      }
+    );
+
+    it('accepts large minor units as a bigint or string', () => {
+      expect(mint.fromMinor(2n ** 53n, 'USD').amount).toBe('90071992547409.92');
+      expect(mint.fromMinor('9007199254740993', 'USD').amount).toBe(
+        '90071992547409.93'
+      );
+      expect(mint.fromMinor(Number.MAX_SAFE_INTEGER, 'USD').amount).toBe(
+        '90071992547409.91'
+      );
+    });
+
     it('handles non-decimal minor units', () => {
       const MRU: Currency = { isoCode: 'MRU', exponent: 1, base: 5 };
       const ouguiya = new Mint({ currencies: { MRU } });
