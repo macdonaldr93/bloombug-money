@@ -789,36 +789,42 @@ can contain no-break spaces (see [Formatting](#formatting)).
 
 ## Errors
 
-Everything the library throws about bad values or config extends `MoneyError`,
-so one `instanceof` check catches them all.
+Every error in the table below extends `MoneyError`, so one `instanceof`
+check catches them all. They cover amounts, currencies, rounding modes,
+allocation, conversion and results; other programming mistakes throw native
+errors (see below).
 
 Some errors carry the code or mode they were given. A plain code (1–16 ASCII
 letters, digits or underscores) is kept as it is; anything else is shown
 JSON-quoted and cut to 64 characters, so a message can't carry hostile text.
 
-| Error                      | When                                                                                                                                              |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `InvalidAmountError`       | An amount, rate or `MoneyV2` object can't be read, or `toMinor()`, `split()` or `allocate()` met fractions of a minor unit: call `round()` first. |
-| `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `code` is the key, quoted if it isn't a plain code.                              |
-| `InvalidRoundingModeError` | A rounding mode isn't one of the nine listed above. `mode` is the mode given, quoted if it isn't a plain code; for a non-string, its type.        |
-| `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                                                                                     |
-| `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.                                                             |
-| `MintMismatchError`        | Money from Mints with different settings was combined. `setting` names the first that differs; `left` and `right` are its values.                 |
-| `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`, or a `MoneyV2` object has no `currencyCode`.                                         |
-| `UnknownCurrencyError`     | The currency isn't registered with the Mint. `code` is the code given, quoted if it isn't a plain code.                                           |
-| `UnknownRateError`         | The rate provider has no rate for the pair. `from` and `to` are the codes.                                                                        |
-| `DivisionByZeroError`      | `divide(0)`, or `ratio()` with a zero amount.                                                                                                     |
-| `ResultTooLargeError`      | A result is too large or too precise to represent.                                                                                                |
+| Error                      | When                                                                                                                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `InvalidAmountError`       | An amount, rate or `MoneyV2` object can't be read, or `toMinor()`, `split()` or `allocate()` met fractions of a minor unit: call `round()` first.                                      |
+| `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `code` is the key, quoted if it isn't a plain code.                                                                   |
+| `InvalidRoundingModeError` | A rounding mode, for the Mint, `round()` or format options, isn't one of the nine listed above. `mode` is the mode given, quoted if it isn't a plain code; for a non-string, its type. |
+| `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                                                                                                                          |
+| `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.                                                                                                  |
+| `MintMismatchError`        | Money from Mints with different settings was combined. `setting` names the first that differs; `left` and `right` are its values.                                                      |
+| `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`, or a `MoneyV2` object has no `currencyCode`.                                                                              |
+| `UnknownCurrencyError`     | The currency isn't registered with the Mint. `code` is the code given, quoted if it isn't a plain code.                                                                                |
+| `UnknownRateError`         | The rate provider has no rate for the pair. `from` and `to` are the codes.                                                                                                             |
+| `DivisionByZeroError`      | `divide(0)`, or `ratio()` with a zero amount.                                                                                                                                          |
+| `ResultTooLargeError`      | A result is too large or too precise to represent.                                                                                                                                     |
 
-Programming mistakes throw native errors instead, the way `Intl` does:
-`TypeError` for passing something that isn't Money where Money is expected (or
-Money where a number or currency is expected, as in `min(a, b)`), a list that
-isn't iterable, coercing Money to a number, a rate table that isn't an object,
-a `defaultLocale` that isn't a string, or format options passed in place of
-the locale; `RangeError` for a Mint `divisionPrecision` out of range,
-`min()` or `max()` of an empty list, or a
-locale or format option Intl rejects (including the Mint's `defaultLocale`,
-checked when it is created).
+A bad rounding mode always throws `InvalidRoundingModeError`, wherever it's
+given: the Mint's `roundingMode`, `round()`, or the `roundingMode` format
+option. Other programming mistakes throw native errors, the way `Intl` does:
+
+- `TypeError`: something that isn't Money where Money is expected, or Money
+  where a number or currency is expected (as in `min(a, b)`); a list for
+  `sum()`, `min()` or `max()` that isn't iterable; constructing Money with
+  `new`; coercing Money to a number; a rate table that isn't an object, or
+  that has two codes differing only in case; a `defaultLocale` that isn't a
+  string; format options passed in place of the locale.
+- `RangeError`: a Mint `divisionPrecision` that isn't an integer from 1 to
+  1,000; `min()` or `max()` of an empty list; a locale tag or format option
+  Intl rejects (the Mint's `defaultLocale` is checked when it's created).
 
 ```js
 import {

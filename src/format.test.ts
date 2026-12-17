@@ -12,6 +12,7 @@ import {
   withDisplayDefaults,
 } from './format';
 import type { RoundingMode } from './decimal';
+import { InvalidRoundingModeError } from './errors';
 import { Mint } from './mint';
 
 const POPS: Currency = { isoCode: 'POPS', exponent: 2 };
@@ -287,6 +288,53 @@ describe('Money#format rounding', () => {
     const m = even.Money('0.125', 'USD');
     expect(m.format('en-US', { roundingMode: 'ceil' })).toBe('$0.13');
     expect(m.format('en-US', { roundingMode: undefined })).toBe('$0.12');
+  });
+
+  describe('an unknown options.roundingMode', () => {
+    const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
+    const both = new Mint({ currencies: { USD, XB5, POPS } });
+    const cases = ['bankers', 'HALF_UP', 42].map(
+      (roundingMode) => ({ roundingMode }) as unknown as CurrencyFormatOptions
+    );
+
+    it.each(['USD', 'XB5', 'POPS'])(
+      'throws InvalidRoundingModeError for %s',
+      (code) => {
+        const m = both.Money('1.25', code);
+        for (const options of cases) {
+          expect(() => m.format('en-US', options)).toThrow(
+            InvalidRoundingModeError
+          );
+          expect(() => m.format(undefined, options)).toThrow(
+            InvalidRoundingModeError
+          );
+          // Again, with the options object format() last saw.
+          expect(() => m.format('en-US', options)).toThrow(
+            InvalidRoundingModeError
+          );
+          expect(() => m.toLocaleString('en-US', options)).toThrow(
+            InvalidRoundingModeError
+          );
+          expect(() => m.formatToParts('en-US', options)).toThrow(
+            InvalidRoundingModeError
+          );
+        }
+      }
+    );
+
+    it('throws InvalidRoundingModeError from formatter()', () => {
+      for (const options of cases) {
+        expect(() => both.formatter('en-US', options)).toThrow(
+          InvalidRoundingModeError
+        );
+      }
+    });
+
+    it('names the mode', () => {
+      expect(() => both.Money('1', 'USD').format('en-US', cases[0])).toThrow(
+        expect.objectContaining({ mode: 'bankers' })
+      );
+    });
   });
 
   it('keeps formatters for different rounding modes apart', () => {

@@ -14,7 +14,6 @@ import {
   type Decimal,
   divide,
   fromMinorUnits,
-  isRoundingMode,
   isZero,
   minorUnitsIfExact,
   multiply,
@@ -316,7 +315,7 @@ export class Money {
       return formatWithOptions(this.amount, locale, code, places, given, opts);
     }
     return formatMoney(
-      amountForDisplay(this, decimal, opts.roundingMode, mode),
+      amountForDisplay(this, decimal, opts.roundingMode),
       locale,
       code,
       places,
@@ -342,7 +341,7 @@ export class Money {
     const opts = withDisplayDefaults(options, mode);
     const decimal = minorUnitBase(this.currency) === 10;
     return formatMoneyToParts(
-      amountForDisplay(this, decimal, opts.roundingMode, mode),
+      amountForDisplay(this, decimal, opts.roundingMode),
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
       decimalPlaces(this.currency),
@@ -547,27 +546,21 @@ export function moneyFormatter(
       if (byCurrency.size >= MAX_FORMATTER_CURRENCIES) byCurrency.clear();
       byCurrency.set(currency, entry);
     }
-    return entry.format(
-      amountForDisplay(money, entry.decimal, displayMode, mode)
-    );
+    return entry.format(amountForDisplay(money, entry.decimal, displayMode));
   };
 }
 
 /**
  * The amount to display: `money.amount` when its minor unit is a power of
  * ten (`decimal`), else rounded to a whole minor unit, which Intl can't
- * express, with the display's rounding mode. `fallback` is used for a mode
- * Intl will reject anyway, so Intl's RangeError is what the caller sees.
+ * express, with the display's rounding mode.
  */
 function amountForDisplay(
   money: Money,
   decimal: boolean,
-  mode: CurrencyFormatOptions['roundingMode'],
-  fallback: RoundingMode
+  mode: CurrencyFormatOptions['roundingMode']
 ): string {
-  return decimal
-    ? money.amount
-    : money.round(isRoundingMode(mode) ? mode : fallback).amount;
+  return decimal ? money.amount : money.round(mode).amount;
 }
 
 /**

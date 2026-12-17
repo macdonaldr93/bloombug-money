@@ -1,13 +1,17 @@
 /**
- * Base class for every error this library throws about values and config.
- * Programming errors throw native errors instead, as Intl does:
+ * Base class for every error this library throws about values and
+ * currencies. A bad rounding mode, wherever it's given, throws
+ * InvalidRoundingModeError. Other programming mistakes throw native errors,
+ * as Intl does:
  * - TypeError: a non-Money operand (or Money where a number or currency is
  *   expected), a list for sum(), min() or max() that isn't iterable,
  *   constructing Money directly, coercing Money to a number, a rate table
- *   that isn't an object, a Mint defaultLocale that isn't a string, or
- *   format() options passed in place of locales.
+ *   that isn't an object or has two codes differing only in case, a Mint
+ *   defaultLocale that isn't a string, or format() options passed in place
+ *   of locales.
  * - RangeError: a Mint divisionPrecision that isn't an integer from 1 to
- *   1000, min() or max() of an empty list, or a locale tag Intl rejects.
+ *   1000, min() or max() of an empty list, or a locale tag or format option
+ *   Intl rejects.
  */
 export class MoneyError extends Error {
   constructor(message: string) {
@@ -61,8 +65,9 @@ export class InvalidCurrencyError extends MoneyError {
 }
 
 /**
- * A rounding mode isn't one of RoundingMode. `mode` is the value as given if
- * it is a plain code, else quoted and truncated as in the message.
+ * A rounding mode, given to a Mint, round() or format options, isn't one of
+ * RoundingMode. `mode` is the value as given if it is a plain code, else
+ * quoted and truncated as in the message.
  */
 export class InvalidRoundingModeError extends MoneyError {
   readonly mode: string;

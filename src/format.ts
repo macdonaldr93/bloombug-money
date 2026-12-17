@@ -1,4 +1,4 @@
-import type { RoundingMode } from './decimal';
+import { assertRoundingMode, type RoundingMode } from './decimal';
 
 /** Intl.NumberFormat options for money; `style` and `currency` come from the Money. */
 export type CurrencyFormatOptions = Omit<
@@ -221,15 +221,17 @@ export function amountFormatter(
 /**
  * Fills in the display defaults: the Mint's rounding mode, so displayed digits
  * are rounded the way round() would, and `signDisplay: 'negative'`, so an
- * amount that rounds to zero never shows as "-$0.00". Explicit options win.
+ * amount that rounds to zero never shows as "-$0.00". Explicit options win;
+ * an unknown `roundingMode` throws InvalidRoundingModeError.
  */
 export function withDisplayDefaults(
   options: CurrencyFormatOptions | undefined,
   mode: RoundingMode
 ): CurrencyFormatOptions {
+  const given = options?.roundingMode;
   return {
     ...options,
-    roundingMode: options?.roundingMode ?? mode,
+    roundingMode: given === undefined ? mode : assertRoundingMode(given),
     signDisplay: options?.signDisplay ?? 'negative',
   };
 }
