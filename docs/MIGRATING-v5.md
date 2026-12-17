@@ -357,10 +357,10 @@ Money('10').toJSON(); // => { amount: '10.00', currencyCode: 'USD' }
 - The package ships ESM (`dist/index.js`), CommonJS (`dist/index.cjs`) and
   types for both, through `exports`. Deep imports into `dist` aren't
   supported.
-- On Node 22.12 or later, `require()` and `import` both load the ESM build, so
-  an app that uses both gets one copy of the library. Setups that still load
-  both builds, such as older Node or bundlers that resolve `require` to the
-  CommonJS file, get two copies whose Money and errors don't recognise each
-  other: pass `toJSON()` between them, not Money.
+- On Node 22.12 or later, and in bundlers such as webpack, Vite, Rollup and
+  esbuild, `require()` and `import` both load the ESM build, so an app that
+  uses both gets one copy of the library. Setups that still load both builds,
+  such as Node before 22.12, get two copies whose Money and errors don't
+  recognise each other: pass `toJSON()` between them, not Money.
 - bigdecimal.js is no longer a dependency or part of the API; the package has
   no runtime dependencies.

@@ -91,8 +91,8 @@ once 5.0.0 is published.
 - No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
   of bigdecimal.js. `Mint` and `Money` together are about 6.4 kB minified and
   brotlied, down from 14.3 kB.
-- `require()` loads the ESM build on Node 22.12+ (the `module-sync` export
-  condition), so `require` and `import` share one copy of the library.
+- `require()` loads the ESM build on Node 22.12+ and in bundlers that read the
+  `module` condition, so `require` and `import` share one copy of the library.
 
 ### Removed
 
