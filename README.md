@@ -52,10 +52,27 @@ fallback for older browsers.
 Ships ESM, CommonJS and TypeScript types, with no runtime dependencies: `Mint`
 and `Money` together are about 5.8 kB minified and brotlied.
 
+## Performance
+
+Measured on an Apple M5 Pro with Node 24, against v4.1.0, dinero.js,
+currency.js, big.js and plain numbers:
+
+- A 50-line cart (line totals, tax, total, all formatted) takes about 28 µs.
+- `format()` is 2.2× faster than in v4, and a reusable `mint.formatter()` is
+  3.1× faster, as fast as a cached `Intl.NumberFormat`.
+- `sum()` adds 1,000 amounts in under 10 µs.
+- Each `Money` value retains 152 bytes.
+
+Parsing and arithmetic are slower than in v4, because v5 validates and
+freezes every value and keeps its exact decimal string. See [Performance](./docs/PERFORMANCE.md) for every scenario, where
+other libraries are faster, and how to rerun the benchmarks.
+
 ## Docs
 
 - [Guide and API](https://macdonaldr93.github.io/bloombug-money/#/)
 - [Upgrading from v4](./docs/MIGRATING-v5.md)
 - [Integrations](./docs/INTEGRATIONS.md): Stripe, Shopify, databases and
   server-rendered apps
+- [Performance](./docs/PERFORMANCE.md): benchmarks against v4 and other
+  libraries
 - [Examples](./examples)

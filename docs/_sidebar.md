@@ -1,3 +1,4 @@
 - [Getting started](/)
 - [Integrations](INTEGRATIONS.md)
 - [Upgrading from v4](MIGRATING-v5.md)
+- [Performance](PERFORMANCE.md)
