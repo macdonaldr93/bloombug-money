@@ -79,7 +79,7 @@ on every value, one rounding mode used everywhere, minor units per currency
 There are three pieces:
 
 - A `Currency` is plain data: `{ isoCode: 'USD', exponent: 2 }`. Every ISO 4217
-  currency is exported.
+  currency with a minor unit is exported.
 - A `Mint` holds the currencies your app uses and the defaults for locale,
   rounding and division precision. It creates money.
 - `Money` is an immutable value: an amount and a currency. Its public
@@ -596,10 +596,14 @@ client, see [Integrations](INTEGRATIONS.md).
 
 ## Currencies
 
-Every ISO 4217 currency is a named export (`USD`, `EUR`, `JPY`, …), as are
-some historical currencies (`HRK`, `VEF`, …) and non-standard ones (`CUC`,
-`JEP`, `KID`, `XXX`). `currencies` holds all of them, keyed by code. The data
-is generated from the official ISO 4217 list.
+Every ISO 4217 currency with a minor unit is a named export (`USD`, `EUR`,
+`JPY`, …), as are some historical currencies (`HRK`, `VEF`, …) and
+non-standard ones (`CUC`, `JEP`, `KID`, `XXX`). `currencies` holds all of
+them, keyed by code. The data is generated from the official ISO 4217 list.
+Codes the list gives no minor unit are left out: precious metals (`XAU`,
+`XAG`, `XPD`, `XPT`), `XDR`, `XSU`, `XUA`, the bond-market units `XBA`–`XBD`
+and the testing code `XTS`. Register them as
+[custom currencies](#custom-currencies) if you need them.
 
 A currency is plain data:
 

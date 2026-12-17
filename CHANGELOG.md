@@ -86,7 +86,8 @@ once 5.0.0 is published.
   and `ResultTooLargeError`.
 - The currency list is generated from the official ISO 4217 data, adding
   `XCG`, `SLE`, `ZWG`, `XAD` and the historical `VEF` and `MRO`. Every
-  currency is a tree-shakeable named export.
+  currency is a tree-shakeable named export. Codes ISO 4217 gives no minor
+  unit, such as `XAU` and `XDR`, are left out.
 - Formatting works from the exact decimal string, uses the Mint's rounding
   mode, and never shows negative zero.
 - `mint.formatter(locales?, options?)` returns a reusable function that
