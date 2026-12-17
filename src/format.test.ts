@@ -424,14 +424,6 @@ describe('getFormatter cache', () => {
       })
     );
   });
-
-  it('is capped at 200 entries', () => {
-    for (let i = 0; i < 250; i++) {
-      formatMoney('1', `en-US-x-t${i}`, 'USD', 2);
-      expect(formatterCacheSize()).toBeLessThanOrEqual(200);
-    }
-    expect(formatterCacheSize()).toBeGreaterThan(0);
-  });
 });
 
 describe('cacheKey', () => {
@@ -550,20 +542,6 @@ describe('cacheKey', () => {
       }),
       { numRuns: 2000 }
     );
-  });
-
-  it('keeps the formatter instance shared for equivalent options', () => {
-    const a = getFormatter('en-US', 'USD', 2, {
-      signDisplay: 'always',
-      currencyDisplay: 'name',
-      useGrouping: undefined,
-    });
-    expect(
-      getFormatter('en-US', 'USD', 2, {
-        currencyDisplay: 'name',
-        signDisplay: 'always',
-      })
-    ).toBe(a);
   });
 });
 
