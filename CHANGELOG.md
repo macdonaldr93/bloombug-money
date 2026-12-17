@@ -21,6 +21,8 @@ once 5.0.0 is published.
   requiring both fields.
 - Money in different currencies can't be added, subtracted or compared; it
   throws `CurrencyMismatchError` instead of converting through the Mint.
+- `add()` and `subtract()` take Money only, not plain numbers.
+- `compareTo()` is now `compare()`, which returns exactly `-1`, `0` or `1`.
 - `multiply()` and `divide()` take numbers only; use `ratio()` to divide money
   by money. Money passed where an amount or factor belongs, as in
   `Money(money)`, `fromMinor(money)` or `multiply(money)`, throws `TypeError`.
@@ -40,6 +42,8 @@ once 5.0.0 is published.
   `roundingMode`. Rounding modes are strings named as in `Intl.NumberFormat`
   (`'halfExpand'`, `'halfEven'`, `'trunc'`, ...), and `'halfCeil'` and
   `'halfFloor'` are new.
+- `divisionPrecision` defaults to 34 significant digits instead of 16, so
+  `divide()` results that don't terminate keep more digits.
 - `Money()` with no amount throws instead of returning zero.
 - `mint.toCurrency()` is now `mint.getCurrency()`.
 - `Money` is exported as a type only: create Money through a Mint and check
@@ -52,11 +56,15 @@ once 5.0.0 is published.
 - `new Mint()` checks `defaultLocale`: a non-string throws `TypeError` and an
   invalid tag throws `RangeError`. The tag is stored canonical, so
   `mint.defaultLocale` may differ in case from what was passed.
-- `format()` takes `(locales, options)`; options in the first position throw
-  `TypeError`.
+- `format()` and `toLocaleString()` take `(locales, options)`; options in the
+  first position throw `TypeError`.
 - `MGA` and `MRU` now follow ISO 4217 (exponent 2, base 10). `ANG`, `BGN`,
   `HRK`, `SLL` and `ZWL` moved to the historical group, and `VED` is now the
-  current Venezuelan bolívar digital.
+  current Venezuelan bolívar digital. `XXX` moved to the non-standard group.
+- Custom currencies are checked when the Mint is created: `isoCode` must equal
+  the key it's registered under, `base` is optional (default 10) and may only
+  have 2 and 5 as prime factors, and the Mint stores each definition frozen,
+  copying it unless it's already a frozen plain object.
 - Requires Node 22 or later. The package ships ESM and CommonJS through
   `exports`; deep imports into `dist` aren't supported.
 
