@@ -73,6 +73,9 @@ const CURRENCY: unique symbol = Symbol('currency');
 /** Resolves a currency through a Money's Mint from module code; never exported. */
 const RESOLVE: unique symbol = Symbol('resolve');
 
+/** Keys Money's brand check; never exported. */
+const IS_MONEY: unique symbol = Symbol('isMoney');
+
 /** Proves a constructor call came from createMoney(); never exported. */
 const CREATE_TOKEN: unique symbol = Symbol('createMoney');
 
@@ -127,7 +130,7 @@ export class Money {
   // ── comparison
   equals(other: Money): boolean {
     return (
-      other instanceof Money &&
+      isMoney(other) &&
       sameCurrency(this.currency, other.currency) &&
       compare(this[VALUE], other[VALUE]) === 0
     );
@@ -378,6 +381,13 @@ export class Money {
       : `Money ${inspect(fields, options)}`;
   }
 
+  /**
+   * @internal True only for objects this constructor initialised: only code
+   * in this class body can test for #mint. Read once into isMoney().
+   */
+  static readonly [IS_MONEY] = (value: unknown): value is Money =>
+    typeof value === 'object' && value !== null && #mint in value;
+
   /** @internal This Money's Mint's currency for `to`, for registeredCurrency(). */
   [RESOLVE](to: Currency | string): Currency {
     return this.#mint.getCurrency(to);
@@ -388,8 +398,7 @@ export class Money {
   }
 
   #assertSameCurrency(other: Money): void {
-    if (!(other instanceof Money))
-      throw new TypeError('Expected a Money value');
+    if (!isMoney(other)) throw new TypeError('Expected a Money value');
     assertSameCurrency(this.currency, other.currency);
   }
 }
@@ -449,7 +458,7 @@ function checkItem(
   target: Currency | undefined,
   mint: Mint
 ): Currency {
-  if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
+  if (!isMoney(item)) throw new TypeError('Expected a Money value');
   const currency = target ?? mint.getCurrency(item.currency);
   assertSameCurrency(currency, item.currency);
   return currency;
@@ -464,7 +473,7 @@ export function registeredCurrency(
   money: Money,
   to: Currency | string
 ): Currency {
-  if (!(money instanceof Money)) throw new TypeError('Expected a Money value');
+  if (!isMoney(money)) throw new TypeError('Expected a Money value');
   return money[RESOLVE](to);
 }
 
@@ -489,8 +498,7 @@ export function moneyFormatter(
     { format: (amount: string) => string; decimal: boolean }
   >();
   return (money) => {
-    if (!(money instanceof Money))
-      throw new TypeError('Expected a Money value');
+    if (!isMoney(money)) throw new TypeError('Expected a Money value');
     const { currency } = money;
     let entry = byCurrency.get(currency);
     if (entry === undefined) {
@@ -529,13 +537,14 @@ function amountForDisplay(
 }
 
 /**
- * True for Money created by this copy of the library. It is an instanceof
- * check, so Money from a duplicate install of the package is not accepted
- * here or anywhere else.
+ * True for Money created by this copy of the library. It is a brand check,
+ * so neither an object that only inherits from Money nor Money from a
+ * duplicate install of the package is accepted here or anywhere else.
+ * Bound once so calls reach the check directly; marked pure so bundlers can
+ * still drop Money when nothing uses it.
  */
-export function isMoney(value: unknown): value is Money {
-  return value instanceof Money;
-}
+export const isMoney: (value: unknown) => value is Money =
+  /* @__PURE__ */ (() => Money[IS_MONEY])();
 
 /**
  * Creates Money from an already-validated value. Only Mint and Money call this.
@@ -566,7 +575,7 @@ export function parseScalar(value: Scalar): Decimal {
 }
 
 function rejectMoney(value: Scalar): Scalar {
-  if (typeof value === 'object' && (value as unknown) instanceof Money) {
+  if (isMoney(value)) {
     throw new TypeError(
       'Expected a number, string or bigint, not Money. To divide money by money, use ratio().'
     );

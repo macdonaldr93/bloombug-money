@@ -231,6 +231,29 @@ describe('Money', () => {
       expect(isMoney({ amount: '1', currency: USD })).toBe(false);
     });
 
+    describe('objects that only inherit from Money', () => {
+      const real = Money('1');
+      const forged = Object.defineProperties(
+        Object.create(MoneyClass.prototype),
+        Object.getOwnPropertyDescriptors(real)
+      ) as MoneyClass;
+
+      it('rejects them in isMoney', () => {
+        expect(isMoney(Object.create(real))).toBe(false);
+        expect(isMoney(forged)).toBe(false);
+      });
+
+      it('rejects them in operations', () => {
+        expect(real.equals(forged)).toBe(false);
+        expect(() => real.add(forged)).toThrow(TypeError);
+        expect(() => real.compare(forged)).toThrow(TypeError);
+        expect(() => mint.sum([forged])).toThrow(TypeError);
+        expect(() => mint.min([forged])).toThrow(TypeError);
+        expect(() => mint.max([forged])).toThrow(TypeError);
+        expect(() => mint.formatter()(forged)).toThrow(TypeError);
+      });
+    });
+
     it('is instanceof Money for every way of making money', () => {
       const made = [
         Money('1'),
