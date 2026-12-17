@@ -91,6 +91,28 @@ describe('StaticRateProvider', () => {
     }
   );
 
+  it('looks up rates in any case', () => {
+    expect(provider.getRate('usd', 'jpy')).toBe('151.20');
+    expect(provider.getRate('Usd', 'CAD')).toBe('1.3542');
+    const p = new StaticRateProvider({ usd: { jpy: '151.20' } });
+    expect(p.getRate('USD', 'JPY')).toBe('151.20');
+    expect(p.getRate('usd', 'jpy')).toBe('151.20');
+  });
+
+  it('folds only ASCII letters', () => {
+    // 'ſ' (long s) uppercases to 'S'.
+    expect(provider.getRate('uſd', 'JPY')).toBeUndefined();
+  });
+
+  it('rejects keys that differ only in case', () => {
+    expect(
+      () => new StaticRateProvider({ USD: { JPY: '1' }, usd: { CAD: '2' } })
+    ).toThrow(new TypeError("Rate table has both 'USD' and 'usd'"));
+    expect(
+      () => new StaticRateProvider({ USD: { JPY: '1', jpy: '2' } })
+    ).toThrow(new TypeError("Rates for 'USD' have both 'JPY' and 'jpy'"));
+  });
+
   it.each([null, 'USD', 42, []])('rejects a non-object row %j', (row) => {
     expect(
       () =>
@@ -164,6 +186,12 @@ describe('Exchange', () => {
     const yen = exchange.convert(Money('19.99', 'USD'), 'JPY');
     expect(yen.currency.isoCode).toBe('JPY');
     expect(yen.amount).toBe('3022.488');
+  });
+
+  it('converts to a code in any case', () => {
+    const yen = exchange.convert(Money('19.99', 'usd'), 'jpy');
+    expect(yen.currency).toBe(JPY);
+    expect(yen.toJSON()).toEqual({ amount: '3022.488', currencyCode: 'JPY' });
   });
 
   it('accepts a Currency object as the target', () => {
