@@ -162,6 +162,10 @@ export function parseDecimal(input: unknown): Decimal {
  * like 1e-999999999 is rejected without expanding anything.
  */
 function parseString(text: string, input: unknown): Decimal {
+  if (text.length <= FAST_LENGTH) {
+    const value = parseShortPlain(text);
+    if (value !== undefined) return value;
+  }
   const match = DECIMAL.exec(text);
   if (match === null) throw new InvalidAmountError(input);
   const [, sign, integer, fraction = '', exponent = '0'] = match;
@@ -169,6 +173,42 @@ function parseString(text: string, input: unknown): Decimal {
   if (Math.abs(scale) > MAX_SCALE) throw tooLargeOrPrecise(input);
   const magnitude = BigInt(integer + fraction);
   return guard(decimal(sign === '-' ? -magnitude : magnitude, scale), input);
+}
+
+/** Longest input parseShortPlain() reads: a sign, a point and 15 digits. */
+const FAST_LENGTH = 17;
+
+/**
+ * Plain decimals of at most 15 digits, like '-19.99', '.5' or '5.', read
+ * without the regex: the digits add up exactly in a number, and are far
+ * inside the size limits. Undefined for anything else (an exponent, more
+ * digits, no digits, any other character), which the regex then decides.
+ */
+function parseShortPlain(text: string): Decimal | undefined {
+  const length = text.length;
+  const first = text.charCodeAt(0);
+  const negative = first === 45; /* '-' */
+  let i = negative || first === 43 /* '+' */ ? 1 : 0;
+  let n = 0;
+  let digits = 0;
+  let point = -1;
+  for (; i < length; i++) {
+    const c = text.charCodeAt(i);
+    if (c >= 48 && c <= 57) {
+      n = n * 10 + (c - 48);
+      digits++;
+    } else if (c === 46 /* '.' */ && point < 0) {
+      point = i;
+    } else {
+      return undefined;
+    }
+  }
+  if (digits === 0 || digits > 15) return undefined;
+  const magnitude = BigInt(n);
+  return decimal(
+    negative ? -magnitude : magnitude,
+    point < 0 ? 0 : length - point - 1
+  );
 }
 
 function tooLargeOrPrecise(input: unknown): InvalidAmountError {

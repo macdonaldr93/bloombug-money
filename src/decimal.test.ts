@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import {
   alignedCoefficients,
   assertRoundingMode,
@@ -265,6 +266,49 @@ describe('parseDecimal edge cases', () => {
     '1e1234567890',
   ])('rejects %j', (input) => {
     expect(() => d(input)).toThrow(InvalidAmountError);
+  });
+
+  it.each([
+    ['999999999999999', 999999999999999n, 0],
+    ['-9999999999999999', -9999999999999999n, 0],
+    ['+.999999999999999', 999999999999999n, 15],
+    ['0.000000000000001', 1n, 15],
+    ['-12345678901234.5678', -123456789012345678n, 4],
+    ['-0.', 0n, 0],
+    ['+0', 0n, 0],
+  ] as const)(
+    '%s is coefficient %s at scale %d around the 15-digit boundary',
+    (input, coefficient, scale) => {
+      expect(decimalParts(d(input))).toEqual({ coefficient, scale });
+    }
+  );
+
+  it.each(['-.', '+.', '1..', '..1', '+-1', '-+1', '1-', '1.2.', '1_0', '١'])(
+    'rejects short input %j',
+    (input) => {
+      expect(() => d(input)).toThrow(InvalidAmountError);
+    }
+  );
+
+  it('reads every plain decimal as its digits over 10^(fraction length)', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom('', '-', '+'),
+        fc.stringMatching(/^\d{0,12}$/),
+        fc.option(fc.stringMatching(/^\d{0,12}$/)),
+        (sign, integer, fraction) => {
+          const text = `${sign}${integer}${fraction === null ? '' : `.${fraction}`}`;
+          const digits = integer + (fraction ?? '');
+          fc.pre(digits !== ''); // no digits: rejected, tested above
+          const magnitude = BigInt(digits);
+          expect(decimalParts(d(text))).toEqual({
+            coefficient: sign === '-' ? -magnitude : magnitude,
+            scale: fraction?.length ?? 0,
+          });
+        }
+      ),
+      { numRuns: 2000 }
+    );
   });
 
   it('takes safe and unsafe integers, and floats, from numbers', () => {
