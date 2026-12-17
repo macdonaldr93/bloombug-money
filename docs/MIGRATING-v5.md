@@ -100,8 +100,9 @@ new Mint({ currencies: { USD }, defaultLocale: 'en-gb' }).defaultLocale; // => '
 new Mint({ currencies: { USD }, defaultLocale: 'not a locale' }); // throws RangeError
 ```
 
-`initGlobalMint` is gone. Export a Mint from a module of your own and import
-it where you need it.
+`initGlobalMint` is gone. Export a Mint's methods from a module of your own
+and import them where you need them; see [TypeScript](README.md#typescript)
+for the pattern, which also exports the `Money` type.
 
 ## Amounts are major units
 

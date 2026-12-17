@@ -253,12 +253,14 @@ export default async function Page({ params }) {
 'use client';
 
 import type { MoneyV2 } from '@bloombug/money';
-import { mint } from '@/lib/money';
+import { fromJSON } from '@/lib/money';
 
 export function Price({ price }: { price: MoneyV2 }) {
-  return <span>{mint.fromJSON(price).format()}</span>;
+  return <span>{fromJSON(price).format()}</span>;
 }
 ```
+
+`lib/money.ts` is the app module from [TypeScript](README.md#typescript).
 
 ### Format the same way on both sides
 

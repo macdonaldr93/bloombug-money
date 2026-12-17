@@ -13,6 +13,7 @@ import {
   UnknownCurrencyError,
   USD,
 } from '../src';
+import * as app from './fixtures/money';
 
 const mint = new Mint({ currencies: { USD }, defaultCurrency: USD });
 const price = mint.Money('19.99');
@@ -55,6 +56,14 @@ describe('Money', () => {
     expectTypeOf(price.formatToParts()).toEqualTypeOf<
       Intl.NumberFormatPart[]
     >();
+  });
+});
+
+describe('An app module', () => {
+  it('exports Money as both the factory and the type', () => {
+    const total: app.Money = app.Money('1');
+    expectTypeOf(total).toEqualTypeOf<Money>();
+    expectTypeOf(app.fromMinor(100)).toEqualTypeOf<app.Money>();
   });
 });
 

@@ -126,6 +126,37 @@ Money('30', 'CAD').format(); // => 'CA$30.00'
 The Mint's methods are bound, so destructuring them (`const { Money } = mint`)
 is safe. A Mint is frozen once created.
 
+### TypeScript
+
+Create the Mint once, in a module of your own, and export its methods with
+the `Money` type under the same name:
+
+```ts
+// money.ts
+import { Mint, CAD, USD, type Money as MoneyType } from '@bloombug/money';
+
+const mint = new Mint({ currencies: { CAD, USD }, defaultCurrency: USD });
+
+export const { Money, fromMinor, fromJSON } = mint;
+export type Money = MoneyType;
+```
+
+`import { Money } from './money'` then gives you the factory and the type:
+
+```ts no-run
+import { Money } from './money';
+
+function withTax(price: Money): Money {
+  return price.multiply('1.13').round();
+}
+
+const total: Money = withTax(Money('19.99'));
+```
+
+Don't import `type Money` from the package into a file that also destructures
+`Money` from a Mint: the two declarations share a name, and TypeScript
+rejects the file (error TS2440).
+
 ### Mint options
 
 | Option              | Default        | Meaning                                                            |
@@ -247,7 +278,8 @@ minor unit but never rounded, so `Money('29.999').amount` is `'29.999'`.
 Use `isMoney(value)` to check whether something is Money from this package.
 `Money` values can't be constructed with `new`; always go through a Mint. The
 package exports `Money` as a TypeScript type only, for annotations such as
-`(price: Money) => string`.
+`(price: Money) => string`; see [TypeScript](#typescript) to use it next to
+the `Money` factory.
 
 ## Arithmetic and comparison
 
