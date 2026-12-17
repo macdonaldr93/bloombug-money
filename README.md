@@ -54,22 +54,21 @@ and `Money` together are about 6.4 kB minified and brotlied.
 
 ## Performance
 
-Measured on an Apple M5 Pro with Node 24, against v4.1.0, dinero.js,
-currency.js, big.js and plain numbers:
+Measured on an Apple M5 Pro with Node 24, against dinero.js, currency.js,
+big.js and plain numbers:
 
 - A 50-line cart (line totals, tax, total, all formatted) takes about 21 µs,
-  1.8× faster than v4.
-- `format()` is 2.2× faster than in v4, and a reusable `mint.formatter()` is
-  3.2× faster, as fast as a cached `Intl.NumberFormat`.
-- Parsing is 1.3× faster than v4 and dinero.js, `toMinor()` matches
-  dinero.js, and `split()` is 6× faster than dinero.js's `allocate`.
-- `add()` is 1.9× faster than in v4, and `sum()` adds 1,000 amounts in about
-  9 µs.
+  1.9× faster than dinero.js and 2.6× faster than currency.js.
+- A reusable `mint.formatter()` is within 5% of a cached `Intl.NumberFormat`.
+- Parsing is 1.3× faster than dinero.js, `toMinor()` matches it, and
+  `split()` is 6× faster than its `allocate`.
+- `add()` is 2.4× faster than big.js and about 6× faster than dinero.js, and
+  `sum()` adds 1,000 amounts in about 9 µs.
 - Each `Money` value retains 128 bytes, or 152 once its `amount` has been
-  read.
+  read, against 230–270 for the other libraries.
 
-Division, comparison and JSON round trips are 1.3–1.7× slower than in v4,
-because v5 validates every value and keeps exact decimals. See
+currency.js is 1.4–2.1× faster at division, comparison and `toMinor()`,
+because it works on floats and rounds every result. See
 [Performance](./docs/PERFORMANCE.md) for every scenario, where other
 libraries are faster, and how to rerun the benchmarks.
 
@@ -79,6 +78,6 @@ libraries are faster, and how to rerun the benchmarks.
 - [Upgrading from v4](./docs/MIGRATING-v5.md)
 - [Integrations](./docs/INTEGRATIONS.md): Stripe, Shopify, databases and
   server-rendered apps
-- [Performance](./docs/PERFORMANCE.md): benchmarks against v4 and other
+- [Performance](./docs/PERFORMANCE.md): benchmarks against other money
   libraries
 - [Examples](./examples)
