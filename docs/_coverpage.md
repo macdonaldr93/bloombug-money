@@ -9,6 +9,6 @@
 - Currency-safe: mixing currencies throws
 - Exact splits that add back up to the total
 - Shopify `MoneyV2` in and out
-- No dependencies, about 6.7 kB
+- No dependencies, about 6.8 kB
 
 [Get Started](#bloombugmoney)

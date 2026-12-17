@@ -126,7 +126,7 @@ once 5.0.0 is published.
   errors. `UnknownCurrencyError`'s message now reads "Currency 'EUR' isn't
   registered with this Mint".
 - No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
-  of bigdecimal.js. `Mint` and `Money` together are about 6.7 kB minified and
+  of bigdecimal.js. `Mint` and `Money` together are about 6.8 kB minified and
   brotlied, down from 14.3 kB.
 - `require()` loads the ESM build in Node and in bundlers that read the
   `module` condition, so `require` and `import` share one copy of the library.

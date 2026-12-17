@@ -18,7 +18,7 @@ Exact, immutable money for JavaScript and TypeScript, with human- and API-friend
   total.
 - **API- and database-ready.** Values use the same `{ amount, currencyCode }`
   shape as Shopify's `MoneyV2`.
-- **Small.** No dependencies, and `Mint` and `Money` are about 6.7 kB
+- **Small.** No dependencies, and `Mint` and `Money` are about 6.8 kB
   minified and brotlied. Works in modern browsers and Node 22.12+.
 
 ```js

@@ -15,7 +15,7 @@ Works in any browser or runtime with native `BigInt`, ES2022 and
 fallback for older browsers.
 
 The package ships ESM, CommonJS and TypeScript types, with no runtime
-dependencies: `Mint` and `Money` together are about 6.7 kB minified and
+dependencies: `Mint` and `Money` together are about 6.8 kB minified and
 brotlied. Upgrading from v4? Read the
 [migration guide](MIGRATING-v5.md). Working with Stripe, Shopify or a database?
 Read [Integrations](INTEGRATIONS.md).
