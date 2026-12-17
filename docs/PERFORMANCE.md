@@ -9,17 +9,24 @@ and anyone can rerun them.
 
 - **Formatting is the big win over v4.** `format()` is 2.2× faster than in
   4.1.0, and a reusable `mint.formatter()` is 3.2× faster, as fast as
-  calling a cached `Intl.NumberFormat` on a plain number.
+  calling a cached `Intl.NumberFormat` on a plain number. `format()` with
+  the same options object each time is 3.1× faster than v4, within 10% of
+  `formatter()`.
 - **A 50-line cart** (line totals, subtotal, tax, total, everything
-  formatted) runs about 41,000 times a second, 1.6× faster than v4, or 2.0×
-  with `formatter()`. That's about 24 µs per cart.
+  formatted) runs about 47,000 times a second, 1.8× faster than v4, or 2.3×
+  with `formatter()`. That's about 21 µs per cart.
+- **Parsing, `toMinor()` and `split()` beat dinero.js.** Parsing decimal
+  strings is 1.3× faster than v4 and dinero.js, `toMinor()` matches
+  dinero.js and is 7.8× faster than v4, and `split()` is 6× faster than
+  dinero.js's `allocate`.
 - **`add()` is 1.9× faster than v4**, and `sum()` adds 1,000 amounts in
-  under 10 µs, 2.2× faster than chaining `add()`.
-- **Some raw operations are still slower than v4.** Parsing, `divide`,
-  `compare` and JSON round trips take 1.3–1.7× as long as in 4.1.0, and
-  `multiply` is 6% slower. Every v5 value is validated and keeps an exact
-  decimal, while v4 kept a `BigDecimal` in minor units with fewer checks and
-  converted to floats for output. See [Trade-offs](#trade-offs).
+  about 9 µs, 2.2× faster than chaining `add()`. `multiply` is 1.4× faster
+  than v4.
+- **Some raw operations are still slower than v4.** `divide`, `compare` and
+  JSON round trips take 1.3–1.7× as long as in 4.1.0. Every v5 value is
+  validated and keeps an exact decimal, while v4 kept a `BigDecimal` in
+  minor units with fewer checks and converted to floats for output. See
+  [Trade-offs](#trade-offs).
 - **Each `Money` retains 128 bytes**, or 152 once its `amount` string has
   been read, against 113 for v4 and 230–270 for dinero.js, currency.js and
   big.js.
@@ -34,7 +41,7 @@ scenario, often by an order of magnitude, and got 9 of 1,000 roundings wrong in 
   `import`, not Vite's module runner, so library calls carry no extra
   wrapping.
 - **What ships:** `@bloombug/money` 5 is loaded from the built
-  `dist/index.js`, at commit `34678cc`.
+  `dist/index.js`, at commit `c34e461`.
 - **Inputs:** 1,000 fixed decimal strings from `0.00` to `99999.99`, and a
   fixed 50-line cart with quantities from 1 to 5. Most scenarios process all
   1,000 values per call, so 1,000 calls/s is a million operations a second.
@@ -44,7 +51,7 @@ scenario, often by an order of magnitude, and got 9 of 1,000 roundings wrong in 
 - **Runs:** the full suite ran twice back to back; tables show the mean of
   the two. Every row agreed within 10% between runs, most within 5%.
 - **Machine:** Apple M5 Pro, 48 GB, macOS 27.0.1, Node v24.20.0. Measured
-  on 2026-12-16.
+  on 2026-12-17.
 
 Libraries, at exact versions:
 
@@ -75,133 +82,133 @@ fast.
 
 | Library                    | Calls/s | Relative to v5 |
 | -------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat |  36,700 |          2.70× |
-| @bloombug/money 4.1.0      |  22,900 |          1.68× |
-| dinero.js 2.0.2 (number)   |  22,800 |          1.67× |
-| dinero.js 2.0.2 (bigint)   |  21,000 |          1.54× |
-| big.js 7.0.1               |  13,600 |          1.00× |
-| @bloombug/money 5          |  13,600 |          1.00× |
-| currency.js 2.0.4          |   3,030 |          0.22× |
+| number + Intl.NumberFormat |  40,000 |          1.31× |
+| @bloombug/money 5          |  30,500 |          1.00× |
+| @bloombug/money 4.1.0      |  23,000 |          0.76× |
+| dinero.js 2.0.2 (number)   |  22,900 |          0.75× |
+| dinero.js 2.0.2 (bigint)   |  21,200 |          0.70× |
+| big.js 7.0.1               |  13,800 |          0.45× |
+| currency.js 2.0.4          |   3,070 |          0.10× |
 
 ### add 1,000 amounts
 
 | Library                    |   Calls/s | Relative to v5 |
 | -------------------------- | --------: | -------------: |
-| number + Intl.NumberFormat | 1,740,000 |         35.10× |
-| @bloombug/money 5, `sum()` |   108,000 |          2.19× |
-| @bloombug/money 5          |    49,600 |          1.00× |
-| @bloombug/money 4.1.0      |    26,500 |          0.53× |
-| big.js 7.0.1               |    21,600 |          0.44× |
+| number + Intl.NumberFormat | 1,800,000 |         35.52× |
+| @bloombug/money 5, `sum()` |   112,000 |          2.22× |
+| @bloombug/money 5          |    50,600 |          1.00× |
+| @bloombug/money 4.1.0      |    26,100 |          0.52× |
+| big.js 7.0.1               |    21,500 |          0.43× |
 | dinero.js 2.0.2 (number)   |     8,390 |          0.17× |
-| dinero.js 2.0.2 (bigint)   |     7,420 |          0.15× |
-| currency.js 2.0.4          |     3,950 |          0.08× |
+| dinero.js 2.0.2 (bigint)   |     7,450 |          0.15× |
+| currency.js 2.0.4          |     3,920 |          0.08× |
 
 ### multiply 1,000 amounts by 1.13, round to cents
 
 | Library                    | Calls/s | Relative to v5 |
 | -------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat | 152,000 |         20.96× |
-| @bloombug/money 4.1.0      |   7,710 |          1.06× |
-| @bloombug/money 5          |   7,250 |          1.00× |
-| big.js 7.0.1               |   7,020 |          0.97× |
-| currency.js 2.0.4          |   4,550 |          0.63× |
-| dinero.js 2.0.2 (bigint)   |   3,860 |          0.53× |
-| dinero.js 2.0.2 (number)   |   3,180 |          0.44× |
+| number + Intl.NumberFormat | 154,000 |         14.25× |
+| @bloombug/money 5          |  10,800 |          1.00× |
+| @bloombug/money 4.1.0      |   7,780 |          0.72× |
+| big.js 7.0.1               |   6,980 |          0.65× |
+| currency.js 2.0.4          |   4,610 |          0.43× |
+| dinero.js 2.0.2 (bigint)   |   3,870 |          0.36× |
+| dinero.js 2.0.2 (number)   |   3,180 |          0.29× |
 
 ### divide 1,000 amounts by 3, round to cents
 
 | Library                    | Calls/s | Relative to v5 |
 | -------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat | 124,000 |         55.00× |
-| currency.js 2.0.4          |   3,980 |          1.76× |
-| @bloombug/money 4.1.0      |   3,750 |          1.66× |
+| number + Intl.NumberFormat | 123,000 |         54.33× |
+| currency.js 2.0.4          |   3,970 |          1.76× |
+| @bloombug/money 4.1.0      |   3,830 |          1.69× |
 | @bloombug/money 5          |   2,260 |          1.00× |
-| big.js 7.0.1               |   1,240 |          0.55× |
+| big.js 7.0.1               |   1,230 |          0.54× |
 
 ### compare 1,000 pairs
 
 | Library                    | Calls/s | Relative to v5 |
 | -------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat | 174,000 |          2.05× |
-| currency.js 2.0.4          | 166,000 |          1.96× |
-| @bloombug/money 4.1.0      | 109,000 |          1.29× |
-| @bloombug/money 5          |  84,700 |          1.00× |
-| big.js 7.0.1               |  45,900 |          0.54× |
-| dinero.js 2.0.2 (number)   |   7,460 |          0.09× |
-| dinero.js 2.0.2 (bigint)   |   7,220 |          0.09× |
+| number + Intl.NumberFormat | 172,000 |          2.14× |
+| currency.js 2.0.4          | 168,000 |          2.09× |
+| @bloombug/money 4.1.0      | 109,000 |          1.35× |
+| @bloombug/money 5          |  80,500 |          1.00× |
+| big.js 7.0.1               |  45,700 |          0.57× |
+| dinero.js 2.0.2 (number)   |   7,360 |          0.09× |
+| dinero.js 2.0.2 (bigint)   |   7,290 |          0.09× |
 
 ### split 1,000 amounts three ways
 
 | Library                    | Calls/s | Relative to v5 |
 | -------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat |   5,890 |          4.19× |
-| dinero.js 2.0.2 (number)   |   1,720 |          1.22× |
-| dinero.js 2.0.2 (bigint)   |   1,590 |          1.13× |
-| @bloombug/money 5          |   1,400 |          1.00× |
-| currency.js 2.0.4          |   1,240 |          0.88× |
-| big.js 7.0.1               |     443 |          0.32× |
+| @bloombug/money 5          |  10,600 |          1.00× |
+| number + Intl.NumberFormat |   6,160 |          0.58× |
+| dinero.js 2.0.2 (number)   |   1,760 |          0.17× |
+| dinero.js 2.0.2 (bigint)   |   1,590 |          0.15× |
+| currency.js 2.0.4          |   1,240 |          0.12× |
+| big.js 7.0.1               |     445 |          0.04× |
 
 ### convert 1,000 amounts to minor units
 
 | Library                    | Calls/s | Relative to v5 |
 | -------------------------- | ------: | -------------: |
-| currency.js 2.0.4          | 258,000 |          8.53× |
-| number + Intl.NumberFormat | 230,000 |          7.58× |
-| dinero.js 2.0.2 (number)   | 181,000 |          5.96× |
-| dinero.js 2.0.2 (bigint)   | 175,000 |          5.77× |
-| @bloombug/money 5          |  30,300 |          1.00× |
-| @bloombug/money 4.1.0      |  23,200 |          0.77× |
-| big.js 7.0.1               |   6,210 |          0.21× |
+| currency.js 2.0.4          | 256,000 |          1.38× |
+| number + Intl.NumberFormat | 228,000 |          1.23× |
+| @bloombug/money 5          | 186,000 |          1.00× |
+| dinero.js 2.0.2 (bigint)   | 181,000 |          0.97× |
+| dinero.js 2.0.2 (number)   | 174,000 |          0.94× |
+| @bloombug/money 4.1.0      |  23,700 |          0.13× |
+| big.js 7.0.1               |   6,310 |          0.03× |
 
 ### format 1,000 amounts, en-US
 
 | Library                          | Calls/s | Relative to v5 |
 | -------------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat       |   5,010 |          1.47× |
-| @bloombug/money 5, `formatter()` |   5,010 |          1.47× |
-| big.js 7.0.1                     |   3,430 |          1.01× |
-| @bloombug/money 5                |   3,410 |          1.00× |
-| currency.js 2.0.4                |   2,840 |          0.83× |
-| dinero.js 2.0.2 (number)         |   2,170 |          0.64× |
-| dinero.js 2.0.2 (bigint)         |   2,000 |          0.59× |
-| @bloombug/money 4.1.0            |   1,560 |          0.46× |
+| number + Intl.NumberFormat       |   5,210 |          1.52× |
+| @bloombug/money 5, `formatter()` |   4,990 |          1.45× |
+| big.js 7.0.1                     |   3,450 |          1.01× |
+| @bloombug/money 5                |   3,430 |          1.00× |
+| currency.js 2.0.4                |   2,860 |          0.83× |
+| dinero.js 2.0.2 (number)         |   2,170 |          0.63× |
+| dinero.js 2.0.2 (bigint)         |   2,030 |          0.59× |
+| @bloombug/money 4.1.0            |   1,570 |          0.46× |
 
 ### format 1,000 amounts, de-DE with currencyDisplay: 'code'
 
 | Library                          | Calls/s | Relative to v5 |
 | -------------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat       |   4,880 |          2.43× |
-| @bloombug/money 5, `formatter()` |   4,850 |          2.41× |
-| big.js 7.0.1                     |   3,350 |          1.67× |
-| dinero.js 2.0.2 (number)         |   2,150 |          1.07× |
-| @bloombug/money 5                |   2,010 |          1.00× |
-| dinero.js 2.0.2 (bigint)         |   1,970 |          0.98× |
-| @bloombug/money 4.1.0            |   1,400 |          0.70× |
+| number + Intl.NumberFormat       |   5,080 |          1.14× |
+| @bloombug/money 5, `formatter()` |   4,880 |          1.10× |
+| @bloombug/money 5                |   4,440 |          1.00× |
+| big.js 7.0.1                     |   3,390 |          0.76× |
+| dinero.js 2.0.2 (number)         |   2,150 |          0.48× |
+| dinero.js 2.0.2 (bigint)         |   2,020 |          0.45× |
+| @bloombug/money 4.1.0            |   1,450 |          0.33× |
 
 ### JSON round trip of 1,000 amounts
 
 | Library                    | Calls/s | Relative to v5 |
 | -------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat |  19,700 |          4.58× |
-| @bloombug/money 4.1.0      |   6,980 |          1.62× |
-| big.js 7.0.1               |   4,720 |          1.10× |
-| currency.js 2.0.4          |   4,660 |          1.08× |
-| @bloombug/money 5          |   4,310 |          1.00× |
-| dinero.js 2.0.2 (number)   |   3,580 |          0.83× |
-| dinero.js 2.0.2 (bigint)   |     580 |          0.13× |
+| number + Intl.NumberFormat |  20,000 |          3.78× |
+| @bloombug/money 4.1.0      |   7,080 |          1.34× |
+| @bloombug/money 5          |   5,290 |          1.00× |
+| big.js 7.0.1               |   4,740 |          0.90× |
+| currency.js 2.0.4          |   4,710 |          0.89× |
+| dinero.js 2.0.2 (number)   |   3,710 |          0.70× |
+| dinero.js 2.0.2 (bigint)   |     594 |          0.11× |
 
 ### 50-line cart: line totals, subtotal, 13% tax, total, all formatted
 
 | Library                          | Calls/s | Relative to v5 |
 | -------------------------------- | ------: | -------------: |
-| number + Intl.NumberFormat       |  92,200 |          2.23× |
-| @bloombug/money 5, `formatter()` |  53,700 |          1.30× |
-| big.js 7.0.1                     |  42,300 |          1.02× |
-| @bloombug/money 5                |  41,300 |          1.00× |
-| @bloombug/money 4.1.0            |  26,600 |          0.64× |
-| dinero.js 2.0.2 (number)         |  25,700 |          0.62× |
-| dinero.js 2.0.2 (bigint)         |  24,500 |          0.59× |
-| currency.js 2.0.4                |  17,600 |          0.43× |
+| number + Intl.NumberFormat       |  93,300 |          1.97× |
+| @bloombug/money 5, `formatter()` |  62,200 |          1.31× |
+| @bloombug/money 5                |  47,400 |          1.00× |
+| big.js 7.0.1                     |  42,700 |          0.90× |
+| @bloombug/money 4.1.0            |  27,000 |          0.57× |
+| dinero.js 2.0.2 (number)         |  25,800 |          0.54× |
+| dinero.js 2.0.2 (bigint)         |  24,500 |          0.52× |
+| currency.js 2.0.4                |  18,000 |          0.38× |
 
 ## Memory
 
@@ -231,32 +238,35 @@ once every amount has been read.
 
 ## Where others are faster
 
-- **Plain numbers** are 2–55× faster at everything except formatting, where
-  `mint.formatter()` matches them. They aren't exact: multiplying by 1.13 and
+- **Plain numbers** are 1.2–54× faster at everything except `split`, where
+  v5 is 1.7× faster than the hand-rolled version, and formatting, where
+  `mint.formatter()` comes within 10% of them. They aren't exact: multiplying by 1.13 and
   rounding with `Math.round` got 9 of 1,000 values wrong, all at a half cent.
   `95950.50 × 1.13` is `108424.065`, which as a float is
   `108424.06499999999`, so it rounds to `108424.06` instead of `108424.07`.
   Adding the 1,000 amounts gives `49840995.00000001` before `toFixed(2)`
   hides it, and the cart subtotal is `13946.750000000002`. The cart's printed
   totals happened to come out right.
-- **v4** is faster at parsing, `divide`, comparison and JSON, and slightly
-  faster at `multiply`; v5 is faster at `add`, `toMinor` and formatting. v4
-  kept amounts as `BigDecimal` minor units with fewer checks, and its API was easy
-  to misuse: `Money('100')` was $1.00 because strings without a decimal point
+- **v4** is faster at `divide`, comparison and JSON; v5 is faster at
+  parsing, `add`, `multiply`, `toMinor` and formatting. v4 kept amounts as
+  `BigDecimal` minor units with fewer checks, and its API was easy to
+  misuse: `Money('100')` was $1.00 because strings without a decimal point
   were read as cents, `multiply('1.13')` multiplied by 113, and `toJSON()`
-  returned a minor-unit number. The v4 rows here use
-  the arguments that give the right answer.
-- **dinero.js** is faster at parsing and `toMinor`, because it stores integer
-  minor units and doesn't parse decimal strings at all (the bench drops the
-  decimal point by hand). Its `allocate` beats v5's `split` by 1.1–1.2×. v5 is
-  faster at `add` (about 6×), `multiply` (about 2×), `compare` (11×),
-  formatting and the cart.
-- **currency.js** is faster at `compare`, `toMinor` and `divide` because it works on floats and integer cents. It rounds every result to its
+  returned a minor-unit number. The v4 rows here use the arguments that
+  give the right answer.
+- **dinero.js** stores integer minor units, so its `toMinor` is a field
+  read; v5 matches it there because a value already at the currency's
+  scale hands back its coefficient. v5 is faster at everything else it
+  has: parsing (1.3×, though the bench drops dinero.js's decimal point by
+  hand rather than parsing), `add` (about 6×), `multiply` (about 3×),
+  `compare` (11×), `split` (6×), formatting and the cart.
+- **currency.js** is faster at `compare`, `toMinor` and `divide` because
+  it works on floats and integer cents. It rounds every result to its
   precision, two decimals by default, so `19.99 × 1.13` is `22.59`, never
   `22.5887`.
-- **big.js** matches v5 at parsing, `multiply`, en-US formatting and the
-  cart, and is faster at JSON round trips and than `format()` with options;
-  v5 is faster at `add` (2.3×), `divide`, `compare` and `split`.
+- **big.js** matches v5 at en-US formatting; v5 is faster at everything
+  else measured, including parsing (2.2×), `add` (2.4×), `split` (24×)
+  and the cart.
   It has no currencies, no allocation (the bench hand-rolls one) and no
   formatting.
 
@@ -277,7 +287,9 @@ For hot loops, two habits close most of the gap:
 
 - Use `mint.sum(list)` instead of chaining `add()`.
 - Create one `mint.formatter(locales, options)` and reuse it instead of
-  calling `format()` with options each time.
+  calling `format()` with options each time. If you do call `format()`,
+  pass the same options object rather than a new literal each time: it
+  then reuses its formatter and runs about twice as fast.
 
 ## Reproducing
 

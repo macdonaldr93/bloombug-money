@@ -57,18 +57,21 @@ and `Money` together are about 5.8 kB minified and brotlied.
 Measured on an Apple M5 Pro with Node 24, against v4.1.0, dinero.js,
 currency.js, big.js and plain numbers:
 
-- A 50-line cart (line totals, tax, total, all formatted) takes about 24 µs,
-  1.6× faster than v4.
+- A 50-line cart (line totals, tax, total, all formatted) takes about 21 µs,
+  1.8× faster than v4.
 - `format()` is 2.2× faster than in v4, and a reusable `mint.formatter()` is
   3.2× faster, as fast as a cached `Intl.NumberFormat`.
-- `add()` is 1.9× faster than in v4, and `sum()` adds 1,000 amounts in under
-  10 µs.
+- Parsing is 1.3× faster than v4 and dinero.js, `toMinor()` matches
+  dinero.js, and `split()` is 6× faster than dinero.js's `allocate`.
+- `add()` is 1.9× faster than in v4, and `sum()` adds 1,000 amounts in about
+  9 µs.
 - Each `Money` value retains 128 bytes, or 152 once its `amount` has been
   read.
 
-Parsing, division, comparison and JSON round trips are 1.3–1.7× slower than
-in v4, because v5 validates every value and keeps exact decimals. See [Performance](./docs/PERFORMANCE.md) for every scenario, where
-other libraries are faster, and how to rerun the benchmarks.
+Division, comparison and JSON round trips are 1.3–1.7× slower than in v4,
+because v5 validates every value and keeps exact decimals. See
+[Performance](./docs/PERFORMANCE.md) for every scenario, where other
+libraries are faster, and how to rerun the benchmarks.
 
 ## Docs
 
