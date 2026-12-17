@@ -102,9 +102,9 @@ describe('parseList', () => {
     ).toThrow('Malformed ISO 4217 list: unterminated entry');
   });
 
-  // These inputs took 50 s and over two minutes with the old backtracking
-  // regexes, and a few milliseconds now. The timeout catches a regression
-  // without failing on a loaded machine, so there's no wall-clock assertion.
+  // Inputs that take minutes with a backtracking regex. The timeout catches a
+  // regression without failing on a loaded machine, so there's no wall-clock
+  // assertion.
   it('fails fast on many unterminated entries', { timeout: 5000 }, () => {
     expect(() => parse(list('<CcyNtry>'.repeat(222000)))).toThrow(
       'unterminated entry'

@@ -42,7 +42,7 @@ describe('cmp', () => {
     ['-1e3', '-999.99', -1],
     ['0.001', '-1e5', 1],
   ] as const)('cmp(%s, %s) is exactly %s', (a, b, expected) => {
-    // Never -0: bigdecimal.js used to return it for equal negatives of different scale
+    // Never -0, even for equal negatives of different scale.
     expect(Object.is(cmp(d(a), d(b)), expected)).toBe(true);
   });
 });
@@ -241,7 +241,7 @@ describe('parseDecimal edge cases', () => {
       scale: 0,
     });
     expect(decimalParts(parseDecimal(2 ** 60))).toEqual({
-      coefficient: 1152921504606847000n, // String(2 ** 60), as before
+      coefficient: 1152921504606847000n, // String(2 ** 60), not 2^60 exactly
       scale: 0,
     });
     expect(decimalParts(parseDecimal(1e21))).toEqual({

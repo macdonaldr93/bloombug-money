@@ -1,7 +1,6 @@
-// Differential test: src/decimal.ts against the bigdecimal.js implementation
-// it replaced. The oracle below is that implementation, kept verbatim in
-// behaviour; every operation must give the same coefficient and scale (not just
-// the same value), so guards and printed forms can't drift either.
+// Differential test: src/decimal.ts against a reference implementation on
+// bigdecimal.js. Every operation must give the same coefficient and scale (not
+// just the same value), so guards and printed forms can't drift either.
 //
 // `npm run test:oracle` runs the same properties with many more cases.
 /// <reference types="vite/client" />
@@ -38,7 +37,7 @@ const BIG_MODES: Record<D.RoundingMode, BigRoundingMode> = {
   halfEven: BigRoundingMode.HALF_EVEN,
 };
 
-/** The bigdecimal.js-backed src/decimal.ts this module replaced. */
+/** src/decimal.ts reimplemented on bigdecimal.js. */
 const oracle = {
   parse(input: unknown): BigDecimal {
     const DECIMAL = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d{1,9})?$/;
