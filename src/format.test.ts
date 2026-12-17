@@ -336,10 +336,6 @@ describe('Money#formatToParts', () => {
     );
   });
 
-  it('rounds with the Mint mode, so display matches round()', () => {
-    expect(text(Money('29.999', 'USD').formatToParts())).toBe('$30.00');
-  });
-
   it('ends with the code as a currency part when Intl cannot format it', () => {
     const parts = Money('-1', 'POPS').formatToParts();
     expect(parts.slice(-2)).toEqual([

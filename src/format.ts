@@ -19,6 +19,7 @@ const WELL_FORMED_CURRENCY = /^[A-Za-z]{3}$/;
 /**
  * Returns a cached Intl.NumberFormat for the currency.
  * Throws RangeError for an invalid locale tag, invalid options, or a code Intl can't format.
+ * @internal Not exported from the package.
  */
 export function getFormatter(
   locales: Locales,
@@ -37,8 +38,8 @@ export function getFormatter(
 
 /**
  * format() with a locale string and no options. Keyed on the raw string, so a
- * repeat call is one Map lookup; a miss goes through getFormatter, which
- * validates the tag, so an invalid tag throws RangeError on every call.
+ * repeat call is one Map lookup. Only a formatter Intl made is stored, so an
+ * invalid tag is never a hit and throws RangeError on every call.
  */
 export function formatWithoutOptions(
   amount: string,

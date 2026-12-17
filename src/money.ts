@@ -309,21 +309,34 @@ export class Money {
     ) {
       return formatWithOptions(this.amount, locale, code, places, given, opts);
     }
-    return formatMoney(this.#displayAmount(opts), locale, code, places, opts);
+    return formatMoney(
+      amountForDisplay(this, decimal, opts.roundingMode, mode),
+      locale,
+      code,
+      places,
+      opts
+    );
   }
 
   /**
    * format() as Intl.NumberFormat parts, with the same defaults and rounding.
    * Joining the parts' values gives format()'s output; for codes Intl can't
    * format, the code is a final 'currency' part after a space literal.
+   * Throws as format() does.
+   *
+   * @example
+   * Money('19.99', 'USD').formatToParts('en-US').map((p) => p.type);
+   * // ['currency', 'integer', 'decimal', 'fraction']
    */
   formatToParts(
     locales?: string | string[],
     options?: CurrencyFormatOptions
   ): Intl.NumberFormatPart[] {
-    const opts = withDisplayDefaults(options, this.#mint.roundingMode);
+    const mode = this.#mint.roundingMode;
+    const opts = withDisplayDefaults(options, mode);
+    const decimal = minorUnitBase(this.currency) === 10;
     return formatMoneyToParts(
-      this.#displayAmount(opts),
+      amountForDisplay(this, decimal, opts.roundingMode, mode),
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
       decimalPlaces(this.currency),
@@ -367,13 +380,6 @@ export class Money {
   /** @internal This Money's Mint's currency for `to`, for registeredCurrency(). */
   [RESOLVE](to: Currency | string): Currency {
     return this.#mint.getCurrency(to);
-  }
-
-  /** The amount to display: rounded to a whole minor unit when Intl can't express it. */
-  #displayAmount(opts: CurrencyFormatOptions): string {
-    return minorUnitBase(this.currency) === 10
-      ? this.amount
-      : roundForDisplay(this, opts.roundingMode, this.#mint.roundingMode);
   }
 
   #withValue(value: Decimal, currency: Currency = this.currency): Money {
@@ -499,23 +505,26 @@ export function moneyFormatter(
       byCurrency.set(currency, entry);
     }
     return entry.format(
-      entry.decimal ? money.amount : roundForDisplay(money, displayMode, mode)
+      amountForDisplay(money, entry.decimal, displayMode, mode)
     );
   };
 }
 
 /**
- * The amount rounded to a whole minor unit with the display's rounding mode,
- * for currencies whose minor unit Intl can't express (base 5, say).
- * `fallback` is used for a mode Intl will reject anyway, so Intl's RangeError
- * is what the caller sees.
+ * The amount to display: `money.amount` when its minor unit is a power of
+ * ten (`decimal`), else rounded to a whole minor unit, which Intl can't
+ * express, with the display's rounding mode. `fallback` is used for a mode
+ * Intl will reject anyway, so Intl's RangeError is what the caller sees.
  */
-function roundForDisplay(
+function amountForDisplay(
   money: Money,
+  decimal: boolean,
   mode: CurrencyFormatOptions['roundingMode'],
   fallback: RoundingMode
 ): string {
-  return money.round(isRoundingMode(mode) ? mode : fallback).amount;
+  return decimal
+    ? money.amount
+    : money.round(isRoundingMode(mode) ? mode : fallback).amount;
 }
 
 /**
