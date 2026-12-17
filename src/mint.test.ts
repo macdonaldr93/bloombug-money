@@ -32,7 +32,7 @@ describe('Mint', () => {
       expect(error).toBeInstanceOf(InvalidCurrencyError);
       expect(error).toBeInstanceOf(MoneyError);
       expect(error).toMatchObject({
-        currency: '',
+        code: '',
         reason: 'needs at least one currency',
         message: 'Invalid Mint config: needs at least one currency',
       });
@@ -48,7 +48,7 @@ describe('Mint', () => {
             new Mint({ currencies: { USD: { isoCode: 'CAD', exponent: 2 } } })
         )
       ).toMatchObject({
-        currency: 'USD',
+        code: 'USD',
         reason: 'isoCode must equal its key',
       });
     });
@@ -132,7 +132,7 @@ describe('Mint', () => {
         thrown(() => make({ isoCode: 'X->Y', exponent: 2 }))
       ).toMatchObject({
         name: 'InvalidCurrencyError',
-        currency: '"X->Y"',
+        code: '"X->Y"',
         reason: 'isoCode must be 1-16 letters, digits or underscores',
       });
     });
@@ -142,7 +142,7 @@ describe('Mint', () => {
         thrown(() => make({ isoCode: 'XTS', exponent: 1, base: 3 }))
       ).toMatchObject({
         name: 'InvalidCurrencyError',
-        currency: 'XTS',
+        code: 'XTS',
         reason:
           'base must be an integer between 2 and 1000 whose minor units are finite decimals',
       });
@@ -239,12 +239,12 @@ describe('Mint', () => {
         thrown(() => new Mint({ currencies: { USD: bad } }))
       ).toMatchObject({
         name: 'InvalidCurrencyError',
-        currency: 'USD',
+        code: 'USD',
         reason: 'exponent must be an integer between 0 and 18',
       });
       expect(
         thrown(() => new Mint({ currencies: { USD: null as never } }))
-      ).toMatchObject({ currency: 'USD', reason: 'must be an object' });
+      ).toMatchObject({ code: 'USD', reason: 'must be an object' });
     });
 
     it('stores frozen currencies', () => {
@@ -392,7 +392,7 @@ describe('Mint', () => {
       );
       expect(error).toBeInstanceOf(InvalidCurrencyError);
       expect(error).toMatchObject({
-        currency: 'POINTS',
+        code: 'POINTS',
         reason: "isoCode differs only in case from 'points'",
       });
     });

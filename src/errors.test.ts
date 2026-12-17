@@ -165,9 +165,9 @@ describe('errors', () => {
   });
 
   describe('InvalidCurrencyError', () => {
-    it('keeps the currency and reason', () => {
+    it('keeps the code and reason', () => {
       const error = new InvalidCurrencyError('USD', 'exponent must be 0-18');
-      expect(error.currency).toBe('USD');
+      expect(error.code).toBe('USD');
       expect(error.reason).toBe('exponent must be 0-18');
       expect(error.message).toBe(
         "Invalid currency definition for 'USD': exponent must be 0-18"
@@ -176,15 +176,15 @@ describe('errors', () => {
 
     it('describes Mint-wide problems without a currency', () => {
       const error = new InvalidCurrencyError(undefined, 'no currencies');
-      expect(error.currency).toBe('');
+      expect(error.code).toBe('');
       expect(error.message).toBe('Invalid Mint config: no currencies');
     });
 
     it('describes unsafe codes safely and briefly', () => {
       const error = new InvalidCurrencyError('\u001b[31m'.repeat(1e5), 'bad');
-      expect(error.currency).not.toContain('\u001b');
+      expect(error.code).not.toContain('\u001b');
       expect(error.message).not.toContain('\u001b');
-      expect(error.currency.length).toBeLessThanOrEqual(64);
+      expect(error.code.length).toBeLessThanOrEqual(64);
       expect(error.message.length).toBeLessThan(120);
     });
   });

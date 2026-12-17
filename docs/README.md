@@ -637,7 +637,7 @@ so one `instanceof` check catches them all.
 | Error                      | When                                                                                                      |
 | -------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `InvalidAmountError`       | An amount, rate or `MoneyV2` object can't be read.                                                        |
-| `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `currency` is the key.                   |
+| `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `code` is the key.                       |
 | `InvalidRoundingModeError` | A rounding mode isn't one of the nine listed above. `mode` is the value given.                            |
 | `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                                             |
 | `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.                     |

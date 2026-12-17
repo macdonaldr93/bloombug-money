@@ -36,25 +36,24 @@ export class CurrencyMismatchError extends MoneyError {
 }
 
 /**
- * A currency definition is invalid, or the Mint has no currencies. `currency`
+ * A currency definition is invalid, or the Mint has no currencies. `code`
  * is the registry key involved (described safely), or '' for the latter.
  */
 export class InvalidCurrencyError extends MoneyError {
-  readonly currency: string;
+  readonly code: string;
 
   constructor(
-    currency: unknown,
+    code: unknown,
     readonly reason: string
   ) {
-    const plain = typeof currency === 'string' && CODE_PATTERN.test(currency);
+    const plain = typeof code === 'string' && CODE_PATTERN.test(code);
     super(
-      currency === undefined
+      code === undefined
         ? `Invalid Mint config: ${reason}`
-        : `Invalid currency definition for ${plain ? `'${currency}'` : describeInput(currency)}: ${reason}`
+        : `Invalid currency definition for ${plain ? `'${code}'` : describeInput(code)}: ${reason}`
     );
     this.name = 'InvalidCurrencyError';
-    this.currency =
-      currency === undefined ? '' : plain ? currency : describeInput(currency);
+    this.code = code === undefined ? '' : plain ? code : describeInput(code);
   }
 }
 
