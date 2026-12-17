@@ -41,6 +41,23 @@ describe('allocateMinor', () => {
     expect(allocateMinor(5n, w(3, 7), 'nearest')).toEqual([2n, 3n]);
   });
 
+  it('ranks nearest by exact remainders, however close', () => {
+    // With a = 10^50 the exact shares a / (3a + 1) and (a + 1) / (3a + 1)
+    // first differ at the 51st decimal place.
+    const a = 10n ** 50n;
+    const near = (...weights: bigint[]) => w(...weights.map(String));
+    expect(allocateMinor(1n, near(a, a + 1n, a), 'nearest')).toEqual([
+      0n,
+      1n,
+      0n,
+    ]);
+    expect(allocateMinor(-2n, near(a, a, a + 1n), 'nearest')).toEqual([
+      -1n,
+      0n,
+      -1n,
+    ]);
+  });
+
   it.each(strategies)('needs no leftover for exact shares (%s)', (strategy) => {
     expect(allocateMinor(10n, w(2, 3, 5), strategy)).toEqual([2n, 3n, 5n]);
   });
@@ -95,8 +112,8 @@ describe('allocateMinor', () => {
 
 /**
  * Shares recorded from the straightforward decimal computation on an
- * independent decimal implementation (floor each exact share at 40 digits,
- * leftovers in strategy order), for totals up to 10^20 and up to 12 weights
+ * independent decimal implementation (floor each exact share, leftovers in
+ * strategy order, 'nearest' by exact largest remainder), for totals up to 10^20 and up to 12 weights
  * with up to 60 digits at scales from -1000 to 1000, plus nearest near-ties
  * whose remainders agree to 5–60 digits. Never regenerate them from
  * allocateMinor's own output.

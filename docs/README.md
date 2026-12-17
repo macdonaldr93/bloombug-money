@@ -343,7 +343,8 @@ The leftover minor units are handed out one at a time. Pick who gets them with
 
 - `'roundRobin'` (default): first to last.
 - `'roundRobinReverse'`: last to first.
-- `'nearest'`: the shares with the largest remainders first.
+- `'nearest'`: the shares with the largest exact remainders first, ties first
+  to last.
 
 ```js
 import { Mint, USD } from '@bloombug/money';

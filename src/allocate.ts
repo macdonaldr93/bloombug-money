@@ -3,16 +3,13 @@ import { describeInput, InvalidAllocationError } from './errors';
 
 export type AllocationStrategy = 'roundRobin' | 'roundRobinReverse' | 'nearest';
 
-/** Digits kept when computing exact shares; only the integer part and remainder order matter. */
-const SHARE_SCALE = 10n ** 40n;
-
 /**
  * Splits an integer number of minor units by relative weights without losing or inventing units.
  * Each share is floored; leftover units go one at a time to non-zero-weight parts in strategy order.
  *
  * Works on integers: with the weights as aligned coefficients c, share i is
- * total·c_i / Σc, floored at 40 decimal places, exactly as the decimal
- * division would be.
+ * floor(total·c_i / Σc). Every share has the denominator Σc, so 'nearest'
+ * ranks parts by the exact remainder total·c_i mod Σc, breaking ties by index.
  */
 export function allocateMinor(
   total: bigint,
@@ -31,21 +28,14 @@ export function allocateMinor(
 
   const negative = total < 0n;
   const absTotal = negative ? -total : total;
-  // Only 'nearest' reads the remainders. Flooring the share at 40 places
-  // and then to an integer is the same as flooring it once.
   const nearest = strategy === 'nearest';
-  const scaledTotal = absTotal * SHARE_SCALE;
 
   const shares: bigint[] = [];
   const remainders: bigint[] = [];
   for (const c of coefficients) {
-    if (nearest) {
-      const exact = (scaledTotal * c) / sum;
-      shares.push(exact / SHARE_SCALE);
-      remainders.push(exact % SHARE_SCALE);
-    } else {
-      shares.push((absTotal * c) / sum);
-    }
+    const product = absTotal * c;
+    shares.push(product / sum);
+    if (nearest) remainders.push(product % sum);
   }
 
   let leftover = absTotal - shares.reduce((a, b) => a + b, 0n);
