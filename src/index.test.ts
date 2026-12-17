@@ -32,7 +32,7 @@ describe('public API', () => {
     expect(codes.sort()).toEqual(Object.keys(api.currencies).sort());
   });
 
-  it('exposes isMoney', () => {
+  it('exports isMoney as a function', () => {
     const mint = new api.Mint({ currencies: { USD: api.USD } });
     const money = mint.Money('1', 'USD');
     const lookalike = { amount: '1', currency: api.USD };

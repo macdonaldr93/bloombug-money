@@ -37,7 +37,10 @@ export interface MintConfig {
   defaultCurrency?: Currency | string;
   /** Locale tag for format() when none is given, stored canonical. Default 'en-US'. */
   defaultLocale?: string;
-  /** Significant digits used by divide() and ratio(). Default 34. */
+  /**
+   * Significant digits for divide() and ratio(): an integer from 1 to 1000,
+   * else RangeError. Default 34.
+   */
   divisionPrecision?: number;
   /** Mode for round(), divide(), ratio() and formatting. Default 'halfExpand'. */
   roundingMode?: RoundingMode;
@@ -213,9 +216,9 @@ export class Mint {
     sumMoney(list, this.#listCurrency(list, currency), this);
 
   /**
-   * The smallest Money in `list`, with the same rules as sum(): one
-   * currency, an empty list is zero(currency), and the result belongs to
-   * this Mint.
+   * The smallest Money in `list`, as a new Money of this Mint. Same rules as
+   * sum(): one currency, and an empty list is zero(currency), so
+   * MissingCurrencyError when no currency is given and there is no default.
    *
    * @example
    * min([Money('3', 'USD'), Money('1', 'USD')]).amount; // '1.00'
@@ -224,7 +227,7 @@ export class Mint {
     extremeMoney(list, this.#listCurrency(list, currency), this, -1);
 
   /**
-   * The largest Money in `list`, with the same rules as sum().
+   * The largest Money in `list`; see min().
    *
    * @example
    * max([Money('3', 'USD'), Money('1', 'USD')]).amount; // '3.00'
@@ -252,6 +255,7 @@ export class Mint {
    * Returns the registered currency for a code or currency object. A code
    * matches in any case ('usd' finds USD); an object must have the registered
    * isoCode exactly and match its exponent and base, else CurrencyMismatchError.
+   * Throws UnknownCurrencyError when nothing matches.
    */
   readonly getCurrency = (currency: Currency | string): Currency => {
     const code =

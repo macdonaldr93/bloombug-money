@@ -84,7 +84,8 @@ type Inspect = (value: unknown, options?: object) => string;
 
 /**
  * An immutable, exact amount in one currency. Create it through a Mint;
- * every operation returns new Money.
+ * every operation returns new Money. Exported as a type only; use isMoney()
+ * to test a value at runtime.
  */
 export class Money {
   /** @internal The exact value, normalised by normaliseTo(). */

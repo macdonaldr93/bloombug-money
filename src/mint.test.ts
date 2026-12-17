@@ -413,7 +413,7 @@ describe('Mint', () => {
       expect(isk.getCurrency('isk').isoCode).toBe('ISK');
     });
 
-    it('matches currency objects by exact code, as before', () => {
+    it('matches currency objects by exact code', () => {
       expect(() => mint.getCurrency({ isoCode: 'usd', exponent: 2 })).toThrow(
         UnknownCurrencyError
       );
@@ -720,16 +720,28 @@ describe('Mint', () => {
       });
     });
 
+    it('min returns the smallest value', () => {
+      const [a, b, c] = [usd('1'), usd('-2'), usd('3')];
+      expect(mint.min([a, b, c]).equals(b)).toBe(true);
+      expect(mint.min([Money('0.6', 'XB5'), Money('0.8', 'XB5')]).amount).toBe(
+        '0.6'
+      );
+    });
+
+    it('max returns the largest value', () => {
+      const [a, b, c] = [usd('1'), usd('-2'), usd('3')];
+      expect(mint.max([a, b, c]).equals(c)).toBe(true);
+      expect(mint.max([Money('0.6', 'XB5'), Money('0.8', 'XB5')]).amount).toBe(
+        '0.8'
+      );
+    });
+
     describe.each(['min', 'max'] as const)('%s', (name) => {
       const pick = (...list: ReturnType<typeof usd>[]) => mint[name](list);
 
-      it('returns the smallest or largest value', () => {
-        const [a, b, c] = [usd('1'), usd('-2'), usd('3')];
+      it('returns an equal Money for one item', () => {
+        const a = usd('1');
         expect(pick(a).equals(a)).toBe(true);
-        expect(pick(a, b, c).equals(name === 'min' ? b : c)).toBe(true);
-        expect(
-          mint[name]([Money('0.6', 'XB5'), Money('0.8', 'XB5')]).amount
-        ).toBe(name === 'min' ? '0.6' : '0.8');
       });
 
       it('keeps the first of equal values', () => {

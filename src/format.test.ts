@@ -567,7 +567,7 @@ describe('format() with a reused options object', () => {
     }
   });
 
-  it('reads each option once per call, as before', () => {
+  it('reads each option once per call', () => {
     const read = vi.fn(() => 'code' as const);
     const options = Object.defineProperty({}, 'currencyDisplay', {
       enumerable: true,
@@ -612,7 +612,7 @@ describe('format() with a reused options object', () => {
     expect(m.format('en-US', options)).toBe(first);
   });
 
-  it('accepts null options as before', () => {
+  it('accepts null options', () => {
     expect(Money('1', 'USD').format('en-US', null as never)).toBe('$1.00');
   });
 });
