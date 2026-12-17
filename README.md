@@ -21,6 +21,8 @@ Exact, immutable money for JavaScript and TypeScript, with human- and API-friend
 - **Small.** No dependencies, and `Mint` and `Money` are about 6.8 kB
   minified and brotlied. Works in modern browsers and Node 22.12+.
 
+Create a `Mint` with the currencies your app uses, then make Money from it:
+
 ```js
 import { Mint, USD, CAD } from '@bloombug/money';
 
@@ -36,12 +38,6 @@ total.toJSON(); // => { amount: '25.00', currencyCode: 'USD' }
 
 price.add(Money('10', 'CAD')); // throws CurrencyMismatchError
 ```
-
-A `Mint` holds the currencies your app uses and its defaults for locale and
-rounding, and creates Money: an exact, immutable amount in one currency.
-Unlike dinero.js, amounts are major-unit decimal strings that match `MoneyV2`
-and SQL `NUMERIC` as they are; unlike currency.js, nothing rounds unless you
-ask; and unlike big.js, every value carries its currency.
 
 ## Installation
 
