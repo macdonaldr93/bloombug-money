@@ -87,8 +87,8 @@ type Inspect = (value: unknown, options?: object) => string;
 
 /**
  * An immutable, exact amount in one currency. Create it through a Mint;
- * every operation returns Money and no two share internal state. Not frozen,
- * for speed. Exported as a type only; use isMoney() to test a value at
+ * arithmetic returns Money without changing this one, and no two share
+ * internal state. Not frozen, for speed. Exported as a type only; use isMoney() to test a value at
  * runtime.
  */
 export class Money {

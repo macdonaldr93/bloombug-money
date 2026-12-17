@@ -83,9 +83,9 @@ There are three pieces:
 - A `Mint` holds the currencies your app uses and the defaults for locale,
   rounding and division precision. It creates money.
 - `Money` is an immutable value: an amount and a currency. Its public
-  properties are read-only and every operation returns Money. It isn't
-  `Object.freeze`d, which would slow every operation, so don't write to its
-  internal properties.
+  properties are read-only, and arithmetic returns Money without changing the
+  Money it's called on. It isn't `Object.freeze`d, which would slow every
+  operation, so don't write to its internal properties.
 
 ## Getting started
 
@@ -214,9 +214,10 @@ package exports `Money` as a TypeScript type only, for annotations such as
 
 ## Arithmetic and comparison
 
-Every operation returns new Money. Adding, subtracting and comparing need both
-sides to be in the same currency; anything else throws
-`CurrencyMismatchError`. `equals()` never throws, it just returns `false`.
+Arithmetic returns Money and never changes the Money it's called on; `abs()`
+of a non-negative amount and `convert()` to the same currency return it as it
+is. Adding, subtracting and comparing need both sides to be in the same
+currency; anything else throws `CurrencyMismatchError`. `equals()` never throws, it just returns `false`.
 
 ```js
 import { Mint, CAD, USD } from '@bloombug/money';

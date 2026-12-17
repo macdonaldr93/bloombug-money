@@ -15,7 +15,7 @@ import {
  * size guards look at it.
  *
  * Invariants:
- * - Values are immutable; every operation returns a new one.
+ * - Values are immutable; no operation changes its inputs.
  * - There is no negative zero: bigint has only one 0n, so -0, -0.00 and
  *   0 × -1 all have coefficient 0n and sign 0.
  * - Parsed values have |scale| ≤ MAX_SCALE and at most MAX_DIGITS digits;
