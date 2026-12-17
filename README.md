@@ -5,9 +5,18 @@
 ![NPM](https://img.shields.io/npm/l/@bloombug/money)
 ![npm bundle size (scoped)](https://img.shields.io/bundlephobia/min/@bloombug/money)
 
-Exact, immutable money for JavaScript and TypeScript. Amounts are decimal
-strings in major units, the same shape Shopify's `MoneyV2` uses, so nothing
-is lost to floating point and nothing is converted behind your back.
+Exact, immutable money for JavaScript and TypeScript.
+
+- **Exact decimals.** `0.1 + 0.2` is exactly `0.30`, never `0.30000000000000004`.
+- **No hidden rounding.** You choose when and how to round.
+- **Currency-safe.** Mixing currencies throws instead of returning a wrong
+  total.
+- **Splits without losing a cent.** `split` and `allocate` always add back up
+  to the total.
+- **API- and database-ready.** Values use the same `{ amount, currencyCode }`
+  shape as Shopify's `MoneyV2`.
+- **Small.** No dependencies, about 5.8 kB, and works in modern browsers and
+  Node 22+.
 
 ```js
 import { Mint, USD, CAD } from '@bloombug/money';

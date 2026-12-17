@@ -4,11 +4,11 @@
 
 > Exact, immutable money for JavaScript and TypeScript
 
-- Exact decimal amounts, in major units
-- No silent currency conversion
-- Allocation that never loses a cent
-- Formatting with `Intl`, no locale files
-- ISO 4217 currencies, generated from the official list
+- Exact decimals, no floating-point drift
+- No hidden rounding
+- Currency-safe: mixing currencies throws
+- Splits without losing a cent
 - Shopify `MoneyV2` in and out
+- No dependencies, about 5.8 kB
 
 [Get Started](#bloombugmoney)
