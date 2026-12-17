@@ -66,7 +66,7 @@ jobs:
     steps:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # Node 24 bundles npm 11, which trusted publishing needs (>= 11.5.1).
+          # Node 24 bundles npm 11, which has trusted and staged publishing.
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
@@ -74,17 +74,13 @@ jobs:
         with:
           name: package
           path: release
-      - name: Check npm supports trusted publishing
+      - name: Check npm supports staged publishing
         run: |
           npm --version
-          node -e '
-            const [a, b, c] = process.argv[1].split(".").map(Number);
-            if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) {
-              console.error("npm >= 11.5.1 is required for trusted publishing");
-              process.exit(1);
-            }
-          ' "$(npm --version)"
-      - name: Publish
+          npm stage --help > /dev/null
+      # Stages the version; it goes live only when a maintainer approves it
+      # with 2FA (npm stage approve <id>, or on npmjs.com).
+      - name: Stage the release
         run: |
           set -- release/*.tgz
           if [ "$#" -ne 1 ]; then
@@ -93,4 +89,4 @@ jobs:
           fi
           tag=latest
           case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
-          npm publish "$1" --provenance --access public --ignore-scripts --tag "$tag"
+          npm stage publish "$1" --provenance --access public --ignore-scripts --tag "$tag"
