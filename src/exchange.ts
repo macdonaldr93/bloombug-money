@@ -1,6 +1,11 @@
 import type { Currency } from './currency';
 import { parseRate } from './decimal';
-import { CODE_PATTERN, InvalidAmountError, UnknownRateError } from './errors';
+import {
+  CODE_PATTERN,
+  describeInput,
+  InvalidAmountError,
+  UnknownRateError,
+} from './errors';
 import { type Money, registeredCurrency } from './money';
 
 /**
@@ -31,7 +36,7 @@ export class StaticRateProvider implements RateProvider {
     assertPlainObject(table, 'rate table');
     const fromKeys = new Map<string, string>();
     for (const [from, targets] of Object.entries(table)) {
-      assertPlainObject(targets, `rates for '${from}'`);
+      assertPlainObject(targets, `rates for ${describeInput(from)}`);
       assertNoCaseClash(fromKeys, from, 'Rate table has');
       const row = new Map<string, string>();
       const toKeys = new Map<string, string>();
@@ -40,7 +45,7 @@ export class StaticRateProvider implements RateProvider {
           throw new InvalidAmountError(rate, 'is not a rate');
         }
         parseRate(rate);
-        assertNoCaseClash(toKeys, to, `Rates for '${from}' have`);
+        assertNoCaseClash(toKeys, to, `Rates for ${describeInput(from)} have`);
         row.set(foldCase(to), String(rate));
       }
       this.#rates.set(foldCase(from), row);
@@ -88,7 +93,11 @@ function foldCase(key: string): string {
   return CODE_PATTERN.test(key) ? key.toUpperCase() : key;
 }
 
-/** Records `key` in `seen` (folded key to key), throwing TypeError if a key differing only in case is already there. */
+/**
+ * Records `key` in `seen` (folded key to key), throwing TypeError if a key
+ * differing only in case is already there. Only plain codes fold, so both
+ * keys in the message are short.
+ */
 function assertNoCaseClash(
   seen: Map<string, string>,
   key: string,

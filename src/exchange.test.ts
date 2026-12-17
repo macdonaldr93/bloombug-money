@@ -110,7 +110,23 @@ describe('StaticRateProvider', () => {
     ).toThrow(new TypeError("Rate table has both 'USD' and 'usd'"));
     expect(
       () => new StaticRateProvider({ USD: { JPY: '1', jpy: '2' } })
-    ).toThrow(new TypeError("Rates for 'USD' have both 'JPY' and 'jpy'"));
+    ).toThrow(new TypeError(`Rates for "USD" have both 'JPY' and 'jpy'`));
+  });
+
+  it('bounds table keys in error messages', () => {
+    const long = 'X'.repeat(10_000);
+    const messages = [
+      () => new StaticRateProvider({ [long]: null as never }),
+      () => new StaticRateProvider({ [long]: { A: '1', a: '1' } }),
+    ].map((fn) => {
+      try {
+        fn();
+      } catch (error) {
+        return (error as Error).message;
+      }
+      throw new Error('expected a throw');
+    });
+    for (const message of messages) expect(message.length).toBeLessThan(200);
   });
 
   it.each([null, 'USD', 42, []])('rejects a non-object row %j', (row) => {
