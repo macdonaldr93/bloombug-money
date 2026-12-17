@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- `mint.formatter()` is about six times faster to create: checking its
+  options reuses the formatter cache instead of building a new
+  `Intl.NumberFormat` every time.
+- `format()` with a new options object holding the same values, as in a React
+  render, is as fast as reusing one object.
+- The formatter caches keep what's in use: they drop the least recently used
+  formatters instead of emptying when full, keeping at least the 200 most
+  recently used and at most 400.
+- Money from another copy of the library throws a `TypeError` that names the
+  second copy, instead of "Expected a Money value".
+
 ## [5.0.0] - 2026-12-17
 
 v5 rewrites the core. See [Upgrading from v4 to v5](docs/MIGRATING-v5.md) for
@@ -162,5 +177,6 @@ once 5.0.0 is published.
 - `isMoney` is safe to call with `null` and primitives.
 - Examples and docs no longer show operations mutating Money.
 
+[Unreleased]: https://github.com/macdonaldr93/bloombug-money/compare/v5.0.0...HEAD
 [5.0.0]: https://github.com/macdonaldr93/bloombug-money/compare/v4.1.1...v5.0.0
 [4.1.1]: https://github.com/macdonaldr93/bloombug-money/compare/v4.1.0...v4.1.1

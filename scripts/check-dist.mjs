@@ -51,6 +51,15 @@ if (missing.length > 0) {
     );
   } else {
     assert.ok(cjs.Mint !== esm.Mint, 'require() should load the CJS build');
+    const one = new esm.Mint({ currencies: { USD: esm.USD } }).Money(
+      '1',
+      'USD'
+    );
+    const two = new cjs.Mint({ currencies: { USD: cjs.USD } }).Money(
+      '1',
+      'USD'
+    );
+    assert.throws(() => one.add(two), /Money from another copy/);
     console.log('require() falls back to the CommonJS build');
   }
 }

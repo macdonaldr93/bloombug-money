@@ -1,4 +1,5 @@
 import { assertRoundingMode, type RoundingMode } from './decimal';
+import { Lru } from './lru';
 
 /** Intl.NumberFormat options for money; `style` and `currency` come from the Money. */
 export type CurrencyFormatOptions = Omit<
@@ -9,9 +10,11 @@ type Locales = string | string[] | undefined;
 type Style = 'currency' | 'decimal';
 
 const MAX_CACHE = 200;
-const cache = new Map<string, Intl.NumberFormat>();
+const cache = /*#__PURE__*/ new Lru<string, Intl.NumberFormat>(MAX_CACHE);
 /** Canonical tags per locale string. Only tags Intl accepted get in: invalid ones throw first. */
-const canonicalTagCache = new Map<string, readonly string[]>();
+const canonicalTagCache = /*#__PURE__*/ new Lru<string, readonly string[]>(
+  MAX_CACHE
+);
 
 /** Intl accepts any well-formed code (three ASCII letters) and throws RangeError otherwise. */
 const WELL_FORMED_CURRENCY = /^[A-Za-z]{3}$/;
@@ -110,32 +113,27 @@ export function formatMoneyToParts(
 }
 
 /**
- * The options object format() last saw. Once it comes back, `remembered`
- * holds per currency code its formatter, then the locale, places and option
- * names and values it was made for. One options object at a time, so
- * options created per call cost an assignment and nothing is kept per object.
+ * Per currency code, the formatter format() last made with options, then the
+ * locale, places and option names and values it was made for. A call with the
+ * same names and primitive values in the same order reuses it, so an options
+ * object created per call, as in a React render, skips the cache key too.
  */
-let lastOptions: object | undefined;
-const remembered = new Map<string, unknown[]>();
+const remembered = /*#__PURE__*/ new Lru<string, unknown[]>(MAX_CACHE);
 
 /**
- * formatMoney() for a locale string and the caller's `options`. Formatting
- * many amounts with the same options object reuses its formatter without
- * building the cache key. `opts` is withDisplayDefaults(options), a fresh
- * copy: the formatter is reused only while that copy has the same option
- * names and primitive values in the same order, so mutations are seen.
+ * formatMoney() for a locale string and the caller's options. `opts` is
+ * withDisplayDefaults(options), a fresh copy, so mutations are seen.
  */
 export function formatWithOptions(
   amount: string,
   locale: string,
   currency: string,
   places: number,
-  options: object,
   opts: CurrencyFormatOptions
 ): string {
   const value = amount as Intl.StringNumericLiteral;
   const record = opts as Record<string, unknown>;
-  const seen = options === lastOptions ? remembered.get(currency) : undefined;
+  const seen = remembered.get(currency);
   if (seen !== undefined) {
     let i = 3;
     let same = seen[1] === locale && seen[2] === places;
@@ -158,18 +156,12 @@ export function formatWithOptions(
     opts,
     'currency'
   );
-  if (options !== lastOptions) {
-    lastOptions = options;
-    if (remembered.size > 0) remembered.clear();
+  const facts: unknown[] = [nf, locale, places];
+  for (const name in record) facts.push(name, record[name]);
+  if (facts.every((fact, i) => i === 0 || isStable(fact))) {
+    remembered.set(currency, facts);
   } else {
-    const facts: unknown[] = [nf, locale, places];
-    for (const name in record) facts.push(name, record[name]);
-    if (facts.every((fact, i) => i === 0 || isStable(fact))) {
-      if (remembered.size >= MAX_CACHE) remembered.clear();
-      remembered.set(currency, facts);
-    } else {
-      remembered.delete(currency);
-    }
+    remembered.delete(currency);
   }
   return nf.format(value);
 }
@@ -192,14 +184,9 @@ export function prepareFormat(
 ): PreparedFormat {
   const tags = canonicalTags(locales);
   const opts = withDisplayDefaults(options, mode);
-  // XXX is ISO 4217's "no currency"; this only checks that Intl accepts the options.
-  createFormatter(
-    tags.length > 0 ? tags : undefined,
-    'XXX',
-    2,
-    opts,
-    'currency'
-  );
+  // XXX is ISO 4217's "no currency"; this only checks that Intl accepts the
+  // options. Cached, so making formatters with the same options is cheap.
+  cachedFormatter(tags, 'XXX', 2, opts, 'currency');
   return { tags, options: opts };
 }
 
@@ -273,14 +260,12 @@ function canonicalTags(locales: Locales): readonly string[] {
   return locales === undefined ? [] : Intl.getCanonicalLocales(locales);
 }
 
-/** Gets or makes a value; a full map is emptied first, so it never holds more than MAX_CACHE. */
-function memo<T>(map: Map<string, T>, key: string, make: () => T): T {
-  let value = map.get(key);
+/** Gets or makes a value; make() runs before the set, so a throw (an invalid tag, say) caches nothing. */
+function memo<T>(cache: Lru<string, T>, key: string, make: () => T): T {
+  let value = cache.get(key);
   if (value === undefined) {
-    // make() runs before the set, so a throw (an invalid tag, say) caches nothing.
     value = make();
-    if (map.size >= MAX_CACHE) map.clear();
-    map.set(key, value);
+    cache.set(key, value);
   }
   return value;
 }

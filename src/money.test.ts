@@ -303,6 +303,22 @@ describe('Money', () => {
       expect(isMoney({ amount: '1', currency: USD })).toBe(false);
     });
 
+    it('names a second copy of the library in the error', () => {
+      // What Money from another copy looks like to this one: the shared mark, another class.
+      const other = Object.defineProperty(
+        {},
+        Symbol.for('@bloombug/money.Money'),
+        { value: true }
+      );
+      expect(isMoney(other)).toBe(false);
+      expect(() => Money('1').add(other as never)).toThrow(
+        /Money from another copy/
+      );
+      expect(() => Money('1').add({} as never)).toThrow(
+        'Expected a Money value'
+      );
+    });
+
     describe('objects that only inherit from Money', () => {
       const real = Money('1');
       const forged = Object.defineProperties(
@@ -317,7 +333,7 @@ describe('Money', () => {
 
       it('rejects them in operations', () => {
         expect(real.equals(forged)).toBe(false);
-        expect(() => real.add(forged)).toThrow(TypeError);
+        expect(() => real.add(forged)).toThrow('Expected a Money value');
         expect(() => real.compare(forged)).toThrow(TypeError);
         expect(() => mint.sum([forged])).toThrow(TypeError);
         expect(() => mint.min([forged])).toThrow(TypeError);

@@ -44,6 +44,7 @@ import {
   prepareFormat,
   withDisplayDefaults,
 } from './format';
+import { Lru } from './lru';
 import type { Mint, MoneyV2 } from './mint';
 
 export type { AllocationStrategy } from './allocate';
@@ -81,6 +82,8 @@ const CREATE_TOKEN: unique symbol = Symbol('createMoney');
 
 /** Node's util.inspect hook, read through the global registry so nothing imports node:util. */
 const INSPECT = Symbol.for('nodejs.util.inspect.custom');
+/** Shared by every copy of the library, so a copy can recognise another's Money. */
+const MONEY_MARK = /*#__PURE__*/ Symbol.for('@bloombug/money.Money');
 
 /** The subset of util.inspect that Node passes to an inspect hook. */
 type Inspect = (value: unknown, options?: object) => string;
@@ -338,7 +341,7 @@ export class Money {
       typeof given === 'object' &&
       given !== null
     ) {
-      return formatWithOptions(this.amount, locale, code, places, given, opts);
+      return formatWithOptions(this.amount, locale, code, places, opts);
     }
     return formatMoney(
       amountForDisplay(this, decimal, opts.roundingMode),
@@ -405,6 +408,11 @@ export class Money {
     throw new TypeError(NOT_A_NUMBER);
   }
 
+  /** @internal Marks Money for notMoney(), in this copy and any other. */
+  [MONEY_MARK](): boolean {
+    return true;
+  }
+
   /** Shows `Money { amount: '19.99', currencyCode: 'USD' }` in console.log() and util.inspect(). */
   [INSPECT](depth: number, options: object, inspect?: Inspect): string {
     if (depth < 0) return '[Money]';
@@ -431,7 +439,7 @@ export class Money {
   }
 
   #assertSameCurrency(other: Money): void {
-    if (!isMoney(other)) throw new TypeError('Expected a Money value');
+    if (!isMoney(other)) throw notMoney(other);
     assertSameCurrency(this.currency, other.currency);
   }
 
@@ -520,7 +528,7 @@ function checkItem(
   target: Currency | undefined,
   mint: Mint
 ): Currency {
-  if (!isMoney(item)) throw new TypeError('Expected a Money value');
+  if (!isMoney(item)) throw notMoney(item);
   const currency = target ?? mint.getCurrency(item.currency);
   assertSameCurrency(currency, item.currency);
   return currency;
@@ -535,11 +543,11 @@ export function registeredCurrency(
   money: Money,
   to: Currency | string
 ): Currency {
-  if (!isMoney(money)) throw new TypeError('Expected a Money value');
+  if (!isMoney(money)) throw notMoney(money);
   return money[RESOLVE](to);
 }
 
-/** Most currencies a reusable formatter keeps resolved at once. */
+/** Currencies a reusable formatter always keeps resolved: the most recently used. */
 const MAX_FORMATTER_CURRENCIES = 64;
 
 /**
@@ -555,12 +563,12 @@ export function moneyFormatter(
   const mode = mint.roundingMode;
   const prepared = prepareFormat(locales ?? mint.defaultLocale, options, mode);
   const displayMode = prepared.options.roundingMode;
-  const byCurrency = new Map<
+  const byCurrency = new Lru<
     Currency,
     { format: (amount: string) => string; decimal: boolean }
-  >();
+  >(MAX_FORMATTER_CURRENCIES);
   return (money) => {
-    if (!isMoney(money)) throw new TypeError('Expected a Money value');
+    if (!isMoney(money)) throw notMoney(money);
     const { currency } = money;
     let entry = byCurrency.get(currency);
     if (entry === undefined) {
@@ -572,7 +580,6 @@ export function moneyFormatter(
         ),
         decimal: minorUnitBase(currency) === 10,
       };
-      if (byCurrency.size >= MAX_FORMATTER_CURRENCIES) byCurrency.clear();
       byCurrency.set(currency, entry);
     }
     return entry.format(amountForDisplay(money, entry.decimal, displayMode));
@@ -590,6 +597,18 @@ function amountForDisplay(
   mode: CurrencyFormatOptions['roundingMode']
 ): string {
   return decimal ? money.amount : money.round(mode).amount;
+}
+
+/** The TypeError for a value that isn't Money, naming a second copy of the library when it is the cause. */
+function notMoney(value: unknown): TypeError {
+  return new TypeError(
+    typeof value === 'object' &&
+      value !== null &&
+      MONEY_MARK in value &&
+      !(value instanceof Money)
+      ? 'Expected Money from this copy of @bloombug/money, got Money from another copy; install one copy, or pass toJSON() between them'
+      : 'Expected a Money value'
+  );
 }
 
 /**

@@ -519,6 +519,18 @@ describe('Money#formatToParts', () => {
 });
 
 describe('getFormatter cache', () => {
+  it('keeps a formatter in use while one-off formatters pass the cap', () => {
+    const use = () =>
+      getFormatter('en-US', 'USD', 2, { currencyDisplay: 'code' });
+    const inUse = use();
+    const later: Intl.NumberFormat[] = [];
+    for (let i = 0; i < 1000; i++) {
+      getFormatter(`en-US-x-n${i}`, 'USD', 2);
+      if (i % 50 === 0) later.push(use());
+    }
+    expect(later.every((formatter) => formatter === inUse)).toBe(true);
+  });
+
   it('distinguishes Intl.Locale objects', () => {
     const m = Money('1234.5', 'USD');
     const fr = m.format(new Intl.Locale('fr-FR') as never);
@@ -680,6 +692,15 @@ describe('cacheKey', () => {
 
 describe('format() with a reused options object', () => {
   const plain = (text: string) => text.replace(/\s/g, ' ');
+
+  it('matches for a new options object with the same values on every call', () => {
+    const m = Money('1234.5', 'USD');
+    for (const display of ['code', 'code', 'name', 'name', 'code'] as const) {
+      expect(m.format('en-US', { currencyDisplay: display })).toBe(
+        display === 'code' ? 'USD\u00a01,234.50' : '1,234.50 US dollars'
+      );
+    }
+  });
 
   it('sees changes to the same options object', () => {
     const options: CurrencyFormatOptions = { currencyDisplay: 'code' };
@@ -924,16 +945,16 @@ describe('format() fast path', () => {
     m.formatToParts(new Intl.Locale('en-x-obj') as unknown as string);
     expect(localeTagMemoSize()).toBe(before);
     m.format('en-x-str', {});
-    expect(localeTagMemoSize()).toBe(Math.min(before + 1, 200));
+    expect(localeTagMemoSize()).toBe(Math.min(before + 1, 400));
   });
 
-  it('keeps the formatter cache and the tag memo at 200 entries', () => {
+  it('keeps the formatter cache and the tag memo at most 400 entries', () => {
     const m = Money('1', 'USD');
-    for (let i = 0; i < 250; i++) {
+    for (let i = 0; i < 500; i++) {
       m.format(`en-US-x-f${i}`);
       m.format(`en-US-x-o${i}`, { useGrouping: false });
-      expect(formatterCacheSize()).toBeLessThanOrEqual(200);
-      expect(localeTagMemoSize()).toBeLessThanOrEqual(200);
+      expect(formatterCacheSize()).toBeLessThanOrEqual(400);
+      expect(localeTagMemoSize()).toBeLessThanOrEqual(400);
     }
     expect(formatterCacheSize()).toBeGreaterThan(0);
     expect(localeTagMemoSize()).toBeGreaterThan(0);

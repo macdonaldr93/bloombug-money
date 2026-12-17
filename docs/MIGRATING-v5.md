@@ -413,5 +413,9 @@ coercing Money to a number, throw `TypeError`; an out-of-range Mint
   (`--no-experimental-require-module`) does `require()` load the CommonJS
   build, giving two copies whose Money and errors don't recognise each other:
   pass `toJSON()` between them, not Money.
+- The same holds for any two installs of the package, as with `npm link`,
+  workspaces or duplicate versions in `node_modules`: an app should have one
+  copy. Money from another copy throws a `TypeError` that says so. Run
+  `npm ls @bloombug/money` to find duplicates.
 - bigdecimal.js is no longer a dependency or part of the API; the package has
   no runtime dependencies.
