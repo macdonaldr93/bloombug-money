@@ -126,7 +126,9 @@ export class UnknownCurrencyError extends MoneyError {
 
   constructor(code: unknown) {
     const plain = typeof code === 'string' && CODE_PATTERN.test(code);
-    super(`Unknown currency ${plain ? `'${code}'` : describeInput(code)}`);
+    super(
+      `Currency ${plain ? `'${code}'` : describeInput(code)} isn't registered with this Mint`
+    );
     this.name = 'UnknownCurrencyError';
     this.code = plain ? code : describeInput(code);
   }

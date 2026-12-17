@@ -52,6 +52,8 @@ describe('Money', () => {
     expectTypeOf(price.toJSON()).toEqualTypeOf<MoneyV2>();
     expectTypeOf(price.split(3)).toEqualTypeOf<Money[]>();
     expectTypeOf(price.allocate([1, 2])).toEqualTypeOf<Money[]>();
+    const weights = [70, 30] as const;
+    expectTypeOf(price.allocate(weights)).toEqualTypeOf<Money[]>();
     expectTypeOf(price.format()).toEqualTypeOf<string>();
     expectTypeOf(price.formatToParts()).toEqualTypeOf<
       Intl.NumberFormatPart[]

@@ -322,7 +322,7 @@ describe('Mint', () => {
         new UnknownCurrencyError(isoCode)
       );
       expect(() => mint.getCurrency({ isoCode } as never)).toThrow(
-        'Unknown currency object'
+        "Currency object isn't registered with this Mint"
       );
       expect(toString).not.toHaveBeenCalled();
     });
@@ -334,7 +334,7 @@ describe('Mint', () => {
       } catch (error) {
         message = (error as Error).message;
       }
-      expect(message).toMatch(/^Unknown currency /);
+      expect(message).toMatch(/^Currency .+ isn't registered with this Mint$/);
       expect(message.length).toBeLessThan(120);
     });
   });

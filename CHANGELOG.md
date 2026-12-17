@@ -122,8 +122,9 @@ once 5.0.0 is published.
 ### Changed
 
 - `UnknownCurrencyError` and `UnknownRateError` now extend `MoneyError`, so
-  one `instanceof MoneyError` check catches them with the other errors about
-  bad values or config.
+  one `instanceof MoneyError` check catches them with the other library
+  errors. `UnknownCurrencyError`'s message now reads "Currency 'EUR' isn't
+  registered with this Mint".
 - No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
   of bigdecimal.js. `Mint` and `Money` together are about 6.7 kB minified and
   brotlied, down from 14.3 kB.

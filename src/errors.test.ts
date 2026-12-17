@@ -46,7 +46,7 @@ describe('errors', () => {
       'Cannot combine USD with CAD. Convert one of them first.'
     );
     expect(new UnknownCurrencyError('XYZ').message).toBe(
-      "Unknown currency 'XYZ'"
+      "Currency 'XYZ' isn't registered with this Mint"
     );
     expect(new UnknownRateError('USD', 'CAD').message).toBe(
       "No conversion rate known for 'USD' -> 'CAD'"
@@ -230,7 +230,7 @@ describe('errors', () => {
   describe('UnknownCurrencyError', () => {
     it('quotes plain codes', () => {
       expect(new UnknownCurrencyError('XYZ').message).toBe(
-        "Unknown currency 'XYZ'"
+        "Currency 'XYZ' isn't registered with this Mint"
       );
     });
 
@@ -241,10 +241,10 @@ describe('errors', () => {
         },
       };
       expect(new UnknownCurrencyError(hostile).message).toBe(
-        'Unknown currency object'
+        "Currency object isn't registered with this Mint"
       );
       expect(new UnknownCurrencyError('\u001b[31m').message).toBe(
-        'Unknown currency "\\u001b[31m"'
+        `Currency "\\u001b[31m" isn't registered with this Mint`
       );
       expect(
         new UnknownCurrencyError('X'.repeat(1_400_000)).message.length

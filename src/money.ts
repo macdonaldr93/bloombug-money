@@ -237,7 +237,7 @@ export class Money {
    * Splits into parts proportional to `ratios`, losing no minor units.
    * Throws InvalidAmountError for amounts that aren't whole minor units: round() first.
    */
-  allocate(ratios: Scalar[], options: AllocateOptions = {}): Money[] {
+  allocate(ratios: readonly Scalar[], options: AllocateOptions = {}): Money[] {
     if (!Array.isArray(ratios)) {
       throw new InvalidAllocationError('ratios must be an array');
     }
