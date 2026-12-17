@@ -1,7 +1,7 @@
 import type { Currency } from './currency';
 import { parseRate } from './decimal';
 import { InvalidAmountError, UnknownRateError } from './errors';
-import type { Money } from './money';
+import { type Money, registeredCurrency } from './money';
 
 /**
  * Looks up a rate: units of `to` per one unit of `from`, as a positive decimal
@@ -59,14 +59,18 @@ export class Exchange {
     Object.freeze(this);
   }
 
-  /** Converts `money` to `to`; same-currency returns `money`, a missing rate throws UnknownRateError. */
+  /**
+   * Converts `money` to `to`, which `money`'s Mint must register
+   * (UnknownCurrencyError or CurrencyMismatchError, before any rate lookup).
+   * Same-currency returns `money`; a missing rate throws UnknownRateError.
+   */
   convert(money: Money, to: Currency | string): Money {
+    const target = registeredCurrency(money, to);
     const from = money.currency.isoCode;
-    const code = typeof to === 'string' ? to : to.isoCode;
-    if (code === from) return money;
-    const rate = this.provider.getRate(from, code);
-    if (rate == null) throw new UnknownRateError(from, code);
-    return money.convert(code, rate);
+    if (target.isoCode === from) return money;
+    const rate = this.provider.getRate(from, target.isoCode);
+    if (rate == null) throw new UnknownRateError(from, target.isoCode);
+    return money.convert(target, rate);
   }
 }
 

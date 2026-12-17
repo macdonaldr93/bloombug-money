@@ -42,7 +42,9 @@ once 5.0.0 is published.
 ### Added
 
 - `Exchange`, `StaticRateProvider` and the `RateProvider` interface for
-  explicit conversion, plus `money.convert(to, rate)`.
+  explicit conversion, plus `money.convert(to, rate)`. `exchange.convert()`
+  checks that the Mint registers the target currency, with the same
+  definition, before it asks the provider for a rate.
 - `allocate()` and `split()` with `roundRobin`, `roundRobinReverse` and
   `nearest` strategies.
 - `abs()`, `round()`, `ratio()`, `toMinor()`, `isPositive()`, `isNegative()`,

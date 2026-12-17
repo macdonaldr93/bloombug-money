@@ -1,5 +1,7 @@
 import { CAD, JPY, USD } from './currencies';
+import type { Currency } from './currency';
 import {
+  CurrencyMismatchError,
   InvalidAmountError,
   UnknownCurrencyError,
   UnknownRateError,
@@ -215,6 +217,32 @@ describe('Exchange', () => {
     const ex = new Exchange({ getRate: () => '1' });
     expect(() => ex.convert(Money('1', 'USD'), 'XYZ')).toThrow(
       UnknownCurrencyError
+    );
+  });
+
+  it('checks the target before asking the provider for a rate', () => {
+    const getRate = vi.fn(() => undefined);
+    const ex = new Exchange({ getRate });
+    expect(() => ex.convert(Money('1', 'USD'), 'XYZ')).toThrow(
+      UnknownCurrencyError
+    );
+    expect(getRate).not.toHaveBeenCalled();
+  });
+
+  it('rejects another definition of the target currency', () => {
+    const getRate = vi.fn(() => '1');
+    const ex = new Exchange({ getRate });
+    const CAD4: Currency = { isoCode: 'CAD', exponent: 4 };
+    expect(() => ex.convert(Money('1', 'USD'), CAD4)).toThrow(
+      CurrencyMismatchError
+    );
+    expect(getRate).not.toHaveBeenCalled();
+  });
+
+  it('rejects another definition of the same currency', () => {
+    const USD6: Currency = { isoCode: 'USD', exponent: 6 };
+    expect(() => exchange.convert(Money('1', 'USD'), USD6)).toThrow(
+      CurrencyMismatchError
     );
   });
 

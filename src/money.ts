@@ -58,6 +58,9 @@ const NOT_A_NUMBER =
 /** Reads a Money's exact value from module code outside the class; never exported. */
 const VALUE: unique symbol = Symbol('value');
 
+/** Resolves a currency through a Money's Mint from module code; never exported. */
+const RESOLVE: unique symbol = Symbol('resolve');
+
 /** Proves a constructor call came from createMoney(); never exported. */
 const TOKEN: unique symbol = Symbol('createMoney');
 
@@ -316,6 +319,11 @@ export class Money {
     return this.#value;
   }
 
+  /** @internal This Money's Mint's currency for `to`, for registeredCurrency(). */
+  [RESOLVE](to: Currency | string): Currency {
+    return this.#mint.toCurrency(to);
+  }
+
   #with(value: Decimal, currency: Currency = this.currency): Money {
     return createMoney(guardResult(value), currency, this.#mint);
   }
@@ -349,6 +357,19 @@ export function sumMoney(
   }
   if (total === undefined || target === undefined) return mint.zero(currency);
   return createMoney(total, target, mint);
+}
+
+/**
+ * The currency `money`'s Mint registered for `to`: UnknownCurrencyError if
+ * there is none, CurrencyMismatchError if `to` is another definition of it.
+ * @internal Not exported from the package.
+ */
+export function registeredCurrency(
+  money: Money,
+  to: Currency | string
+): Currency {
+  if (!(money instanceof Money)) throw new TypeError('Expected a Money value');
+  return money[RESOLVE](to);
 }
 
 /** Most currencies a reusable formatter keeps resolved at once. */
