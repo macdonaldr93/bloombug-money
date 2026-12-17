@@ -15,7 +15,7 @@ Works in any browser or runtime with native `BigInt`, ES2022 and
 fallback for older browsers.
 
 The package ships ESM, CommonJS and TypeScript types, with no runtime
-dependencies: `Mint` and `Money` together are about 5.8 kB minified and
+dependencies: `Mint` and `Money` together are about 6.4 kB minified and
 brotlied. Upgrading from v4? Read the
 [migration guide](MIGRATING-v5.md). Working with Stripe, Shopify or a database?
 Read [Integrations](INTEGRATIONS.md).
@@ -73,7 +73,7 @@ Money('9007199254740993').amount; // => '9007199254740993.00'
 On top of exact arithmetic you get the parts numbers don't have: a currency
 on every value, one rounding mode used everywhere, minor units per currency
 (0 for JPY, 3 for BHD, 4 for CLF), and strict parsing that rejects `'$5'` or
-`'1,000'` instead of guessing. The cost is about 5.8 kB.
+`'1,000'` instead of guessing. The cost is about 6.4 kB.
 
 There are three pieces:
 
