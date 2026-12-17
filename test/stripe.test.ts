@@ -37,7 +37,7 @@ function fromStripe({ amount, currency }: StripeAmount): Money {
   return mint.fromMinor(amount, currency);
 }
 
-/** Same as the toStripe() helper in docs/INTEGRATIONS.md. */
+/** toStripe() from docs/INTEGRATIONS.md, without its ISK and UGX scaling (see the ISK tests). */
 function toStripe(money: Money): StripeAmount {
   const amount = Number(money.toMinor());
   if (!Number.isSafeInteger(amount)) {

@@ -24,39 +24,56 @@ The first should be 101 cents. The second charges ¥50,000 for a ¥500 item,
 because JPY has no minor unit.
 
 `toMinor()` knows each currency's exponent, and it throws rather than round,
-so an amount that hasn't been rounded can't reach Stripe by accident:
+so an amount that hasn't been rounded can't reach Stripe by accident. Stripe
+also writes a few currencies differently from ISO 4217: ISK and UGX have no
+minor unit in ISO 4217, but Stripe still expects them with two decimals
+(500 ISK is sent as `50000`). These helpers handle both:
 
 ```js
-import { Mint, JPY, USD } from '@bloombug/money';
+import { Mint, ISK, JPY, USD } from '@bloombug/money';
 
 const { Money, fromMinor } = new Mint({
-  currencies: { JPY, USD },
+  currencies: { ISK, JPY, USD },
   defaultCurrency: USD,
 });
 
+// Zero-decimal in ISO 4217, two decimals at Stripe.
+const STRIPE_TWO_DECIMAL = new Set(['ISK', 'UGX']);
+
 function toStripe(money) {
-  const amount = Number(money.toMinor());
+  const code = money.currency.isoCode;
+  const scale = STRIPE_TWO_DECIMAL.has(code) ? 100n : 1n;
+  const amount = Number(money.toMinor() * scale);
   // Past Number.MAX_SAFE_INTEGER the number would no longer be exact.
   if (!Number.isSafeInteger(amount)) {
     throw new RangeError(`${money.amount} is too large to send as a number`);
   }
-  return { amount, currency: money.currency.isoCode.toLowerCase() };
+  return { amount, currency: code.toLowerCase() };
+}
+
+function fromStripe(amount, currency) {
+  const money = fromMinor(amount, currency);
+  const code = money.currency.isoCode;
+  return STRIPE_TWO_DECIMAL.has(code) ? money.divide(100) : money;
 }
 
 toStripe(Money('1.005').round()); // => { amount: 101, currency: 'usd' }
 toStripe(Money('500', 'JPY')); // => { amount: 500, currency: 'jpy' }
+toStripe(Money('500', 'ISK')); // => { amount: 50000, currency: 'isk' }
 toStripe(Money('1.005')); // throws InvalidAmountError
 toStripe(Money('100000000000000')); // throws RangeError
 
 // Reading a PaymentIntent back, from the API or a webhook
 const intent = { amount_received: 1999, currency: 'usd' };
-fromMinor(intent.amount_received, intent.currency).format(); // => '$19.99'
-fromMinor(intent.amount_received, intent.currency).currency.isoCode; // => 'USD'
+fromStripe(intent.amount_received, intent.currency).format(); // => '$19.99'
+fromStripe(intent.amount_received, intent.currency).currency.isoCode; // => 'USD'
+fromStripe(50000, 'isk').amount; // => '500'
 ```
 
 Currency codes match in any case, so Stripe's lowercase `'usd'` reads as the
 registered `USD` without uppercasing it first; `toStripe()` lowercases on the
-way out.
+way out. Check [Stripe's currency list](https://docs.stripe.com/currencies)
+for the current special cases.
 
 ```js no-run
 await stripe.paymentIntents.create({
@@ -65,11 +82,39 @@ await stripe.paymentIntents.create({
 });
 ```
 
-Stripe has a few currencies it treats differently from ISO 4217. ISK and UGX
-have no minor unit in ISO 4217, so `toMinor()` returns whole units, but Stripe
-still expects them as two-decimal amounts (5 ISK is sent as `500`). Check
-[Stripe's currency list](https://docs.stripe.com/currencies) for the current
-special cases.
+Two Stripe fields aren't whole minor units:
+
+- A Price's `unit_amount_decimal` is a decimal string in minor units, such as
+  `'0.42'` for 0.42 cents. Passed to `Money()` as it is, it would be 100 times
+  too large; divide it by the minor units in one major unit (100 for USD).
+- A balance transaction's `exchange_rate` converts the charge's minor units to
+  the settlement currency's minor units. `convert()` takes a rate between
+  major units, so scale the result when the two exponents differ, as between
+  JPY and USD.
+
+```js
+import { Mint, JPY, USD } from '@bloombug/money';
+
+const { Money, fromMinor } = new Mint({ currencies: { JPY, USD } });
+
+// A metered Price: 0.42 cents per call
+const price = { unit_amount_decimal: '0.42', currency: 'usd' };
+const perCall = Money(price.unit_amount_decimal, price.currency).divide(100);
+perCall.amount; // => '0.0042'
+perCall.multiply(1250).round().toMinor(); // => 525n
+
+// exchange_rate maps minor units to minor units
+function convertStripe(money, to, exchangeRate) {
+  const converted = money.convert(to, exchangeRate);
+  const from = 10 ** money.currency.exponent;
+  return converted.multiply(from).divide(10 ** converted.currency.exponent);
+}
+
+// A ¥1,000 charge settled in USD at 0.64 cents per yen
+const yen = fromMinor(1000, 'jpy');
+yen.convert('USD', 0.64).amount; // => '640.00'
+convertStripe(yen, 'USD', 0.64).amount; // => '6.40'
+```
 
 ## Shopify
 
