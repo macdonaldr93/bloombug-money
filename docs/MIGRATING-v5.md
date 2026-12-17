@@ -20,7 +20,7 @@ strings. Mixing currencies throws. Conversion is something you ask for.
 | `new Mint()`                                   | `new Mint({ currencies: { USD }, defaultCurrency: USD })`                               |
 | `defaultPrecision`, `defaultRoundingMode`      | `divisionPrecision`, `roundingMode` (a string such as `'halfExpand'`)                   |
 | `Money()` (zero)                               | `zero()` or `Money(0)`                                                                  |
-| `Money(1999)` (minor units)                    | `fromMinor(1999)` or `Money('19.99')`                                                   |
+| `Money(1999)` (minor units)                    | `fromMinor(1999)` or `Money('19.99')`; for `MGA` and `MRU`, see [JSON](#json)           |
 | `Money('19.99')`                               | `Money('19.99')` (unchanged)                                                            |
 | `money.amount` (BigDecimal, minor units)       | `money.amount` (string, major units)                                                    |
 | `toNumber()`, `toDecimal()`, `toFractional()`  | `money.amount`                                                                          |
@@ -276,8 +276,32 @@ mint.Money('19.99').toJSON(); // => { amount: '19.99', currencyCode: 'USD' }
 mint.fromJSON({ amount: '19.99', currencyCode: 'USD' }).format(); // => '$19.99'
 ```
 
-If you stored v4 JSON, convert it with
-`mint.fromMinor(json.amount, json.currency)`.
+v4's `amount` was a number in v4 minor units. Read stored v4 JSON with
+`mint.fromMinor(json.amount, json.currency)`, except in two cases:
+
+- `MGA` and `MRU` had minor units of one fifth in v4 and have hundredths in
+  v5, so pass the amount to `Money` and divide it by 5.
+- After a `divide`, v4 could store a fraction of a minor unit, which
+  `fromMinor` rejects. Pass the amount to `Money` and divide it by the minor
+  units in one major unit (100 for `USD`) to keep every digit; add `round()`
+  for whole minor units.
+
+```js
+import { MGA, Mint, USD } from '@bloombug/money';
+
+const mint = new Mint({ currencies: { MGA, USD } });
+
+// v4: { amount: 1999, currency: 'USD' }
+mint.fromMinor(1999, 'USD').amount; // => '19.99'
+
+// v4: { amount: 7, currency: 'MGA' } was 7 fifths
+mint.Money(7, 'MGA').divide(5).amount; // => '1.40'
+
+// v4: { amount: 3.3333333333333335, currency: 'USD' }
+mint.fromMinor(3.3333333333333335, 'USD'); // throws InvalidAmountError
+mint.Money(3.3333333333333335, 'USD').divide(100).amount; // => '0.033333333333333335'
+mint.Money(3.3333333333333335, 'USD').divide(100).round().amount; // => '0.03'
+```
 
 ## Currencies
 
