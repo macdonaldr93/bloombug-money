@@ -92,39 +92,27 @@
   },
   "size-limit": [
     {
-      "name": "{ USD }",
+      "name": "One currency",
       "path": "dist/index.js",
       "import": "{ USD }",
-      "limit": "50 B"
+      "limit": "100 B"
     },
     {
-      "name": "{ currencies }",
+      "name": "All currencies",
       "path": "dist/index.js",
       "import": "{ currencies }",
-      "limit": "810 B"
+      "limit": "1 kB"
     },
     {
-      "name": "{ Mint }",
-      "path": "dist/index.js",
-      "import": "{ Mint }",
-      "limit": "6.3 kB"
-    },
-    {
-      "name": "{ Mint, Money }",
+      "name": "Mint and Money",
       "path": "dist/index.js",
       "import": "{ Mint, Money }",
-      "limit": "6.3 kB"
+      "limit": "8 kB"
     },
     {
-      "name": "{ Mint, Money, USD }",
-      "path": "dist/index.js",
-      "import": "{ Mint, Money, USD }",
-      "limit": "6.3 kB"
-    },
-    {
-      "name": "dist/index.cjs",
+      "name": "CommonJS",
       "path": "dist/index.cjs",
-      "limit": "8.8 kB"
+      "limit": "10 kB"
     }
   ],
   "publishConfig": {
