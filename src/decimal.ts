@@ -50,17 +50,27 @@ function parts(value: Decimal): DecimalValue {
 }
 
 export type Scalar = string | number | bigint;
-/** Intl.NumberFormat's rounding mode names, so one value serves round() and format(). */
-export type RoundingMode =
-  | 'ceil'
-  | 'floor'
-  | 'expand'
-  | 'trunc'
-  | 'halfCeil'
-  | 'halfFloor'
-  | 'halfExpand'
-  | 'halfTrunc'
-  | 'halfEven';
+/** Every RoundingMode, in Intl.NumberFormat's order. */
+const ROUNDING_MODES = [
+  'ceil',
+  'floor',
+  'expand',
+  'trunc',
+  'halfCeil',
+  'halfFloor',
+  'halfExpand',
+  'halfTrunc',
+  'halfEven',
+] as const;
+
+/**
+ * Rounding modes, named as in Intl.NumberFormat so one value serves round()
+ * and format(). `ceil` and `floor` round toward +Infinity and -Infinity,
+ * `expand` and `trunc` away from and toward zero. Each `half*` mode rounds
+ * to the nearest value and breaks exact ties the same way as its namesake;
+ * `halfEven` breaks ties toward the even digit.
+ */
+export type RoundingMode = (typeof ROUNDING_MODES)[number];
 
 /**
  * Significant digits and rounding mode for divisions that may not terminate.
@@ -84,20 +94,12 @@ export const MAX_DIGITS = 1000;
  */
 const DECIMAL = /^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,9}))?$/;
 
-const ROUNDING_MODES: readonly string[] = [
-  'ceil',
-  'floor',
-  'expand',
-  'trunc',
-  'halfCeil',
-  'halfFloor',
-  'halfExpand',
-  'halfTrunc',
-  'halfEven',
-];
-
+/** True if `mode` is one of the RoundingMode names, matched exactly. */
 export function isRoundingMode(mode: unknown): mode is RoundingMode {
-  return typeof mode === 'string' && ROUNDING_MODES.includes(mode);
+  return (
+    typeof mode === 'string' &&
+    (ROUNDING_MODES as readonly string[]).includes(mode)
+  );
 }
 
 /** Returns `mode` if it is a RoundingMode, else throws InvalidRoundingModeError. */
@@ -369,17 +371,17 @@ export function roundToScale(
 }
 
 /**
- * Divides, rounding to `context.divisionPrecision` significant digits.
+ * Divides, rounding to `context.divisionPrecision` (p) significant digits.
  *
  * Picks the result scale so that one bigint division yields the quotient
- * with `precision` or `precision + 1` digits: |a.c| / |b.c| lies in
- * (10^(da−db−1), 10^(da−db+1)) for digit counts da and db. If it came out one
- * digit long, that digit folds into the remainder (`digit·d + r` over `10·d`)
- * so rounding still sees the exact discarded fraction.
+ * with p or p + 1 digits: |a.c| / |b.c| lies in (10^(da−db−1), 10^(da−db+1))
+ * for digit counts da and db. If it came out one digit long, that digit
+ * folds into the remainder (`digit·d + r` over `10·d`) so rounding still
+ * sees the exact discarded fraction.
  *
- * As in Java's BigDecimal: an inexact result has exactly `precision` digits;
- * an exact one drops trailing zeros down to the preferred scale a.s − b.s;
- * zero keeps the preferred scale.
+ * As in Java's BigDecimal: an inexact result has exactly p digits; an exact
+ * one drops trailing zeros down to the preferred scale a.s − b.s; zero keeps
+ * the preferred scale.
  */
 export function divide(
   a: Decimal,
@@ -391,9 +393,9 @@ export function divide(
   const preferredScale = x.scale - y.scale;
   if (x.coefficient === 0n) return decimal(0n, preferredScale);
 
-  const { divisionPrecision: precision, roundingMode: mode } = context;
+  const { divisionPrecision: p, roundingMode: mode } = context;
   let scale =
-    precision +
+    p +
     preferredScale -
     (digitCount(x.coefficient) - digitCount(y.coefficient));
   let [n, d] = quotientTerms(x, y, scale);
@@ -401,7 +403,7 @@ export function divide(
   let quotient = n / d;
   let remainder = n % d;
 
-  const limit = pow10(precision);
+  const limit = pow10(p);
   if (absolute(quotient) >= limit) {
     remainder = (quotient % 10n) * d + remainder;
     d *= 10n;
