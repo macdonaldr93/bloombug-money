@@ -1,17 +1,16 @@
-// Fails if the built type declarations leak internals: a name marked
-// @internal in the source. First moves the classes exported as types only
-// into the `export type` list, which the declaration bundler doesn't do.
-import { readFileSync, writeFileSync } from 'node:fs';
+// Checks the built type declarations and changes nothing: fails if they leak
+// internals (a name marked @internal in the source) or still export a
+// type-only class as a value, which means fix-dts.mjs didn't apply.
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { FILES, TYPE_ONLY_CLASSES, valueExports } from './fix-dts.mjs';
 
-const FILES = ['dist/index.d.ts', 'dist/index.d.cts'];
-/** Classes the package entry exports with `export type`. */
-const TYPE_ONLY_CLASSES = ['Money'];
 const INTERNAL_NAMES = [
   'aggregateMoney',
   'createMoney',
   'describeInput',
   'formatterCacheSize',
+  'getFormatter',
   'localeTagMemoSize',
   'parseScalar',
   'registeredCurrency',
@@ -19,7 +18,7 @@ const INTERNAL_NAMES = [
 ];
 
 /**
- * Returns a description of each leak found in a declaration file's text.
+ * Returns a description of each problem found in a declaration file's text.
  * @param {string} text
  * @returns {string[]}
  */
@@ -31,44 +30,24 @@ export function findLeaks(text) {
       leaks.push(`exposes internal '${name}'`);
     }
   }
+  const values = valueExports(text);
+  for (const name of TYPE_ONLY_CLASSES) {
+    if (values.includes(name))
+      leaks.push(`exports type-only '${name}' as a value`);
+  }
   return leaks;
-}
-
-/**
- * Moves TYPE_ONLY_CLASSES from the final `export { ... }` list to the
- * `export type { ... }` list, so they can't be used as values.
- * @param {string} text
- * @returns {string}
- */
-export function exportClassesAsTypes(text) {
-  const values = /^export \{ ([^}]*) \};$/m;
-  const types = /^export type \{ ([^}]*) \};$/m;
-  const valueNames = values.exec(text)?.[1].split(', ') ?? [];
-  const moved = TYPE_ONLY_CLASSES.filter((name) => valueNames.includes(name));
-  if (moved.length === 0) return text;
-  const typeNames = types.exec(text)?.[1].split(', ') ?? [];
-  const kept = valueNames.filter((name) => !moved.includes(name));
-  const list = [...typeNames, ...moved].sort().join(', ');
-  let out = text.replace(values, `export { ${kept.join(', ')} };`);
-  out = types.test(out)
-    ? out.replace(types, `export type { ${list} };`)
-    : `${out.trimEnd()}\nexport type { ${list} };\n`;
-  return out;
 }
 
 function main() {
   let failed = false;
   for (const file of FILES) {
-    const original = readFileSync(file, 'utf8');
-    const text = exportClassesAsTypes(original);
-    if (text !== original) writeFileSync(file, text);
-    for (const leak of findLeaks(text)) {
+    for (const leak of findLeaks(readFileSync(file, 'utf8'))) {
       console.error(`${file} ${leak}`);
       failed = true;
     }
   }
   if (failed) process.exit(1);
-  console.log('Type declarations expose no internals.');
+  console.log('Type declarations expose no internals or type-only values.');
 }
 
 const entry = process.argv.at(1);

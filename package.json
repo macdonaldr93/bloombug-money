@@ -46,7 +46,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "tsup && node scripts/check-dts.mjs",
+    "build": "tsup && node scripts/fix-dts.mjs && node scripts/check-dts.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint . && prettier --check src test scripts bench examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
