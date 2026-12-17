@@ -644,13 +644,15 @@ import {
 
 const { Money } = new Mint({ currencies: { CAD, USD }, defaultCurrency: USD });
 
+let error;
 try {
   Money('1').add(Money('1', 'CAD'));
-} catch (error) {
-  error instanceof MoneyError; // => true
-  error instanceof CurrencyMismatchError; // => true
-  [error.left, error.right]; // => ['USD', 'CAD']
+} catch (caught) {
+  error = caught;
 }
+error instanceof MoneyError; // => true
+error instanceof CurrencyMismatchError; // => true
+[error.left, error.right]; // => ['USD', 'CAD']
 ```
 
 ## React
