@@ -234,7 +234,10 @@ describe('decimal.ts matches the recorded vectors', () => {
   it('divide at precision 1–40 in every mode', () => {
     expectVectors(vectors.divide, ([x, y, precision, results]) =>
       inEveryMode(results, (m) =>
-        D.divide(parse(x), parse(y), { precision, roundingMode: m })
+        D.divide(parse(x), parse(y), {
+          divisionPrecision: precision,
+          roundingMode: m,
+        })
       )
     );
   });
@@ -242,7 +245,10 @@ describe('decimal.ts matches the recorded vectors', () => {
   it('divide at precision 100, 999 and 1000 in every mode', () => {
     expectVectors(vectors.divideHighPrecision, ([x, y, precision, results]) =>
       inEveryMode(results, (m) =>
-        D.divide(parse(x), parse(y), { precision, roundingMode: m })
+        D.divide(parse(x), parse(y), {
+          divisionPrecision: precision,
+          roundingMode: m,
+        })
       )
     );
   });
@@ -302,7 +308,10 @@ describe('decimal.ts matches the recorded vectors at its limits', () => {
   it('divide at precision 1–1000 in every mode', () => {
     expectVectors(vectors.rawDivide, ([a, b, precision, results]) =>
       inEveryMode(results, (m) =>
-        D.divide(fromRaw(a), fromRaw(b), { precision, roundingMode: m })
+        D.divide(fromRaw(a), fromRaw(b), {
+          divisionPrecision: precision,
+          roundingMode: m,
+        })
       )
     );
   });

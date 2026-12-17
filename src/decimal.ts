@@ -67,7 +67,7 @@ export type RoundingMode =
  * A Mint satisfies it.
  */
 export interface DecimalContext {
-  readonly precision: number;
+  readonly divisionPrecision: number;
   readonly roundingMode: RoundingMode;
 }
 
@@ -369,7 +369,7 @@ export function roundToScale(
 }
 
 /**
- * Divides, rounding to `context.precision` significant digits.
+ * Divides, rounding to `context.divisionPrecision` significant digits.
  *
  * Picks the result scale so that one bigint division yields the quotient
  * with `precision` or `precision + 1` digits: |a.c| / |b.c| lies in
@@ -391,7 +391,7 @@ export function divide(
   const preferredScale = x.scale - y.scale;
   if (x.coefficient === 0n) return decimal(0n, preferredScale);
 
-  const { precision, roundingMode: mode } = context;
+  const { divisionPrecision: precision, roundingMode: mode } = context;
   let scale =
     precision +
     preferredScale -

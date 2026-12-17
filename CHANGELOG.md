@@ -32,7 +32,7 @@ once 5.0.0 is published.
   `allocate()` throw `InvalidAmountError` when the amount has fractions of a
   minor unit; call `round()` first. Only display formatting rounds on its own.
 - `new Mint()` needs `currencies`, and there is no implicit USD default.
-  `defaultPrecision` and `defaultRoundingMode` are now `precision` and
+  `defaultPrecision` and `defaultRoundingMode` are now `divisionPrecision` and
   `roundingMode`. Rounding modes are strings named as in `Intl.NumberFormat`
   (`'halfExpand'`, `'halfEven'`, `'trunc'`, ...), and `'halfCeil'` and
   `'halfFloor'` are new.

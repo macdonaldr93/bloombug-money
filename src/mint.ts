@@ -37,7 +37,7 @@ export interface MintConfig {
   /** Locale tag for format() when none is given, stored canonical. Default 'en-US'. */
   defaultLocale?: string;
   /** Significant digits used by divide() and ratio(). Default 34. */
-  precision?: number;
+  divisionPrecision?: number;
   /** Mode for round(), divide(), ratio() and formatting. Default 'halfExpand'. */
   roundingMode?: RoundingMode;
 }
@@ -57,7 +57,7 @@ function isObject(value: unknown): value is object {
 
 /**
  * Creates Money for a fixed set of currencies, with shared defaults for
- * currency, locale, precision and rounding. A Mint is frozen after
+ * currency, locale, division precision and rounding. A Mint is frozen after
  * construction and is not meant to be subclassed: its methods are
  * instance arrow functions so they still work when destructured.
  *
@@ -69,7 +69,7 @@ export class Mint {
   readonly currencies: Readonly<Record<string, Currency>>;
   readonly defaultCurrency?: Currency;
   readonly defaultLocale: string;
-  readonly precision: number;
+  readonly divisionPrecision: number;
   readonly roundingMode: RoundingMode;
 
   /** Registered currencies by uppercased isoCode, for codes given in another case. */
@@ -79,7 +79,7 @@ export class Mint {
     currencies,
     defaultCurrency,
     defaultLocale = 'en-US',
-    precision = 34,
+    divisionPrecision = 34,
     roundingMode = 'halfExpand',
   }: MintConfig) {
     if (!isObject(currencies) || Object.keys(currencies).length === 0) {
@@ -101,12 +101,12 @@ export class Mint {
       registry[key] = valid;
     }
     if (
-      !Number.isInteger(precision) ||
-      precision < 1 ||
-      precision > MAX_PRECISION
+      !Number.isInteger(divisionPrecision) ||
+      divisionPrecision < 1 ||
+      divisionPrecision > MAX_PRECISION
     ) {
       throw new RangeError(
-        `Invalid Mint precision ${describeInput(precision)}: must be an integer between 1 and ${MAX_PRECISION}`
+        `Invalid Mint divisionPrecision ${describeInput(divisionPrecision)}: must be an integer between 1 and ${MAX_PRECISION}`
       );
     }
     assertRoundingMode(roundingMode);
@@ -117,7 +117,7 @@ export class Mint {
     this.currencies = Object.freeze(registry);
     // Canonical, and RangeError for an invalid tag, as Intl would throw later.
     this.defaultLocale = Intl.getCanonicalLocales(defaultLocale)[0];
-    this.precision = precision;
+    this.divisionPrecision = divisionPrecision;
     this.roundingMode = roundingMode;
     if (defaultCurrency !== undefined) {
       this.defaultCurrency = this.getCurrency(defaultCurrency);
@@ -150,7 +150,7 @@ export class Mint {
       );
     }
     return createMoney(
-      // Exact: the precision setting doesn't apply.
+      // Exact: divisionPrecision doesn't apply.
       fromMinorUnits(value, minorUnitBase(resolved), resolved.exponent),
       resolved,
       this

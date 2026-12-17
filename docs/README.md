@@ -106,13 +106,13 @@ is safe. A Mint is frozen once created.
 
 ### Mint options
 
-| Option            | Default        | Meaning                                                            |
-| ----------------- | -------------- | ------------------------------------------------------------------ |
-| `currencies`      | (required)     | The currencies this Mint knows, keyed by code.                     |
-| `defaultCurrency` | none           | Used when you leave the currency out. Must be one of `currencies`. |
-| `defaultLocale`   | `'en-US'`      | Used by `format()` when you don't pass a locale. A valid tag.      |
-| `roundingMode`    | `'halfExpand'` | Used by `round()`, `divide()`, `ratio()` and display.              |
-| `precision`       | `34`           | Significant digits kept by `divide()` and `ratio()` (1 to 1000).   |
+| Option              | Default        | Meaning                                                            |
+| ------------------- | -------------- | ------------------------------------------------------------------ |
+| `currencies`        | (required)     | The currencies this Mint knows, keyed by code.                     |
+| `defaultCurrency`   | none           | Used when you leave the currency out. Must be one of `currencies`. |
+| `defaultLocale`     | `'en-US'`      | Used by `format()` when you don't pass a locale. A valid tag.      |
+| `roundingMode`      | `'halfExpand'` | Used by `round()`, `divide()`, `ratio()` and display.              |
+| `divisionPrecision` | `34`           | Significant digits kept by `divide()` and `ratio()` (1 to 1000).   |
 
 Pass `currencies` (every built-in currency) if you'd rather not list them:
 
@@ -282,7 +282,7 @@ All items must share a currency. `min()` and `max()` need at least one value.
 ## Rounding and allocation
 
 Money is stored at full precision. Only `divide()` and `ratio()` can produce
-digits that don't end; they keep `precision` significant digits (34 by
+digits that don't end; they keep `divisionPrecision` significant digits (34 by
 default) and round with the Mint's rounding mode.
 
 `round(mode?)` rounds to the currency's minor unit. `toMinor()` returns the
@@ -648,7 +648,7 @@ Programming mistakes throw native errors instead, the way `Intl` does:
 Money where a number is expected), coercing Money to a number, calling `min()`
 or `max()` with nothing, a rate table that isn't an object, a `defaultLocale`
 that isn't a string, or format options passed in place of the locale;
-`RangeError` for a Mint `precision` out of range, or a locale or format option
+`RangeError` for a Mint `divisionPrecision` out of range, or a locale or format option
 Intl rejects (including the Mint's `defaultLocale`, checked when it is created).
 
 ```js

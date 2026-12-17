@@ -15,29 +15,29 @@ strings. Mixing currencies throws. Conversion is something you ask for.
 
 ## Quick reference
 
-| v4                                             | v5                                                                   |
-| ---------------------------------------------- | -------------------------------------------------------------------- |
-| `new Mint()`                                   | `new Mint({ currencies: { USD }, defaultCurrency: USD })`            |
-| `defaultPrecision`, `defaultRoundingMode`      | `precision`, `roundingMode` (a string such as `'halfExpand'`)        |
-| `Money()` (zero)                               | `zero()` or `Money(0)`                                               |
-| `Money(1999)` (minor units)                    | `fromMinor(1999)` or `Money('19.99')`                                |
-| `Money('19.99')`                               | `Money('19.99')` (unchanged)                                         |
-| `money.amount` (BigDecimal, minor units)       | `money.amount` (string, major units)                                 |
-| `toNumber()`, `toDecimal()`, `toFractional()`  | `money.amount`                                                       |
-| `toMinorUnit()`, `toBigInt()`                  | `round().toMinor()` (a `bigint`; `toMinor()` never rounds)           |
-| `clone()`                                      | Not needed: Money is immutable                                       |
-| `compareTo(other)`                             | `compare(other)`, which returns `-1`, `0` or `1`                     |
-| `a < b`, `a == b`, `a + 0`                     | `a.lt(b)`, `a.equals(b)`; arithmetic methods                         |
-| `'Total: ' + money`                            | `` `Total: ${money}` `` or `'Total: ' + money.toString()`            |
-| `toJSON()` → `{ amount: 1999, currency }`      | `toJSON()` → `{ amount: '19.99', currencyCode: 'USD' }`              |
-| `a.add(moneyInOtherCurrency)`                  | Throws `CurrencyMismatchError`; convert first                        |
-| `a.multiply(money)`, `a.divide(money)`         | `a.ratio(money)` for money ÷ money; `multiply`/`divide` take numbers |
-| `mint.exchange.addRate(USD, CAD, 1.26)`        | `new Exchange(new StaticRateProvider({ USD: { CAD: '1.26' } }))`     |
-| `mint.exchange.convert(money, CAD)`            | `exchange.convert(money, CAD)` or `money.convert(CAD, '1.26')`       |
-| `format({ currencyDisplay: 'code' })`          | `format(undefined, { currencyDisplay: 'code' })`                     |
-| `mint.toCurrency(code)`                        | `mint.getCurrency(code)`                                             |
-| `initGlobalMint(config)`                       | Removed: create a Mint and import it where you need it               |
-| `Big`, `BigDecimal`, `RoundingMode` re-exports | Removed                                                              |
+| v4                                             | v5                                                                    |
+| ---------------------------------------------- | --------------------------------------------------------------------- |
+| `new Mint()`                                   | `new Mint({ currencies: { USD }, defaultCurrency: USD })`             |
+| `defaultPrecision`, `defaultRoundingMode`      | `divisionPrecision`, `roundingMode` (a string such as `'halfExpand'`) |
+| `Money()` (zero)                               | `zero()` or `Money(0)`                                                |
+| `Money(1999)` (minor units)                    | `fromMinor(1999)` or `Money('19.99')`                                 |
+| `Money('19.99')`                               | `Money('19.99')` (unchanged)                                          |
+| `money.amount` (BigDecimal, minor units)       | `money.amount` (string, major units)                                  |
+| `toNumber()`, `toDecimal()`, `toFractional()`  | `money.amount`                                                        |
+| `toMinorUnit()`, `toBigInt()`                  | `round().toMinor()` (a `bigint`; `toMinor()` never rounds)            |
+| `clone()`                                      | Not needed: Money is immutable                                        |
+| `compareTo(other)`                             | `compare(other)`, which returns `-1`, `0` or `1`                      |
+| `a < b`, `a == b`, `a + 0`                     | `a.lt(b)`, `a.equals(b)`; arithmetic methods                          |
+| `'Total: ' + money`                            | `` `Total: ${money}` `` or `'Total: ' + money.toString()`             |
+| `toJSON()` → `{ amount: 1999, currency }`      | `toJSON()` → `{ amount: '19.99', currencyCode: 'USD' }`               |
+| `a.add(moneyInOtherCurrency)`                  | Throws `CurrencyMismatchError`; convert first                         |
+| `a.multiply(money)`, `a.divide(money)`         | `a.ratio(money)` for money ÷ money; `multiply`/`divide` take numbers  |
+| `mint.exchange.addRate(USD, CAD, 1.26)`        | `new Exchange(new StaticRateProvider({ USD: { CAD: '1.26' } }))`      |
+| `mint.exchange.convert(money, CAD)`            | `exchange.convert(money, CAD)` or `money.convert(CAD, '1.26')`        |
+| `format({ currencyDisplay: 'code' })`          | `format(undefined, { currencyDisplay: 'code' })`                      |
+| `mint.toCurrency(code)`                        | `mint.getCurrency(code)`                                              |
+| `initGlobalMint(config)`                       | Removed: create a Mint and import it where you need it                |
+| `Big`, `BigDecimal`, `RoundingMode` re-exports | Removed                                                               |
 
 ## Creating a Mint
 
@@ -54,7 +54,7 @@ const { Money } = new Mint({ currencies, defaultCurrency: 'USD' });
 Money('5').format(); // => '$5.00'
 ```
 
-`defaultPrecision` and `defaultRoundingMode` are now `precision` and
+`defaultPrecision` and `defaultRoundingMode` are now `divisionPrecision` and
 `roundingMode`. The rounding mode is a string named as in
 `Intl.NumberFormat`'s `roundingMode` instead of a bigdecimal.js enum:
 
@@ -68,7 +68,7 @@ Money('5').format(); // => '$5.00'
 | `CEILING`         | `'ceil'`                 |
 | `FLOOR`           | `'floor'`                |
 
-`'halfCeil'` and `'halfFloor'` are new. `precision` only affects `divide()` and `ratio()`, and now defaults to
+`'halfCeil'` and `'halfFloor'` are new. `divisionPrecision` only affects `divide()` and `ratio()`, and now defaults to
 34 significant digits instead of 16. Everything else is exact.
 
 ```js
@@ -304,7 +304,7 @@ All library errors now extend `MoneyError`. New errors:
 `UnknownRateError` remain. `MintMissingError` and `ExchangeMissingError` are
 gone. Programming mistakes, like passing a non-Money value to `add` or
 coercing Money to a number, throw `TypeError`; an out-of-range Mint
-`precision` throws `RangeError`.
+`divisionPrecision` throws `RangeError`.
 
 ## Testing
 

@@ -5,7 +5,7 @@
  *   constructing Money directly, coercing Money to a number, an empty
  *   min()/max(), a rate table that isn't an object, a Mint defaultLocale
  *   that isn't a string, or format() options passed in place of locales.
- * - RangeError: a Mint precision that isn't an integer from 1 to 1000, or a
+ * - RangeError: a Mint divisionPrecision that isn't an integer from 1 to 1000, or a
  *   locale tag Intl rejects.
  */
 export class MoneyError extends Error {

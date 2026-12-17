@@ -54,23 +54,25 @@ describe('Mint', () => {
     });
 
     it.each([0, 1001, 1.5, NaN, '34' as never])(
-      'throws RangeError for an invalid precision (%s)',
-      (precision) => {
-        const error = thrown(() => new Mint({ currencies, precision }));
+      'throws RangeError for an invalid divisionPrecision (%s)',
+      (divisionPrecision) => {
+        const error = thrown(() => new Mint({ currencies, divisionPrecision }));
         expect(error).toBeInstanceOf(RangeError);
         expect(error).not.toBeInstanceOf(InvalidCurrencyError);
         expect((error as Error).message).toMatch(
-          /^Invalid Mint precision .+: must be an integer between 1 and 1000$/
+          /^Invalid Mint divisionPrecision .+: must be an integer between 1 and 1000$/
         );
       }
     );
 
-    it('names the invalid precision in the message', () => {
-      expect(() => new Mint({ currencies, precision: 0 })).toThrow(
-        'Invalid Mint precision 0: must be an integer between 1 and 1000'
+    it('names the invalid divisionPrecision in the message', () => {
+      expect(() => new Mint({ currencies, divisionPrecision: 0 })).toThrow(
+        'Invalid Mint divisionPrecision 0: must be an integer between 1 and 1000'
       );
-      expect(() => new Mint({ currencies, precision: '34' as never })).toThrow(
-        'Invalid Mint precision "34": must be an integer between 1 and 1000'
+      expect(
+        () => new Mint({ currencies, divisionPrecision: '34' as never })
+      ).toThrow(
+        'Invalid Mint divisionPrecision "34": must be an integer between 1 and 1000'
       );
     });
 
@@ -461,8 +463,8 @@ describe('Mint', () => {
     });
   });
 
-  describe('precision', () => {
-    const mint = new Mint({ currencies, precision: 5 });
+  describe('divisionPrecision', () => {
+    const mint = new Mint({ currencies, divisionPrecision: 5 });
 
     it('never truncates fromMinor', () => {
       expect(mint.fromMinor(1234567, 'USD').amount).toBe('12345.67');

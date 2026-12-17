@@ -358,7 +358,7 @@ describe('Money', () => {
     });
 
     it("uses the left operand's Mint", () => {
-      const mintA = new Mint({ currencies: { USD }, precision: 5 });
+      const mintA = new Mint({ currencies: { USD }, divisionPrecision: 5 });
       const mintB = new Mint({ currencies: { USD } });
       const a = mintA.Money('100', 'USD');
       const b = mintB.Money('3', 'USD');
@@ -387,8 +387,8 @@ describe('Money', () => {
       );
     });
 
-    it("uses the left operand's precision", () => {
-      const mintA = new Mint({ currencies: { USD }, precision: 5 });
+    it("uses the left operand's divisionPrecision", () => {
+      const mintA = new Mint({ currencies: { USD }, divisionPrecision: 5 });
       expect(mintA.Money('1', 'USD').ratio(Money('3', 'USD'))).toBe('0.33333');
     });
   });
@@ -402,7 +402,7 @@ describe('Money', () => {
     });
 
     it('never truncates large values on a low-precision Mint', () => {
-      const small = new Mint({ currencies: { USD }, precision: 5 });
+      const small = new Mint({ currencies: { USD }, divisionPrecision: 5 });
       expect(small.Money(huge, 'USD').round().amount).toBe(
         '123456789012345678901234567890123456.79'
       );
@@ -844,7 +844,7 @@ describe('Money', () => {
     });
 
     it('is exact on a low-precision Mint', () => {
-      const small = new Mint({ currencies: { USD }, precision: 5 });
+      const small = new Mint({ currencies: { USD }, divisionPrecision: 5 });
       expect(amounts(small.Money('12345.67', 'USD').split(2))).toEqual([
         '6172.84',
         '6172.83',
