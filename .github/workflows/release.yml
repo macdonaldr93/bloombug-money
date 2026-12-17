@@ -87,4 +87,4 @@ jobs:
           fi
           tag=latest
           case "$GITHUB_REF_NAME" in *-*) tag=next ;; esac
-          npm stage publish "$1" --provenance --access public --ignore-scripts --tag "$tag"
+          npm stage publish "./$1" --provenance --access public --ignore-scripts --tag "$tag"
