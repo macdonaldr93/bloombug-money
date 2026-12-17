@@ -728,6 +728,29 @@ definitions match; otherwise you get a `CurrencyMismatchError` whose `detail`
 says how they differ. `mint.getCurrency(code)` returns the registered
 definition.
 
+## Testing
+
+`toString()` is the exact amount and code, so asserting on `String(money)`
+gives short, readable failures. Deep equality (`toEqual`,
+`assert.deepStrictEqual`) compares the exact amount and the currency, so
+`Money('10')` equals `Money('10.00')` but not `Money('10.001')`. Map lists to
+strings.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const total = Money('7.50').add(Money('2.50'));
+const parts = Money('10').split(3);
+
+expect(String(total)).toBe('10.00 USD');
+expect(total).toEqual(Money('10'));
+expect(parts.map(String)).toEqual(['3.34 USD', '3.33 USD', '3.33 USD']);
+```
+
+`expect` here is Vitest's or Jest's. Assert on `format()` output with care: it
+can contain no-break spaces (see [Formatting](#formatting)).
+
 ## Errors
 
 Everything the library throws about bad values or config extends `MoneyError`,
