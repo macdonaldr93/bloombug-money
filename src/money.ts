@@ -256,10 +256,11 @@ export class Money {
    * amount has fractions of a minor unit: call round() first so the rounding is visible.
    */
   toMinor(): bigint {
+    const currency = this[CURRENCY];
     const minor = minorUnitsIfExact(
       this[VALUE],
-      minorUnitBase(this.currency),
-      this.currency.exponent
+      minorUnitBase(currency),
+      currency.exponent
     );
     if (minor === undefined) {
       throw new InvalidAmountError(

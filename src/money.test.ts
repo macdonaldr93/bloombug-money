@@ -485,6 +485,16 @@ describe('Money', () => {
       ['1999', 'JPY', 1999n],
       ['0.4', 'XB5', 2n],
       ['12.3456', 'CLF', 123456n],
+      ['-19.99', 'USD', -1999n],
+      ['0', 'USD', 0n],
+      ['-0', 'USD', 0n],
+      ['.5', 'USD', 50n],
+      ['5.', 'USD', 500n],
+      ['1e3', 'USD', 100000n],
+      ['-1e3', 'JPY', -1000n],
+      ['1.5e1', 'JPY', 15n],
+      ['-0.0001', 'CLF', -1n],
+      [`${'9'.repeat(998)}.99`, 'USD', BigInt('9'.repeat(1000))],
     ])('%s %s is %s', (input, code, expected) => {
       expect(Money(input, code).toMinor()).toBe(expected);
     });

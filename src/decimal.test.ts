@@ -560,6 +560,24 @@ describe('minor units', () => {
     expect(minorUnitsIfExact(major, base, exponent)).toBe(minor);
   });
 
+  it.each<[string, number, bigint | undefined]>([
+    ['12.34', 2, 1234n],
+    ['-12.34', 2, -1234n],
+    ['0', 2, 0n],
+    ['-0.00', 2, 0n],
+    ['12.3', 2, 1230n],
+    ['1e3', 2, 100000n],
+    ['12.3400', 2, 1234n],
+    ['-12.3401', 2, undefined],
+    ['0.001', 2, undefined],
+    ['15e-1', 0, undefined],
+    ['15e-1', 1, 15n],
+    ['1e-1000', 18, undefined],
+    [`1e1000`, 0, 10n ** 1000n],
+  ])('base 10: %s at exponent %d is %s', (input, exponent, expected) => {
+    expect(minorUnitsIfExact(d(input), 10, exponent)).toBe(expected);
+  });
+
   it('returns undefined for fractions of a minor unit', () => {
     expect(minorUnitsIfExact(d('0.1'), 2, 3)).toBeUndefined();
     expect(minorUnitsIfExact(d('29.999'), 10, 2)).toBeUndefined();

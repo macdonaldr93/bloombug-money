@@ -483,6 +483,16 @@ export function minorUnitsIfExact(
   base: number,
   exponent: number
 ): bigint | undefined {
+  if (base === 10) {
+    // Moving the point: no scaled copy, and none of the work when the value
+    // already sits at the currency's scale, as Money's values usually do.
+    const { coefficient, scale } = parts(a);
+    const shift = scale - exponent;
+    if (shift === 0) return coefficient;
+    if (shift < 0) return coefficient * pow10(-shift);
+    const divisor = pow10(shift);
+    return coefficient % divisor === 0n ? coefficient / divisor : undefined;
+  }
   const minor = toMinorScale(a, base, exponent);
   return isInteger(minor) ? toBigInt(minor) : undefined;
 }
