@@ -1,22 +1,22 @@
 import {
   alignedCoefficients,
-  checkRoundingMode,
-  cmp,
+  assertRoundingMode,
+  compare,
   type Decimal,
   decimalParts,
-  div,
-  exactMinorUnits,
+  divide,
+  minorUnitsIfExact,
   fromMinorUnits,
-  guardResult,
-  mul,
+  assertWithinLimits,
+  multiply,
   negate,
   parseDecimal,
   type RoundingMode,
   roundToScale,
   sign,
-  sub,
+  subtract,
   toBigInt,
-  toCanonical,
+  toDecimalString,
   toMinorUnits,
   toPlainString,
 } from './decimal';
@@ -42,7 +42,7 @@ describe('alignedCoefficients', () => {
   });
 });
 
-describe('cmp', () => {
+describe('compare', () => {
   it.each([
     ['-1', '-1.00', 0],
     ['-1.50', '-1.5', 0],
@@ -53,9 +53,9 @@ describe('cmp', () => {
     ['1e3', '1000.0', 0],
     ['-1e3', '-999.99', -1],
     ['0.001', '-1e5', 1],
-  ] as const)('cmp(%s, %s) is exactly %s', (a, b, expected) => {
+  ] as const)('compare(%s, %s) is exactly %s', (a, b, expected) => {
     // Never -0, even for equal negatives of different scale.
-    expect(Object.is(cmp(d(a), d(b)), expected)).toBe(true);
+    expect(Object.is(compare(d(a), d(b)), expected)).toBe(true);
   });
 });
 
@@ -130,7 +130,7 @@ describe('fromMinorUnits', () => {
   });
 });
 
-describe('toCanonical', () => {
+describe('toDecimalString', () => {
   it.each([
     ['10', 2, '10.00'],
     ['1e3', 2, '1000.00'],
@@ -139,20 +139,20 @@ describe('toCanonical', () => {
     ['1.5e-7', 2, '0.00000015'],
     ['1000', 0, '1000'],
   ])('%s with scale %d -> %s', (input, minScale, expected) => {
-    expect(toCanonical(d(input), minScale)).toBe(expected);
+    expect(toDecimalString(d(input), minScale)).toBe(expected);
   });
 });
 
-describe('checkRoundingMode', () => {
+describe('assertRoundingMode', () => {
   it('rejects unknown modes', () => {
-    expect(() => checkRoundingMode('nope' as never)).toThrow(
+    expect(() => assertRoundingMode('nope' as never)).toThrow(
       InvalidRoundingModeError
     );
-    expect(() => checkRoundingMode('nope' as never)).toThrow(MoneyError);
+    expect(() => assertRoundingMode('nope' as never)).toThrow(MoneyError);
   });
 
   it('rejects prototype keys', () => {
-    expect(() => checkRoundingMode('toString' as never)).toThrow(
+    expect(() => assertRoundingMode('toString' as never)).toThrow(
       InvalidRoundingModeError
     );
   });
@@ -162,20 +162,20 @@ describe('checkRoundingMode', () => {
     const toString = vi.fn(() => 'halfUp');
     mode.toString = toString;
 
-    expect(() => checkRoundingMode(mode as never)).toThrow(
+    expect(() => assertRoundingMode(mode as never)).toThrow(
       InvalidRoundingModeError
     );
-    expect(() => checkRoundingMode(mode as never)).toThrow(
+    expect(() => assertRoundingMode(mode as never)).toThrow(
       'Unknown rounding mode function'
     );
     expect(toString).not.toHaveBeenCalled();
   });
 
   it('escapes string modes', () => {
-    expect(() => checkRoundingMode('\u001b[2J\u202e' as never)).toThrow(
+    expect(() => assertRoundingMode('\u001b[2J\u202e' as never)).toThrow(
       InvalidRoundingModeError
     );
-    expect(() => checkRoundingMode('\u001b[2J\u202e' as never)).toThrow(
+    expect(() => assertRoundingMode('\u001b[2J\u202e' as never)).toThrow(
       'Unknown rounding mode "\\u001b[2J\\u202e"'
     );
   });
@@ -412,31 +412,31 @@ describe('no negative zero', () => {
   it.each<[string, () => Decimal]>([
     ['-0', () => d('-0')],
     ['-0.00', () => d('-0.00')],
-    ['-1 × 0', () => mul(d('-1'), d('0'))],
+    ['-1 × 0', () => multiply(d('-1'), d('0'))],
     ['-(0)', () => negate(d('0'))],
-    ['1.5 - 1.5', () => sub(d('1.5'), d('1.50'))],
+    ['1.5 - 1.5', () => subtract(d('1.5'), d('1.50'))],
     ['-0.4 rounded', () => roundToScale(d('-0.4'), 0, 'halfUp')],
     ['-0.4 ceiling', () => roundToScale(d('-0.4'), 0, 'ceiling')],
     [
       '-0 / 7',
-      () => div(d('-0'), d('7'), { precision: 34, roundingMode: 'floor' }),
+      () => divide(d('-0'), d('7'), { precision: 34, roundingMode: 'floor' }),
     ],
     ['-0.001 to minor', () => toMinorUnits(d('-0.001'), 10, 2, 'halfUp')],
   ])('%s is plain zero', (_label, make) => {
     const value = make();
     expect(sign(value)).toBe(0);
-    expect(toCanonical(value, 2)).toBe('0.00');
+    expect(toDecimalString(value, 2)).toBe('0.00');
     expect(Object.is(toBigInt(value), 0n)).toBe(true);
   });
 });
 
-describe('div', () => {
+describe('divide', () => {
   const quotient = (
     a: string,
     b: string,
     precision = 34,
     mode: RoundingMode = 'halfUp'
-  ) => toPlainString(div(d(a), d(b), { precision, roundingMode: mode }));
+  ) => toPlainString(divide(d(a), d(b), { precision, roundingMode: mode }));
 
   it.each([
     ['1', '4', '0.25'],
@@ -453,7 +453,7 @@ describe('div', () => {
   it('keeps an exact quotient that needs more digits than the preferred scale', () => {
     expect(
       decimalParts(
-        div(d('1'), d('1024'), { precision: 34, roundingMode: 'halfUp' })
+        divide(d('1'), d('1024'), { precision: 34, roundingMode: 'halfUp' })
       )
     ).toEqual({
       coefficient: 9765625n,
@@ -470,7 +470,7 @@ describe('div', () => {
     expect(quotient('100', '3', 1)).toBe('30');
     expect(
       decimalParts(
-        div(d('100'), d('3'), { precision: 1, roundingMode: 'halfUp' })
+        divide(d('100'), d('3'), { precision: 1, roundingMode: 'halfUp' })
       )
     ).toEqual({
       coefficient: 3n,
@@ -501,7 +501,7 @@ describe('div', () => {
     'gives %d digits at precision %d',
     (precision) => {
       const { coefficient } = decimalParts(
-        div(d('1'), d('7'), { precision, roundingMode: 'halfEven' })
+        divide(d('1'), d('7'), { precision, roundingMode: 'halfEven' })
       );
       expect(coefficient.toString()).toHaveLength(precision);
     }
@@ -509,7 +509,7 @@ describe('div', () => {
 
   it('is exact at precision 1000', () => {
     const third = toPlainString(
-      div(d('2'), d('3'), { precision: 1000, roundingMode: 'halfUp' })
+      divide(d('2'), d('3'), { precision: 1000, roundingMode: 'halfUp' })
     );
     expect(third).toBe(`0.${'6'.repeat(999)}7`);
   });
@@ -527,13 +527,13 @@ describe('minor units', () => {
   ])('base %d^%d: %s minor is %s', (base, exponent, minor, expected) => {
     const major = fromMinorUnits(minor, base, exponent);
     expect(toPlainString(major)).toBe(expected);
-    expect(exactMinorUnits(major, base, exponent)).toBe(minor);
+    expect(minorUnitsIfExact(major, base, exponent)).toBe(minor);
   });
 
   it('returns undefined for fractions of a minor unit', () => {
-    expect(exactMinorUnits(d('0.1'), 2, 3)).toBeUndefined();
-    expect(exactMinorUnits(d('29.999'), 10, 2)).toBeUndefined();
-    expect(exactMinorUnits(d('0.3'), 5, 1)).toBeUndefined();
+    expect(minorUnitsIfExact(d('0.1'), 2, 3)).toBeUndefined();
+    expect(minorUnitsIfExact(d('29.999'), 10, 2)).toBeUndefined();
+    expect(minorUnitsIfExact(d('0.3'), 5, 1)).toBeUndefined();
   });
 
   it('rounds to whole minor units', () => {
@@ -550,23 +550,27 @@ describe('minor units', () => {
   });
 });
 
-describe('guardResult', () => {
+describe('assertWithinLimits', () => {
   const nines = d('9'.repeat(1000));
 
   it('allows twice the input limits', () => {
-    expect(() => guardResult(mul(nines, nines))).not.toThrow();
-    expect(() => guardResult(mul(d('1e-1000'), d('1e-1000')))).not.toThrow();
+    expect(() => assertWithinLimits(multiply(nines, nines))).not.toThrow();
+    expect(() =>
+      assertWithinLimits(multiply(d('1e-1000'), d('1e-1000')))
+    ).not.toThrow();
   });
 
   it('rejects anything past them', () => {
-    expect(() => guardResult(mul(mul(nines, nines), d('10')))).toThrow(
-      ResultTooLargeError
-    );
     expect(() =>
-      guardResult(mul(mul(d('1e-1000'), d('1e-1000')), d('0.1')))
+      assertWithinLimits(multiply(multiply(nines, nines), d('10')))
     ).toThrow(ResultTooLargeError);
     expect(() =>
-      guardResult(mul(mul(d('1e1000'), d('1e1000')), d('1e1')))
+      assertWithinLimits(
+        multiply(multiply(d('1e-1000'), d('1e-1000')), d('0.1'))
+      )
+    ).toThrow(ResultTooLargeError);
+    expect(() =>
+      assertWithinLimits(multiply(multiply(d('1e1000'), d('1e1000')), d('1e1')))
     ).toThrow(ResultTooLargeError);
   });
 });

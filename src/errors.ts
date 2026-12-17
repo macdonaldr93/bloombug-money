@@ -165,7 +165,7 @@ const UNSAFE = /[\u2028\u2029\u202a-\u202e\u2066-\u2069]/g;
  * 'exponent 2 vs 6, base 10 vs 5'; values are described safely.
  * @internal
  */
-export function unitsDetail(
+export function describeUnitsDifference(
   left: { exponent: unknown; base: unknown },
   right: { exponent: unknown; base: unknown }
 ): string {

@@ -11,7 +11,7 @@ type Style = 'currency' | 'decimal';
 const MAX_CACHE = 200;
 const cache = new Map<string, Intl.NumberFormat>();
 /** Canonical tags per locale string. Only tags Intl accepted get in: invalid ones throw first. */
-const tags = new Map<string, readonly string[]>();
+const canonicalTagCache = new Map<string, readonly string[]>();
 
 /** Intl accepts any well-formed code (three ASCII letters) and throws RangeError otherwise. */
 const WELL_FORMED_CURRENCY = /^[A-Za-z]{3}$/;
@@ -26,7 +26,13 @@ export function getFormatter(
   places: number,
   options: CurrencyFormatOptions = {}
 ): Intl.NumberFormat {
-  return cached(canonical(locales), currency, places, options, 'currency');
+  return cachedFormatter(
+    canonicalTags(locales),
+    currency,
+    places,
+    options,
+    'currency'
+  );
 }
 
 /**
@@ -34,7 +40,7 @@ export function getFormatter(
  * repeat call is one Map lookup; a miss goes through getFormatter, which
  * validates the tag, so an invalid tag throws RangeError on every call.
  */
-export function formatDefault(
+export function formatWithoutOptions(
   amount: string,
   locale: string,
   currency: string,
@@ -47,13 +53,13 @@ export function formatDefault(
       locale,
       currency,
       places,
-      withDefaults({}, mode)
+      withDisplayDefaults({}, mode)
     );
   }
   // Shares the formatter cache: a valid tag has no comma and never starts with
   // "[" or "#" like cacheKey()'s keys, so no two calls can share a key.
   return memo(cache, `${locale},${currency},${places},${mode}`, () =>
-    getFormatter(locale, currency, places, withDefaults({}, mode))
+    getFormatter(locale, currency, places, withDisplayDefaults({}, mode))
   ).format(amount as Intl.StringNumericLiteral);
 }
 
@@ -65,18 +71,20 @@ export function formatMoney(
   places: number,
   options: CurrencyFormatOptions = {}
 ): string {
-  const locs = canonical(locales);
+  const tags = canonicalTags(locales);
   const value = amount as Intl.StringNumericLiteral;
   if (WELL_FORMED_CURRENCY.test(currency)) {
-    return cached(locs, currency, places, options, 'currency').format(value);
+    return cachedFormatter(tags, currency, places, options, 'currency').format(
+      value
+    );
   }
-  const plain = cached(locs, currency, places, options, 'decimal');
+  const plain = cachedFormatter(tags, currency, places, options, 'decimal');
   return `${plain.format(value)} ${currency}`;
 }
 
 /** Locales and options checked once, for formatting many amounts. */
 export interface PreparedFormat {
-  readonly locs: readonly string[];
+  readonly tags: readonly string[];
   readonly options: CurrencyFormatOptions;
 }
 
@@ -90,11 +98,17 @@ export function prepareFormat(
   options: CurrencyFormatOptions | undefined,
   mode: RoundingMode
 ): PreparedFormat {
-  const locs = canonical(locales);
-  const opts = withDefaults(options, mode);
+  const tags = canonicalTags(locales);
+  const opts = withDisplayDefaults(options, mode);
   // XXX is ISO 4217's "no currency"; this only checks that Intl accepts the options.
-  create(locs.length > 0 ? locs : undefined, 'XXX', 2, opts, 'currency');
-  return { locs, options: opts };
+  createFormatter(
+    tags.length > 0 ? tags : undefined,
+    'XXX',
+    2,
+    opts,
+    'currency'
+  );
+  return { tags, options: opts };
 }
 
 /** formatMoney() for one currency, with the formatter looked up once. */
@@ -103,12 +117,12 @@ export function amountFormatter(
   currency: string,
   places: number
 ): (amount: string) => string {
-  const { locs, options } = prepared;
+  const { tags, options } = prepared;
   if (WELL_FORMED_CURRENCY.test(currency)) {
-    const nf = cached(locs, currency, places, options, 'currency');
+    const nf = cachedFormatter(tags, currency, places, options, 'currency');
     return (amount) => nf.format(amount as Intl.StringNumericLiteral);
   }
-  const plain = cached(locs, currency, places, options, 'decimal');
+  const plain = cachedFormatter(tags, currency, places, options, 'decimal');
   return (amount) =>
     `${plain.format(amount as Intl.StringNumericLiteral)} ${currency}`;
 }
@@ -130,7 +144,7 @@ const INTL_ROUNDING_MODES: Record<RoundingMode, IntlRoundingMode> = {
  * digits are rounded the way round() would, and `signDisplay: 'negative'`, so
  * an amount that rounds to zero never shows as "-$0.00". Explicit options win.
  */
-export function withDefaults(
+export function withDisplayDefaults(
   options: CurrencyFormatOptions | undefined,
   mode: RoundingMode
 ): CurrencyFormatOptions {
@@ -164,7 +178,7 @@ export function formatterCacheSize(): number {
 
 /** @internal Number of memoised canonical locale tags, for tests. */
 export function localeTagMemoSize(): number {
-  return tags.size;
+  return canonicalTagCache.size;
 }
 
 /**
@@ -173,7 +187,7 @@ export function localeTagMemoSize(): number {
  * does. A plain object throws TypeError: it is almost certainly options passed
  * first, which Intl would silently ignore.
  */
-function canonical(locales: Locales): readonly string[] {
+function canonicalTags(locales: Locales): readonly string[] {
   // Checked as unknown: JavaScript callers can pass anything here.
   const value: unknown = locales;
   if (
@@ -187,7 +201,9 @@ function canonical(locales: Locales): readonly string[] {
     );
   }
   if (typeof locales === 'string') {
-    return memo(tags, locales, () => Intl.getCanonicalLocales(locales));
+    return memo(canonicalTagCache, locales, () =>
+      Intl.getCanonicalLocales(locales)
+    );
   }
   return locales === undefined ? [] : Intl.getCanonicalLocales(locales);
 }
@@ -204,15 +220,21 @@ function memo<T>(map: Map<string, T>, key: string, make: () => T): T {
   return value;
 }
 
-function cached(
-  locs: readonly string[],
+function cachedFormatter(
+  tags: readonly string[],
   currency: string,
   places: number,
   options: CurrencyFormatOptions,
   style: Style
 ): Intl.NumberFormat {
-  return memo(cache, cacheKey(locs, currency, places, options, style), () =>
-    create(locs.length > 0 ? locs : undefined, currency, places, options, style)
+  return memo(cache, cacheKey(tags, currency, places, options, style), () =>
+    createFormatter(
+      tags.length > 0 ? tags : undefined,
+      currency,
+      places,
+      options,
+      style
+    )
   );
 }
 
@@ -236,7 +258,7 @@ const MAX_OPTION_SLOTS = 64;
  * @internal Exported for tests.
  */
 export function cacheKey(
-  locs: readonly string[],
+  tags: readonly string[],
   currency: string,
   places: number,
   options: CurrencyFormatOptions,
@@ -249,7 +271,7 @@ export function cacheKey(
     let slot = optionSlots.get(name);
     if (slot === undefined) {
       if (optionSlots.size >= MAX_OPTION_SLOTS) {
-        return jsonKey(locs, currency, places, record, style);
+        return jsonKey(tags, currency, places, record, style);
       }
       slot = optionSlots.size;
       optionSlots.set(name, slot);
@@ -270,16 +292,16 @@ export function cacheKey(
       case 'function':
       case 'object':
       case 'symbol':
-        return jsonKey(locs, currency, places, record, style);
+        return jsonKey(tags, currency, places, record, style);
     }
   }
   // Canonical tags and currency codes have no commas, so ',' separates them.
-  return `#${style},${currency},${places},${locs.length},${locs.join(',')},${slots.join(',')}`;
+  return `#${style},${currency},${places},${tags.length},${tags.join(',')},${slots.join(',')}`;
 }
 
 /** The generic key: undefined options dropped, the rest sorted by name. */
 function jsonKey(
-  locs: readonly string[],
+  tags: readonly string[],
   currency: string,
   places: number,
   record: Record<string, unknown>,
@@ -288,10 +310,10 @@ function jsonKey(
   const opts = Object.entries(record)
     .filter(([, v]) => v !== undefined)
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return JSON.stringify([style, locs, currency, places, opts]);
+  return JSON.stringify([style, tags, currency, places, opts]);
 }
 
-function create(
+function createFormatter(
   locales: readonly string[] | undefined,
   currency: string,
   places: number,

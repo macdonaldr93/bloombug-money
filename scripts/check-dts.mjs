@@ -11,6 +11,7 @@ const INTERNAL_NAMES = [
   'localeTagMemoSize',
   'parseScalar',
   'registeredCurrency',
+  'resolveCurrency',
 ];
 
 /**

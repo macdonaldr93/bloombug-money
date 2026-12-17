@@ -4,7 +4,7 @@ import { describeInput, InvalidAllocationError } from './errors';
 export type AllocationStrategy = 'roundRobin' | 'roundRobinReverse' | 'nearest';
 
 /** Digits kept when computing exact shares; only the integer part and remainder order matter. */
-const SHARE_UNIT = 10n ** 40n;
+const SHARE_SCALE = 10n ** 40n;
 
 /**
  * Splits an integer number of minor units by relative weights without losing or inventing units.
@@ -31,14 +31,14 @@ export function allocateMinor(
 
   const negative = total < 0n;
   const absTotal = negative ? -total : total;
-  const scaledTotal = absTotal * SHARE_UNIT;
+  const scaledTotal = absTotal * SHARE_SCALE;
 
   const shares: bigint[] = [];
   const remainders: bigint[] = [];
   for (const c of coefficients) {
     const exact = (scaledTotal * c) / sum;
-    shares.push(exact / SHARE_UNIT);
-    remainders.push(exact % SHARE_UNIT);
+    shares.push(exact / SHARE_SCALE);
+    remainders.push(exact % SHARE_SCALE);
   }
 
   let leftover = absTotal - shares.reduce((a, b) => a + b, 0n);

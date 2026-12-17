@@ -9,22 +9,22 @@ import {
 import {
   abs,
   add,
-  cmp,
+  compare,
   type Decimal,
-  div,
-  exactMinorUnits,
+  divide,
+  minorUnitsIfExact,
   fromMinorUnits,
-  guardResult,
+  assertWithinLimits,
   isZero,
-  mul,
+  multiply,
   negate,
   parseDecimal,
   parseRate,
   type RoundingMode,
   type Scalar,
   sign,
-  sub,
-  toCanonical,
+  subtract,
+  toDecimalString,
   toMinorUnits,
 } from './decimal';
 import {
@@ -35,12 +35,12 @@ import {
 import {
   amountFormatter,
   type CurrencyFormatOptions,
-  formatDefault,
+  formatWithoutOptions,
   formatMoney,
   fromIntlRoundingMode,
   getFormatter,
   prepareFormat,
-  withDefaults,
+  withDisplayDefaults,
 } from './format';
 import type { Mint, MoneyV2 } from './mint';
 
@@ -65,7 +65,7 @@ const VALUE: unique symbol = Symbol('value');
 const RESOLVE: unique symbol = Symbol('resolve');
 
 /** Proves a constructor call came from createMoney(); never exported. */
-const TOKEN: unique symbol = Symbol('createMoney');
+const CREATE_TOKEN: unique symbol = Symbol('createMoney');
 
 /** Node's util.inspect hook, read through the global registry so nothing imports node:util. */
 const INSPECT = Symbol.for('nodejs.util.inspect.custom');
@@ -85,12 +85,12 @@ export class Money {
   readonly #mint: Mint;
 
   private constructor(
-    token: typeof TOKEN,
+    token: typeof CREATE_TOKEN,
     value: Decimal,
     currency: Currency,
     mint: Mint
   ) {
-    if (token !== TOKEN) {
+    if (token !== CREATE_TOKEN) {
       throw new TypeError(
         'Money cannot be constructed directly. Use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().'
       );
@@ -98,7 +98,7 @@ export class Money {
     this.#value = value;
     this.#mint = mint;
     this.currency = currency;
-    this.amount = toCanonical(value, decimalPlaces(currency));
+    this.amount = toDecimalString(value, decimalPlaces(currency));
     Object.freeze(this);
   }
 
@@ -112,13 +112,13 @@ export class Money {
     return (
       other instanceof Money &&
       sameCurrency(this.currency, other.currency) &&
-      cmp(this.#value, other.#value) === 0
+      compare(this.#value, other.#value) === 0
     );
   }
   /** Exactly -1, 0 or 1 (never -0), so it works with `===` and as a sort comparator. */
   compare(other: Money): -1 | 0 | 1 {
     this.#assertSameCurrency(other);
-    return cmp(this.#value, other.#value);
+    return compare(this.#value, other.#value);
   }
   gt(other: Money) {
     return this.compare(other) > 0;
@@ -145,34 +145,34 @@ export class Money {
   // ── arithmetic
   add(other: Money): Money {
     this.#assertSameCurrency(other);
-    return this.#with(add(this.#value, other.#value));
+    return this.#withValue(add(this.#value, other.#value));
   }
   subtract(other: Money): Money {
     this.#assertSameCurrency(other);
-    return this.#with(sub(this.#value, other.#value));
+    return this.#withValue(subtract(this.#value, other.#value));
   }
   multiply(factor: Scalar): Money {
-    return this.#with(mul(this.#value, parseScalar(factor)));
+    return this.#withValue(multiply(this.#value, parseScalar(factor)));
   }
   divide(divisor: Scalar): Money {
     const d = parseScalar(divisor);
     if (isZero(d)) throw new DivisionByZeroError();
-    return this.#with(div(this.#value, d, this.#mint));
+    return this.#withValue(divide(this.#value, d, this.#mint));
   }
   /** Ratio of two same-currency amounts as a plain decimal string. */
   ratio(other: Money): string {
     this.#assertSameCurrency(other);
     if (isZero(other.#value)) throw new DivisionByZeroError();
-    return toCanonical(
-      guardResult(div(this.#value, other.#value, this.#mint)),
+    return toDecimalString(
+      assertWithinLimits(divide(this.#value, other.#value, this.#mint)),
       0
     );
   }
   negate(): Money {
-    return this.#with(negate(this.#value));
+    return this.#withValue(negate(this.#value));
   }
   abs(): Money {
-    return this.#with(abs(this.#value));
+    return this.#withValue(abs(this.#value));
   }
 
   // ── allocation
@@ -190,7 +190,8 @@ export class Money {
     const weights = ratios.map(parseScalar);
     const base = minorUnitBase(this.currency);
     return allocateMinor(this.toMinor(), weights, options.strategy).map(
-      (minor) => this.#with(fromMinorUnits(minor, base, this.currency.exponent))
+      (minor) =>
+        this.#withValue(fromMinorUnits(minor, base, this.currency.exponent))
     );
   }
   /** Splits into `parts` equal shares, losing no minor units. Same rules as allocate(). */
@@ -212,14 +213,14 @@ export class Money {
     const { exponent } = this.currency;
     const base = minorUnitBase(this.currency);
     const minor = toMinorUnits(this.#value, base, exponent, mode);
-    return this.#with(fromMinorUnits(minor, base, exponent));
+    return this.#withValue(fromMinorUnits(minor, base, exponent));
   }
   /**
    * Integer minor units (cart.js / Liquid shape). Throws InvalidAmountError when the
    * amount has fractions of a minor unit: call round() first so the rounding is visible.
    */
   toMinor(): bigint {
-    const minor = exactMinorUnits(
+    const minor = minorUnitsIfExact(
       this.#value,
       minorUnitBase(this.currency),
       this.currency.exponent
@@ -241,7 +242,7 @@ export class Money {
     const target = this.#mint.toCurrency(to);
     const r = parseRate(rejectMoney(rate));
     if (target.isoCode === this.currency.isoCode) return this;
-    return this.#with(mul(this.#value, r), target);
+    return this.#withValue(multiply(this.#value, r), target);
   }
 
   // ── formatting
@@ -260,9 +261,9 @@ export class Money {
     const code = this.currency.isoCode;
     const places = decimalPlaces(this.currency);
     if (options === undefined && decimal && typeof locale === 'string') {
-      return formatDefault(this.amount, locale, code, places, mode);
+      return formatWithoutOptions(this.amount, locale, code, places, mode);
     }
-    const opts = withDefaults(options, mode);
+    const opts = withDisplayDefaults(options, mode);
     const amount = decimal
       ? this.amount
       : roundForDisplay(this, opts.roundingMode, mode);
@@ -302,7 +303,7 @@ export class Money {
       locales ?? this.#mint.defaultLocale,
       this.currency.isoCode,
       decimalPlaces(this.currency),
-      withDefaults(options, this.#mint.roundingMode)
+      withDisplayDefaults(options, this.#mint.roundingMode)
     );
   }
 
@@ -325,8 +326,8 @@ export class Money {
     return this.#mint.toCurrency(to);
   }
 
-  #with(value: Decimal, currency: Currency = this.currency): Money {
-    return createMoney(guardResult(value), currency, this.#mint);
+  #withValue(value: Decimal, currency: Currency = this.currency): Money {
+    return createMoney(assertWithinLimits(value), currency, this.#mint);
   }
 
   #assertSameCurrency(other: Money): void {
@@ -352,7 +353,7 @@ export function sumMoney(
     if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
     target ??= mint.toCurrency(item.currency);
     assertSameCurrency(target, item.currency);
-    total = guardResult(
+    total = assertWithinLimits(
       total === undefined ? item[VALUE]() : add(total, item[VALUE]())
     );
   }
@@ -433,7 +434,7 @@ function roundForDisplay(
 }
 
 /** Returns the first smallest (`sign` -1) or largest (`sign` 1) Money in `list`. */
-export function pickMoney(list: Money[], sign: -1 | 1): Money {
+export function pickMinOrMax(list: Money[], sign: -1 | 1): Money {
   if (list.length === 0) {
     throw new TypeError('Expected at least one Money value');
   }
@@ -465,12 +466,12 @@ export function createMoney(
 ): Money {
   // The constructor is private to TypeScript; the token enforces it at runtime.
   const Ctor = Money as unknown as new (
-    token: typeof TOKEN,
+    token: typeof CREATE_TOKEN,
     value: Decimal,
     currency: Currency,
     mint: Mint
   ) => Money;
-  return new Ctor(TOKEN, value, currency, mint);
+  return new Ctor(CREATE_TOKEN, value, currency, mint);
 }
 
 /**

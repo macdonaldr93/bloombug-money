@@ -70,7 +70,7 @@ const oracle = {
       throw new InvalidAmountError(input);
     }
   },
-  guardResult(value: BigDecimal): BigDecimal {
+  assertWithinLimits(value: BigDecimal): BigDecimal {
     if (
       Math.abs(value.scale()) > 2 * D.MAX_SCALE ||
       value.precision() > 2 * D.MAX_DIGITS
@@ -79,7 +79,7 @@ const oracle = {
     }
     return value;
   },
-  cmp(a: BigDecimal, b: BigDecimal): number {
+  compare(a: BigDecimal, b: BigDecimal): number {
     const order = Math.sign(a.compareTo(b));
     return order === 0 ? 0 : order;
   },
@@ -94,7 +94,7 @@ const oracle = {
   ): BigDecimal {
     return a.multiply(Big(base).pow(exponent)).setScale(0, BIG_MODES[mode]);
   },
-  exactMinorUnits(
+  minorUnitsIfExact(
     a: BigDecimal,
     base: number,
     exponent: number
@@ -113,7 +113,7 @@ const oracle = {
       ? minor.movePointLeft(exponent)
       : minor.divide(Big(base).pow(exponent));
   },
-  toCanonical(value: BigDecimal, minScale: number): string {
+  toDecimalString(value: BigDecimal, minScale: number): string {
     const stripped = value.signum() === 0 ? Big(0) : value.stripTrailingZeros();
     return stripped
       .setScale(Math.max(stripped.scale(), minScale))
@@ -238,8 +238,8 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
   it('canonical form', () => {
     fc.assert(
       fc.property(decimalString, fc.integer({ min: 0, max: 6 }), (s, min) => {
-        expect(D.toCanonical(D.parseDecimal(s), min)).toBe(
-          oracle.toCanonical(oracle.parse(s), min)
+        expect(D.toDecimalString(D.parseDecimal(s), min)).toBe(
+          oracle.toDecimalString(oracle.parse(s), min)
         );
       })
     );
@@ -247,8 +247,8 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
 
   it.each([
     ['add', D.add, (a: BigDecimal, b: BigDecimal) => a.add(b)],
-    ['sub', D.sub, (a: BigDecimal, b: BigDecimal) => a.subtract(b)],
-    ['mul', D.mul, (a: BigDecimal, b: BigDecimal) => a.multiply(b)],
+    ['subtract', D.subtract, (a: BigDecimal, b: BigDecimal) => a.subtract(b)],
+    ['multiply', D.multiply, (a: BigDecimal, b: BigDecimal) => a.multiply(b)],
   ] as const)('%s', (_name, native, big) => {
     fc.assert(
       fc.property(pair, ([x, y]) => {
@@ -275,12 +275,12 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
     );
   });
 
-  it('cmp, sign and isZero', () => {
+  it('compare, sign and isZero', () => {
     fc.assert(
       fc.property(pair, ([x, y]) => {
         const [a, b] = [D.parseDecimal(x), D.parseDecimal(y)];
         const [ba, bb] = [oracle.parse(x), oracle.parse(y)];
-        expect(D.cmp(a, b)).toBe(oracle.cmp(ba, bb));
+        expect(D.compare(a, b)).toBe(oracle.compare(ba, bb));
         expect(D.sign(a)).toBe(Math.sign(ba.signum()));
         expect(D.isZero(a)).toBe(ba.signum() === 0);
       })
@@ -308,13 +308,13 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
     );
   });
 
-  it('div at precision 1–40 in every mode', () => {
+  it('divide at precision 1–40 in every mode', () => {
     fc.assert(
       fc.property(divisionPair, precision, mode, ([x, y], p, m) => {
         fc.pre(oracle.parse(y).signum() !== 0);
         sameDecimal(
           () =>
-            D.div(D.parseDecimal(x), D.parseDecimal(y), {
+            D.divide(D.parseDecimal(x), D.parseDecimal(y), {
               precision: p,
               roundingMode: m,
             }),
@@ -330,7 +330,7 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
     );
   });
 
-  it.each([100, 999, 1000])('div at precision %d', (p) => {
+  it.each([100, 999, 1000])('divide at precision %d', (p) => {
     const cases = [
       ['1', '3'],
       ['-2', '3'],
@@ -345,7 +345,7 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
       MODES.map((m) => [
         outcome(
           () =>
-            D.div(D.parseDecimal(x), D.parseDecimal(y), {
+            D.divide(D.parseDecimal(x), D.parseDecimal(y), {
               precision: p,
               roundingMode: m,
             }),
@@ -366,15 +366,15 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
     expect(both.map(([native]) => native)).toEqual(both.map(([, big]) => big));
   });
 
-  it('toMinorUnits and exactMinorUnits', () => {
+  it('toMinorUnits and minorUnitsIfExact', () => {
     fc.assert(
       fc.property(decimalString, base, exponent, mode, (x, b, e, m) => {
         sameDecimal(
           () => D.toMinorUnits(D.parseDecimal(x), b, e, m),
           () => oracle.toMinorUnits(oracle.parse(x), b, e, m)
         );
-        expect(D.exactMinorUnits(D.parseDecimal(x), b, e)).toBe(
-          oracle.exactMinorUnits(oracle.parse(x), b, e)
+        expect(D.minorUnitsIfExact(D.parseDecimal(x), b, e)).toBe(
+          oracle.minorUnitsIfExact(oracle.parse(x), b, e)
         );
       })
     );
@@ -401,7 +401,7 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
     );
   });
 
-  it('guardResult at the limits', () => {
+  it('assertWithinLimits at the limits', () => {
     const big = fc.oneof(edgeString, decimalString).filter((s) => {
       try {
         oracle.parse(s);
@@ -413,8 +413,12 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
     fc.assert(
       fc.property(big, big, (x, y) => {
         sameDecimal(
-          () => D.guardResult(D.mul(D.parseDecimal(x), D.parseDecimal(y))),
-          () => oracle.guardResult(oracle.parse(x).multiply(oracle.parse(y)))
+          () =>
+            D.assertWithinLimits(
+              D.multiply(D.parseDecimal(x), D.parseDecimal(y))
+            ),
+          () =>
+            oracle.assertWithinLimits(oracle.parse(x).multiply(oracle.parse(y)))
         );
       })
     );
@@ -460,8 +464,8 @@ const limitExponent = fc.integer({ min: 0, max: 18 });
 function fromRaw([coefficient, scale]: Raw): D.Decimal {
   if (scale >= 0) return D.fromMinorUnits(coefficient, 10, scale);
   const shift = (n: number) => D.parseDecimal(`1e${n}`);
-  return D.mul(
-    D.mul(D.fromBigInt(coefficient), shift(Math.ceil(-scale / 2))),
+  return D.multiply(
+    D.multiply(D.fromBigInt(coefficient), shift(Math.ceil(-scale / 2))),
     shift(Math.floor(-scale / 2))
   );
 }
@@ -487,8 +491,8 @@ describe(
 
     it.each([
       ['add', D.add, (a: BigDecimal, b: BigDecimal) => a.add(b)],
-      ['sub', D.sub, (a: BigDecimal, b: BigDecimal) => a.subtract(b)],
-      ['mul', D.mul, (a: BigDecimal, b: BigDecimal) => a.multiply(b)],
+      ['subtract', D.subtract, (a: BigDecimal, b: BigDecimal) => a.subtract(b)],
+      ['multiply', D.multiply, (a: BigDecimal, b: BigDecimal) => a.multiply(b)],
     ] as const)('%s across large scale gaps', (_name, native, big) => {
       fc.assert(
         fc.property(raw, raw, (a, b) => {
@@ -501,13 +505,16 @@ describe(
       );
     });
 
-    it('div at precision 1–1000 in every mode', () => {
+    it('divide at precision 1–1000 in every mode', () => {
       fc.assert(
         fc.property(raw, raw, limitPrecision, mode, (a, b, p, m) => {
           fc.pre(b[0] !== 0n);
           sameDecimal(
             () =>
-              D.div(fromRaw(a), fromRaw(b), { precision: p, roundingMode: m }),
+              D.divide(fromRaw(a), fromRaw(b), {
+                precision: p,
+                roundingMode: m,
+              }),
             () =>
               bigOf(a).divideWithMathContext(
                 bigOf(b),
@@ -519,15 +526,15 @@ describe(
       );
     });
 
-    it('roundToScale, cmp, isInteger and toBigInt', () => {
+    it('roundToScale, compare, isInteger and toBigInt', () => {
       fc.assert(
         fc.property(raw, raw, bigScale, mode, (a, b, s, m) => {
           sameDecimal(
             () => D.roundToScale(fromRaw(a), s, m),
             () => bigOf(a).setScale(s, BIG_MODES[m])
           );
-          expect(D.cmp(fromRaw(a), fromRaw(b))).toBe(
-            oracle.cmp(bigOf(a), bigOf(b))
+          expect(D.compare(fromRaw(a), fromRaw(b))).toBe(
+            oracle.compare(bigOf(a), bigOf(b))
           );
           expect(D.isInteger(fromRaw(a))).toBe(oracle.isInteger(bigOf(a)));
           expect(D.toBigInt(fromRaw(a))).toBe(bigOf(a).toBigInt());
@@ -543,8 +550,8 @@ describe(
             () => D.toMinorUnits(fromRaw(a), b, e, m),
             () => oracle.toMinorUnits(bigOf(a), b, e, m)
           );
-          expect(D.exactMinorUnits(fromRaw(a), b, e)).toBe(
-            oracle.exactMinorUnits(bigOf(a), b, e)
+          expect(D.minorUnitsIfExact(fromRaw(a), b, e)).toBe(
+            oracle.minorUnitsIfExact(bigOf(a), b, e)
           );
           sameDecimal(
             () => D.fromMinorUnits(fromRaw(a), b, e),

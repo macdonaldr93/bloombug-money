@@ -9,7 +9,7 @@ import {
   isInteger,
   type RoundingMode,
   type Scalar,
-  checkRoundingMode,
+  assertRoundingMode,
 } from './decimal';
 import {
   describeInput,
@@ -24,7 +24,7 @@ import {
   type Money,
   moneyFormatter,
   parseScalar,
-  pickMoney,
+  pickMinOrMax,
   sumMoney,
 } from './money';
 
@@ -94,7 +94,7 @@ export class Mint {
         `Invalid Mint precision ${describeInput(precision)}: must be an integer between 1 and ${MAX_PRECISION}`
       );
     }
-    checkRoundingMode(roundingMode);
+    assertRoundingMode(roundingMode);
     if (typeof defaultLocale !== 'string') {
       throw new TypeError('Expected defaultLocale to be a locale tag string');
     }
@@ -112,14 +112,14 @@ export class Mint {
 
   /** Creates money from an amount in major units, e.g. Money('19.99', 'USD'). */
   readonly Money = (amount: Scalar, currency?: Currency | string): Money =>
-    createMoney(parseScalar(amount), this.resolve(currency), this);
+    createMoney(parseScalar(amount), this.#resolveCurrency(currency), this);
 
   /**
    * Creates money from an integer amount in minor units, e.g. fromMinor(1999, 'USD').
    * A number must be a safe integer; pass larger amounts as a bigint or string.
    */
   readonly fromMinor = (minor: Scalar, currency?: Currency | string): Money => {
-    const resolved = this.resolve(currency);
+    const resolved = this.#resolveCurrency(currency);
     const value = parseScalar(minor);
     if (!isInteger(value)) {
       throw new InvalidAmountError(
@@ -210,7 +210,7 @@ export class Mint {
    * @example
    * min(Money('3', 'USD'), Money('1', 'USD')).amount; // '1.00'
    */
-  readonly min = (...list: Money[]): Money => pickMoney(list, -1);
+  readonly min = (...list: Money[]): Money => pickMinOrMax(list, -1);
 
   /**
    * The largest of one or more same-currency Money values: the original
@@ -219,7 +219,7 @@ export class Mint {
    * @example
    * max(Money('3', 'USD'), Money('1', 'USD')).amount; // '3.00'
    */
-  readonly max = (...list: Money[]): Money => pickMoney(list, 1);
+  readonly max = (...list: Money[]): Money => pickMinOrMax(list, 1);
 
   /**
    * Returns a function that formats Money like `money.format(locales, options)`,
@@ -260,7 +260,7 @@ export class Mint {
     return found;
   };
 
-  private resolve(currency: Currency | string | undefined): Currency {
+  #resolveCurrency(currency: Currency | string | undefined): Currency {
     if (currency == null) {
       if (!this.defaultCurrency) throw new MissingCurrencyError();
       return this.defaultCurrency;

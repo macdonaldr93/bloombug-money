@@ -20,7 +20,7 @@ import {
  *   0 × -1 all have coefficient 0n and sign 0.
  * - Parsed values have |scale| ≤ MAX_SCALE and at most MAX_DIGITS digits;
  *   results that callers keep are checked against twice those limits with
- *   guardResult(), so repeated operations can't grow without bound.
+ *   assertWithinLimits(), so repeated operations can't grow without bound.
  *
  * Only this module knows the representation. Everything else treats Decimal
  * as opaque and goes through the functions below.
@@ -86,7 +86,7 @@ const ROUNDING_MODES: readonly string[] = [
 ];
 
 /** Returns `mode` if it is a RoundingMode, else throws InvalidRoundingModeError. */
-export function checkRoundingMode(mode: RoundingMode): RoundingMode {
+export function assertRoundingMode(mode: RoundingMode): RoundingMode {
   if (typeof mode !== 'string' || !ROUNDING_MODES.includes(mode)) {
     throw new InvalidRoundingModeError(mode);
   }
@@ -203,12 +203,12 @@ export function add(a: Decimal, b: Decimal): Decimal {
 }
 
 /** Result scale is the larger of the two. */
-export function sub(a: Decimal, b: Decimal): Decimal {
+export function subtract(a: Decimal, b: Decimal): Decimal {
   return add(a, negate(b));
 }
 
 /** Result scale is the sum of the two. */
-export function mul(a: Decimal, b: Decimal): Decimal {
+export function multiply(a: Decimal, b: Decimal): Decimal {
   const x = parts(a);
   const y = parts(b);
   return decimal(x.coefficient * y.coefficient, x.scale + y.scale);
@@ -303,7 +303,7 @@ export function roundToScale(
   scale: number,
   mode: RoundingMode
 ): Decimal {
-  checkRoundingMode(mode);
+  assertRoundingMode(mode);
   const value = parts(a);
   if (scale === value.scale) return a;
   if (scale > value.scale) return decimal(coefficientAt(value, scale), scale);
@@ -324,7 +324,11 @@ export function roundToScale(
  * an exact one drops trailing zeros down to the preferred scale a.s − b.s;
  * zero keeps the preferred scale.
  */
-export function div(a: Decimal, b: Decimal, context: DecimalContext): Decimal {
+export function divide(
+  a: Decimal,
+  b: Decimal,
+  context: DecimalContext
+): Decimal {
   const x = parts(a);
   const y = parts(b);
   const preferredScale = x.scale - y.scale;
@@ -378,7 +382,7 @@ function stripZerosTo(
 // ── comparison
 
 /** -1, 0 or 1 as a is less than, equal to or greater than b, whatever their scales. */
-export function cmp(a: Decimal, b: Decimal): -1 | 0 | 1 {
+export function compare(a: Decimal, b: Decimal): -1 | 0 | 1 {
   const x = parts(a);
   const y = parts(b);
   if (x.scale !== y.scale) {
@@ -446,7 +450,7 @@ export function toBigInt(a: Decimal): bigint {
 
 /** `a × base^exponent`. Scale is unchanged, as when multiplying by an integer. */
 function toMinorScale(a: Decimal, base: number, exponent: number): Decimal {
-  return mul(a, fromBigInt(BigInt(base) ** BigInt(exponent)));
+  return multiply(a, fromBigInt(BigInt(base) ** BigInt(exponent)));
 }
 
 /** Major → whole minor units (`a × base^exponent`), rounded with `mode`. */
@@ -460,7 +464,7 @@ export function toMinorUnits(
 }
 
 /** Major → minor units (`a × base^exponent`) when that is a whole number, else undefined. */
-export function exactMinorUnits(
+export function minorUnitsIfExact(
   a: Decimal,
   base: number,
   exponent: number
@@ -514,7 +518,7 @@ function guard(value: Decimal, input: unknown): Decimal {
 }
 
 /** Rejects results past twice the input limits, so repeated operations can't grow without bound. */
-export function guardResult(value: Decimal): Decimal {
+export function assertWithinLimits(value: Decimal): Decimal {
   if (exceeds(value, 2 * MAX_SCALE, 2 * MAX_DIGITS)) {
     throw new ResultTooLargeError();
   }
@@ -533,7 +537,7 @@ function withPoint(negative: boolean, digits: string, scale: number): string {
 }
 
 /** Plain-notation string with at least `minScale` decimals and no trailing zeros beyond that. */
-export function toCanonical(value: Decimal, minScale: number): string {
+export function toDecimalString(value: Decimal, minScale: number): string {
   const { coefficient, scale } = parts(value);
   if (coefficient === 0n) return withPoint(false, '0', minScale);
   let digits = absolute(coefficient).toString();

@@ -4,12 +4,12 @@ import type { Currency } from './currency';
 import {
   cacheKey,
   type CurrencyFormatOptions,
-  formatDefault,
+  formatWithoutOptions,
   formatMoney,
   formatterCacheSize,
   getFormatter,
   localeTagMemoSize,
-  withDefaults,
+  withDisplayDefaults,
 } from './format';
 import type { RoundingMode } from './decimal';
 import { Mint } from './mint';
@@ -565,8 +565,16 @@ describe('format() fast path', () => {
       ] as const) {
         for (const amount of AMOUNTS) {
           for (const locale of ['en-US', 'de-DE', 'ja-JP']) {
-            expect(formatDefault(amount, locale, code, places, mode)).toBe(
-              formatMoney(amount, locale, code, places, withDefaults({}, mode))
+            expect(
+              formatWithoutOptions(amount, locale, code, places, mode)
+            ).toBe(
+              formatMoney(
+                amount,
+                locale,
+                code,
+                places,
+                withDisplayDefaults({}, mode)
+              )
             );
           }
         }
@@ -583,9 +591,9 @@ describe('format() fast path', () => {
         expect(() => m.format(locale, { useGrouping: false })).toThrow(
           RangeError
         );
-        expect(() => formatDefault('1', locale, 'USD', 2, 'halfUp')).toThrow(
-          RangeError
-        );
+        expect(() =>
+          formatWithoutOptions('1', locale, 'USD', 2, 'halfUp')
+        ).toThrow(RangeError);
       }
     }
   );

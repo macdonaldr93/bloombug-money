@@ -2,7 +2,7 @@ import {
   CODE_PATTERN,
   CurrencyMismatchError,
   InvalidCurrencyError,
-  unitsDetail,
+  describeUnitsDifference,
 } from './errors';
 
 /** A currency: its ISO code and minor unit. */
@@ -60,15 +60,15 @@ export function validateCurrency(key: string, c: Currency): Currency {
   // Checked as unknown: JavaScript callers can pass anything here.
   const value: unknown = c;
   if (typeof value !== 'object' || value === null) {
-    invalid(key, 'must be an object');
+    invalidCurrency(key, 'must be an object');
   }
   const { isoCode, exponent, base } = c;
   if (typeof isoCode !== 'string' || !CODE_PATTERN.test(isoCode)) {
-    invalid(key, 'isoCode must be 1-16 letters, digits or underscores');
+    invalidCurrency(key, 'isoCode must be 1-16 letters, digits or underscores');
   }
-  if (isoCode !== key) invalid(key, 'isoCode must equal its key');
+  if (isoCode !== key) invalidCurrency(key, 'isoCode must equal its key');
   if (!Number.isInteger(exponent) || exponent < 0 || exponent > 18) {
-    invalid(key, 'exponent must be an integer between 0 and 18');
+    invalidCurrency(key, 'exponent must be an integer between 0 and 18');
   }
   if (
     base !== undefined &&
@@ -79,19 +79,19 @@ export function validateCurrency(key: string, c: Currency): Currency {
       isTerminatingDecimalBase(base)
     )
   ) {
-    invalid(
+    invalidCurrency(
       key,
       'base must be an integer between 2 and 1000 whose minor units are finite decimals'
     );
   }
-  if (isFrozenData(c)) return c;
+  if (isFrozenPlainCurrency(c)) return c;
   return Object.freeze(
     base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
   );
 }
 
 /** True if `c` is a frozen plain object whose own properties are all known data fields. */
-function isFrozenData(c: Currency): boolean {
+function isFrozenPlainCurrency(c: Currency): boolean {
   if (!Object.isFrozen(c)) return false;
   // A custom prototype could supply a missing `base` through a getter.
   const proto: unknown = Object.getPrototypeOf(c);
@@ -105,7 +105,7 @@ function isFrozenData(c: Currency): boolean {
   );
 }
 
-function invalid(key: string, reason: string): never {
+function invalidCurrency(key: string, reason: string): never {
   throw new InvalidCurrencyError(key, reason);
 }
 
@@ -139,7 +139,7 @@ export function assertSameUnits(registered: Currency, given: Currency): void {
   throw new CurrencyMismatchError(
     registered.isoCode,
     registered.isoCode,
-    unitsDetail(
+    describeUnitsDifference(
       { exponent: registered.exponent, base: registeredBase },
       { exponent, base }
     )
