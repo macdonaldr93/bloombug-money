@@ -169,8 +169,21 @@ customer.format('en-CA'); // => '$34.25'
 shop.add(customer); // throws CurrencyMismatchError
 ```
 
-Going the other way, `toJSON()` is a valid `MoneyInput` for mutations, and
-`.amount` is a valid `Decimal` for fields such as a variant's price.
+Going the other way, call `round()` before writing prices back to Shopify:
+arithmetic keeps every digit, so `.amount` can have more decimals than the
+currency. A rounded `toJSON()` is a valid `MoneyInput` for mutations, and its
+`.amount` is a valid value for Shopify's `Decimal` scalar, for fields such as
+a variant's price.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const marked = Money('19.99').multiply('1.15');
+
+marked.amount; // => '22.9885'
+marked.round().toJSON(); // => { amount: '22.99', currencyCode: 'USD' }
+```
 
 Liquid and the Ajax Cart API (`/cart.js`) are the exception: they give
 integer minor units, so use `fromMinor`:
