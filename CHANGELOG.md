@@ -71,8 +71,8 @@ once 5.0.0 is published.
   `InvalidRoundingModeError`, `InvalidAllocationError`, `DivisionByZeroError`
   and `ResultTooLargeError`.
 - The currency list is generated from the official ISO 4217 data, adding
-  `XCG`, `SLE`, `ZWG`, `XAD` and the historical `VEF`. Every currency is a
-  tree-shakeable named export.
+  `XCG`, `SLE`, `ZWG`, `XAD` and the historical `VEF` and `MRO`. Every
+  currency is a tree-shakeable named export.
 - Formatting works from the exact decimal string, uses the Mint's rounding
   mode, and never shows negative zero.
 - `mint.formatter(locales?, options?)` returns a reusable function that
@@ -85,6 +85,9 @@ once 5.0.0 is published.
 
 ### Changed
 
+- `UnknownCurrencyError` and `UnknownRateError` now extend `MoneyError`, so
+  one `instanceof MoneyError` check catches them with the other errors about
+  bad values or config.
 - No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
   of bigdecimal.js. `Mint` and `Money` together are about 6.4 kB minified and
   brotlied, down from 14.3 kB.
