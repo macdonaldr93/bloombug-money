@@ -37,6 +37,12 @@ total.toJSON(); // => { amount: '25.00', currencyCode: 'USD' }
 price.add(Money('10', 'CAD')); // throws CurrencyMismatchError
 ```
 
+A `Mint` holds the currencies your app uses and its defaults for locale and
+rounding, and creates Money: an exact, immutable amount in one currency.
+Unlike dinero.js, amounts are major-unit decimal strings that match `MoneyV2`
+and SQL `NUMERIC` as they are; unlike currency.js, nothing rounds unless you
+ask; and unlike big.js, every value carries its currency.
+
 ## Installation
 
 ```shell
