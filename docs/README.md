@@ -318,11 +318,13 @@ a.gt(Money('1', 'CAD')); // throws CurrencyMismatchError
 `multiply` and `divide` take a plain number, string or bigint. To divide money
 by money, use `ratio()`, which returns a decimal string.
 
-Money can't be compared with `<`, `>` or `==`, or used in numeric expressions:
-coercing it to a number throws a `TypeError`. Use `compare`, `gt`, `gte`, `lt`,
-`lte` and `equals`. Converting to a string works (template literals and
-`String(money)` call `toString()`), but `'' + money` throws, because `+` asks
-for a number first.
+Money can't be compared with `<` or `>`, or used in numeric expressions:
+coercing it to a number throws a `TypeError`, and so does `==` against a
+number or string. `==` and `===` between two Money values compare identity,
+not amounts, so they're `false` for two equal amounts. Use `compare`, `gt`,
+`gte`, `lt`, `lte` and `equals`. Converting to a string works (template
+literals and `String(money)` call `toString()`), but `'' + money` throws,
+because `+` asks for a number first.
 
 `toString()` is the exact amount and the currency code, the same in every
 locale and never rounded, so it suits logs and map keys. Use `format()` to show
@@ -338,6 +340,8 @@ const total = Money('42');
 String(Money('29.999')); // => '29.999 USD'
 total.format(); // => '$42.00'
 total > Money('1'); // throws TypeError
+total == Money('42'); // => false
+total.equals(Money('42')); // => true
 'Total: ' + total; // throws TypeError
 ```
 

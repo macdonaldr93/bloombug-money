@@ -369,7 +369,10 @@ export class Money {
     return `${this.amount} ${this.currency.isoCode}`;
   }
 
-  /** Always throws: compare with compare(), gt(), lt() or equals() instead of `<`, `>` or `==`. */
+  /**
+   * Always throws, so `<`, `>` and `==` against a number or string throw.
+   * `==` between two Money values compares identity; use equals().
+   */
   valueOf(): never {
     throw new TypeError(NOT_A_NUMBER);
   }
