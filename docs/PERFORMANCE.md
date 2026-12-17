@@ -268,7 +268,7 @@ For hot loops, two habits close most of the gap:
 
 ## Reproducing
 
-You need Node 22.18 or later.
+You need Node 22.19 or later (24.11 or later on Node 24).
 
 ```shell
 git clone https://github.com/macdonaldr93/bloombug-money.git

@@ -9,7 +9,8 @@ Actions tab.
 
 ## Running
 
-You need Node 22.18 or later, which runs the TypeScript files directly.
+You need Node 22.19 or later (24.11 or later on Node 24), which runs the
+TypeScript files directly.
 
 ```shell
 npm ci

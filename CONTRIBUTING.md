@@ -5,7 +5,10 @@ Thanks for helping out. Bug reports and pull requests are welcome on
 
 ## Setup
 
-You need Node 22 or later and the npm that comes with it.
+You need Node 22.19 or later (24.11 or later on Node 24) and the npm that
+comes with it: some dev tools need it, and the committed `.npmrc` sets
+`engine-strict`, so `npm ci` fails on older versions. The published package
+itself runs on Node 22 and later.
 
 ```sh
 npm ci
@@ -22,6 +25,8 @@ npm run lint        # eslint and prettier (`npm run format` fixes formatting)
 npm run typecheck
 npm run build
 npm run size        # bundle size limits
+npm run test:dist   # build, then load dist through the package exports
+npm run test:types  # type tests
 ```
 
 Please add a test for any bug fix or new behaviour.
