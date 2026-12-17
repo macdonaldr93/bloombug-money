@@ -53,7 +53,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # Publishes the tarball from the build job. No checkout and no install, so
+  # Stages the tarball from the build job. No checkout and no install, so
   # the only code running with id-token is npm itself.
   publish:
     needs: build
