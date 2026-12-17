@@ -49,6 +49,7 @@
     "build": "tsup && node scripts/fix-dts.mjs && node scripts/check-dts.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:types": "vitest run --typecheck.only",
     "lint": "eslint . && prettier --check src test scripts bench examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
     "format": "prettier --write src test scripts bench examples .github \"docs/*.md\" \"*.{json,md,mjs,ts}\"",
     "typecheck": "tsc",

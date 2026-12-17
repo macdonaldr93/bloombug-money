@@ -56,7 +56,14 @@ export default defineConfig(
       // Property tests assert through fast-check, which throws on a failing run.
       'vitest/expect-expect': [
         'error',
-        { assertFunctionNames: ['expect', 'expectVectors', 'fc.assert'] },
+        {
+          assertFunctionNames: [
+            'expect',
+            'expectTypeOf',
+            'expectVectors',
+            'fc.assert',
+          ],
+        },
       ],
     },
   },
