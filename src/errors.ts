@@ -1,7 +1,8 @@
 /**
  * Base class for every error this library throws about values and config.
  * Programming errors throw native errors instead, as Intl does:
- * - TypeError: a non-Money operand (or Money where a number is expected),
+ * - TypeError: a non-Money operand (or Money where a number or currency is
+ *   expected), a list for sum(), min() or max() that isn't iterable,
  *   constructing Money directly, coercing Money to a number, a rate table
  *   that isn't an object, a Mint defaultLocale that isn't a string, or
  *   format() options passed in place of locales.

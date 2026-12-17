@@ -651,10 +651,12 @@ so one `instanceof` check catches them all.
 
 Programming mistakes throw native errors instead, the way `Intl` does:
 `TypeError` for passing something that isn't Money where Money is expected (or
-Money where a number is expected), coercing Money to a number, a rate table that isn't an object, a `defaultLocale`
-that isn't a string, or format options passed in place of the locale;
-`RangeError` for a Mint `divisionPrecision` out of range, or a locale or format option
-Intl rejects (including the Mint's `defaultLocale`, checked when it is created).
+Money where a number or currency is expected, as in `min(a, b)`), a list that
+isn't iterable, coercing Money to a number, a rate table that isn't an object,
+a `defaultLocale` that isn't a string, or format options passed in place of
+the locale; `RangeError` for a Mint `divisionPrecision` out of range, or a
+locale or format option Intl rejects (including the Mint's `defaultLocale`,
+checked when it is created).
 
 ```js
 import {
