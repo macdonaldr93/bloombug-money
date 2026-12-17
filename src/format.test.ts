@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { BHD, BYR, CAD, CLF, JPY, KWD, USD } from './currencies';
+import { BHD, BYR, CAD, CLF, IQD, JPY, KWD, USD } from './currencies';
 import type { Currency } from './currency';
 import {
   cacheKey,
@@ -105,6 +105,73 @@ describe('Money#format', () => {
     expect(
       Money('19.99', 'USD').format('en-US', { maximumFractionDigits: 0 })
     ).toBe('$20');
+  });
+
+  describe('one fraction-digit bound', () => {
+    const iqd = new Mint({ currencies: { IQD }, defaultLocale: 'en-US' });
+    const USD4 = { ...USD, exponent: 4 };
+    const four = new Mint({ currencies: { USD: USD4 }, defaultCurrency: USD4 });
+
+    it("keeps the currency's places as the other bound", () => {
+      const m = iqd.Money('1.234', 'IQD');
+      expect(m.format('en-US')).toBe('IQD\u00a01.234');
+      expect(m.format('en-US', { minimumFractionDigits: 0 })).toBe(
+        'IQD\u00a01.234'
+      );
+      expect(
+        iqd.Money('1.2', 'IQD').format('en-US', { maximumFractionDigits: 3 })
+      ).toBe('IQD\u00a01.200');
+      expect(
+        four.Money('1.2345').format('en-US', { minimumFractionDigits: 0 })
+      ).toBe('$1.2345');
+      expect(
+        four.Money('1.2').format('en-US', { maximumFractionDigits: 2 })
+      ).toBe('$1.20');
+    });
+
+    it('treats a bound set to undefined as not given', () => {
+      const m = iqd.Money('1.234', 'IQD');
+      expect(
+        m.format('en-GB', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: undefined,
+        })
+      ).toBe('IQD\u00a01.234');
+      expect(
+        m.format('en-IE', {
+          minimumFractionDigits: undefined,
+          maximumFractionDigits: undefined,
+        })
+      ).toBe('IQD\u00a01.234');
+    });
+
+    it('widens the other bound as Intl does', () => {
+      expect(
+        Money('1.5', 'USD').format('en-US', { minimumFractionDigits: 4 })
+      ).toBe('$1.5000');
+      expect(
+        Money('1.555', 'USD').format('en-US', { maximumFractionDigits: 1 })
+      ).toBe('$1.6');
+      expect(
+        Money('1', 'USD').format('en-US', { maximumFractionDigits: 0 })
+      ).toBe('$1');
+    });
+
+    it('formats parts and formatter() the same way', () => {
+      const m = iqd.Money('1.234', 'IQD');
+      for (const options of [
+        { minimumFractionDigits: 0 },
+        { maximumFractionDigits: 3 },
+      ]) {
+        expect(text(m.formatToParts('en-US', options))).toBe(
+          m.format('en-US', options)
+        );
+        expect(iqd.formatter('en-US', options)(m)).toBe(
+          m.format('en-US', options)
+        );
+        expect(m.format(undefined, options)).toBe(m.format('en-US', options));
+      }
+    });
   });
 
   it('supports narrowSymbol', () => {

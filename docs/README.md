@@ -501,7 +501,9 @@ default. An options object in the first position throws a `TypeError`, in
 Options are `Intl.NumberFormat` options, minus `style` and `currency`. A few
 things are done for you:
 
-- Fraction digits default to the currency's minor unit.
+- Fraction digits default to the currency's minor unit. Pass only
+  `minimumFractionDigits` or `maximumFractionDigits` and the other bound
+  stretches to fit it.
 - Display rounding uses the Mint's rounding mode (pass `roundingMode` to
   override it), so `Money('29.999').format()` is `'$30.00'`, and what you see
   matches `round().format()`.

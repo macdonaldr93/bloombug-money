@@ -410,14 +410,33 @@ function createFormatter(
   options: CurrencyFormatOptions,
   style: Style
 ): Intl.NumberFormat {
-  const digits =
-    options.minimumFractionDigits === undefined &&
-    options.maximumFractionDigits === undefined
-      ? { minimumFractionDigits: places, maximumFractionDigits: places }
-      : {};
+  const digits = fractionDigits(options, places);
   const merged: Intl.NumberFormatOptions =
     style === 'currency'
-      ? { ...digits, ...options, style, currency }
-      : { ...digits, ...options, style };
+      ? { ...options, ...digits, style, currency }
+      : { ...options, ...digits, style };
   return new Intl.NumberFormat(locales, merged);
+}
+
+/**
+ * The currency's places as fraction digits, with a bound the caller gave
+ * kept and the other one widened to fit it, as Intl does with its own
+ * defaults. A non-number bound is left to Intl.
+ */
+function fractionDigits(
+  options: CurrencyFormatOptions,
+  places: number
+): Intl.NumberFormatOptions {
+  const min: unknown = options.minimumFractionDigits;
+  const max: unknown = options.maximumFractionDigits;
+  if (min === undefined && max === undefined) {
+    return { minimumFractionDigits: places, maximumFractionDigits: places };
+  }
+  if (max === undefined && typeof min === 'number') {
+    return { maximumFractionDigits: Math.max(min, places) };
+  }
+  if (min === undefined && typeof max === 'number') {
+    return { minimumFractionDigits: Math.min(max, places) };
+  }
+  return {};
 }
