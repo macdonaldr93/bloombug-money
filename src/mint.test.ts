@@ -373,6 +373,13 @@ describe('Mint', () => {
       const { Money } = new Mint({ currencies });
       expect(Money('1', 'USD').amount).toBe('1.00');
     });
+
+    it('throws TypeError for Money passed as the amount', () => {
+      const mint = new Mint({ currencies, defaultCurrency: USD });
+      const money = mint.Money('1');
+      expect(() => mint.Money(money as never)).toThrow(TypeError);
+      expect(() => mint.fromMinor(money as never)).toThrow(TypeError);
+    });
   });
 
   describe('precision', () => {

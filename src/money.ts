@@ -485,14 +485,19 @@ function units(c: Currency) {
   return { exponent: c.exponent, base: minorUnitBase(c) };
 }
 
-function parseScalar(value: Scalar): Decimal {
+/**
+ * Parses an amount or factor. Money throws TypeError: passing it where a
+ * number belongs is a programming mistake, not unreadable input.
+ * @internal Not exported from the package.
+ */
+export function parseScalar(value: Scalar): Decimal {
   return parseDecimal(rejectMoney(value));
 }
 
 function rejectMoney(value: Scalar): Scalar {
-  if ((value as unknown) instanceof Money) {
+  if (typeof value === 'object' && (value as unknown) instanceof Money) {
     throw new TypeError(
-      'Expected a number, not Money. Use ratio() to divide money by money.'
+      'Expected a number, string or bigint, not Money. To divide money by money, use ratio().'
     );
   }
   return value;

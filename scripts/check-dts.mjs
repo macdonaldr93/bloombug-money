@@ -10,6 +10,7 @@ const INTERNAL_NAMES = [
   'formatterCacheSize',
   'localeTagMemoSize',
   'mathContextOf',
+  'parseScalar',
   'registeredCurrency',
 ];
 

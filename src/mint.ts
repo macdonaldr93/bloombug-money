@@ -6,7 +6,6 @@ import {
   isDecimalFriendlyBase,
   isInteger,
   mathContext,
-  parseDecimal,
   type RoundingMode,
   type Scalar,
   checkRoundingMode,
@@ -25,6 +24,7 @@ import {
   createMoney,
   type Money,
   moneyFormatter,
+  parseScalar,
   pickMoney,
   sumMoney,
 } from './money';
@@ -128,7 +128,7 @@ export class Mint {
 
   /** Creates money from an amount in major units, e.g. Money('19.99', 'USD'). */
   readonly Money = (amount: Scalar, currency?: Currency | string): Money =>
-    createMoney(parseDecimal(amount), this.resolve(currency), this);
+    createMoney(parseScalar(amount), this.resolve(currency), this);
 
   /**
    * Creates money from an integer amount in minor units, e.g. fromMinor(1999, 'USD').
@@ -136,7 +136,7 @@ export class Mint {
    */
   readonly fromMinor = (minor: Scalar, currency?: Currency | string): Money => {
     const resolved = this.resolve(currency);
-    const value = parseDecimal(minor);
+    const value = parseScalar(minor);
     if (!isInteger(value)) {
       throw new InvalidAmountError(
         minor,

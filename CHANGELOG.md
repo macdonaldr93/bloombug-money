@@ -22,7 +22,8 @@ once 5.0.0 is published.
 - Money in different currencies can't be added, subtracted or compared; it
   throws `CurrencyMismatchError` instead of converting through the Mint.
 - `multiply()` and `divide()` take numbers only; use `ratio()` to divide money
-  by money.
+  by money. Money passed where an amount or factor belongs, as in
+  `Money(money)`, `fromMinor(money)` or `multiply(money)`, throws `TypeError`.
 - Coercing Money to a number (`a < b`, `'' + money`) throws `TypeError`.
 - Nothing rounds to minor units implicitly. `toMinor()`, `split()` and
   `allocate()` throw `InvalidAmountError` when the amount has fractions of a
