@@ -1,11 +1,15 @@
 // Smoke-tests the build through the package's own exports map: imports the
 // ESM entry, requires the CommonJS entry, and runs a small scenario in each.
-// Skips with a message when dist/ hasn't been built; `npm run test:dist`
-// builds first.
+// Then checks the dual-package hazard: where Node can require() ES modules,
+// require() and import must share one copy of the library; elsewhere each
+// still loads its own build. When require(esm) is on, it reruns itself with
+// it turned off so both paths are covered. Skips with a message when dist/
+// hasn't been built; `npm run test:dist` builds first.
 /* eslint-disable @typescript-eslint/no-unsafe-assignment --
    JSON.parse(), import() and require() return any; the JSDoc casts type them. */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -33,7 +37,40 @@ if (missing.length > 0) {
 
   const cjs = /** @type {Library} */ (createRequire(import.meta.url)(pkg.name));
   smoke(cjs);
-  console.log(`CommonJS build OK (${cjsEntry.default})`);
+  console.log('require() OK');
+
+  if (process.features.require_module) {
+    // The "module-sync" condition sends require() to the ESM build too.
+    assert.ok(cjs.Mint === esm.Mint, 'require() and import loaded two copies');
+    shared(esm, cjs);
+    console.log('require() and import share one copy');
+    execFileSync(
+      process.execPath,
+      ['--no-experimental-require-module', fileURLToPath(import.meta.url)],
+      { stdio: 'inherit' }
+    );
+  } else {
+    assert.ok(cjs.Mint !== esm.Mint, 'require() should load the CJS build');
+    console.log('require() falls back to the CommonJS build');
+  }
+}
+
+/**
+ * Money made through one copy is accepted by the other.
+ * @param {Library} a
+ * @param {Library} b
+ */
+function shared(a, b) {
+  const one = new a.Mint({ currencies: { USD: a.USD } }).Money('1', 'USD');
+  const { Money } = new b.Mint({ currencies: { JPY: b.JPY, USD: b.USD } });
+  const two = Money('2', 'USD');
+  assert.ok(a.isMoney(two) && b.isMoney(one));
+  assert.equal(one.add(two).amount, '3.00');
+  assert.ok(two.subtract(one).equals(one));
+  assert.throws(
+    () => one.add(Money('1', 'JPY')),
+    (error) => error instanceof a.MoneyError && error instanceof b.MoneyError
+  );
 }
 
 /** @param {Library} library */
