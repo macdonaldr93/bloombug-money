@@ -14,6 +14,7 @@
 # Generated
 src/currencies/iso-4217.ts linguist-generated=true
 package-lock.json          linguist-generated=true -diff
+test/fixtures/decimal-vectors.json linguist-generated=true -diff
 
 # Documentation
 docs/**     linguist-documentation
