@@ -7,7 +7,6 @@ updates:
     cooldown:
       default-days: 7
     ignore:
-      # Types track the oldest supported Node, not the newest.
       - dependency-name: '@types/node'
         update-types: [version-update:semver-major]
     groups:
