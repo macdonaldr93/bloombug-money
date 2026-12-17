@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 const FILES = ['dist/index.d.ts', 'dist/index.d.cts'];
 const INTERNAL_NAMES = [
+  'aggregateMoney',
   'createMoney',
   'describeInput',
   'formatterCacheSize',

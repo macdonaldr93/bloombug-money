@@ -21,12 +21,12 @@ import {
 } from './errors';
 import type { CurrencyFormatOptions } from './format';
 import {
+  type Aggregate,
+  aggregateMoney,
   createMoney,
   type Money,
   moneyFormatter,
   parseScalar,
-  pickMinOrMax,
-  sumMoney,
 } from './money';
 
 export interface MintConfig {
@@ -212,29 +212,27 @@ export class Mint {
    * sum([], 'USD').amount; // '0.00'
    */
   readonly sum = (list: Iterable<Money>, currency?: Currency | string): Money =>
-    sumMoney(
-      list,
-      currency == null ? undefined : this.getCurrency(currency),
-      this
-    );
+    this.#aggregate(list, currency, 'sum');
 
   /**
-   * The smallest of one or more same-currency Money values: the original
-   * instance, the first one on ties.
+   * The smallest Money in `list`, with the same rules as sum(): one
+   * currency, an empty list is zero(currency), and the result belongs to
+   * this Mint.
    *
    * @example
-   * min(Money('3', 'USD'), Money('1', 'USD')).amount; // '1.00'
+   * min([Money('3', 'USD'), Money('1', 'USD')]).amount; // '1.00'
    */
-  readonly min = (...list: Money[]): Money => pickMinOrMax(list, -1);
+  readonly min = (list: Iterable<Money>, currency?: Currency | string): Money =>
+    this.#aggregate(list, currency, 'min');
 
   /**
-   * The largest of one or more same-currency Money values: the original
-   * instance, the first one on ties.
+   * The largest Money in `list`, with the same rules as sum().
    *
    * @example
-   * max(Money('3', 'USD'), Money('1', 'USD')).amount; // '3.00'
+   * max([Money('3', 'USD'), Money('1', 'USD')]).amount; // '3.00'
    */
-  readonly max = (...list: Money[]): Money => pickMinOrMax(list, 1);
+  readonly max = (list: Iterable<Money>, currency?: Currency | string): Money =>
+    this.#aggregate(list, currency, 'max');
 
   /**
    * Returns a function that formats Money like `money.format(locales, options)`,
@@ -279,6 +277,15 @@ export class Mint {
     }
     return found;
   };
+
+  #aggregate(
+    list: Iterable<Money>,
+    currency: Currency | string | undefined,
+    aggregate: Aggregate
+  ): Money {
+    const target = currency == null ? undefined : this.getCurrency(currency);
+    return aggregateMoney(list, target, this, aggregate);
+  }
 
   #resolveCurrency(currency: Currency | string | undefined): Currency {
     if (currency == null) {

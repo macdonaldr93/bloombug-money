@@ -718,44 +718,81 @@ describe('Mint', () => {
     });
 
     describe.each(['min', 'max'] as const)('%s', (name) => {
-      const pick = (...list: ReturnType<typeof usd>[]) => mint[name](...list);
+      const pick = (...list: ReturnType<typeof usd>[]) => mint[name](list);
 
-      it('returns the smallest or largest original instance', () => {
+      it('returns the smallest or largest value', () => {
         const [a, b, c] = [usd('1'), usd('-2'), usd('3')];
-        expect(pick(a)).toBe(a);
-        expect(pick(a, b, c)).toBe(name === 'min' ? b : c);
+        expect(pick(a).equals(a)).toBe(true);
+        expect(pick(a, b, c).equals(name === 'min' ? b : c)).toBe(true);
+        expect(
+          mint[name]([Money('0.6', 'XB5'), Money('0.8', 'XB5')]).amount
+        ).toBe(name === 'min' ? '0.6' : '0.8');
       });
 
-      it('returns the first of equal values', () => {
+      it('keeps the first of equal values', () => {
         const [a, b] = [usd('1'), usd('1.00')];
-        expect(pick(a, b)).toBe(a);
-        expect(pick(b, a)).toBe(b);
+        expect(pick(a, b).amount).toBe('1.00');
         const z = usd('0');
-        expect(pick(z, a, b)).toBe(name === 'min' ? z : a);
+        expect(pick(z, a, b).amount).toBe(name === 'min' ? '0.00' : '1.00');
       });
 
-      it('needs at least one argument', () => {
-        expect(() => pick()).toThrow(TypeError);
+      it('is zero for an empty list', () => {
+        expect(mint[name]([], 'CAD').equals(Money(0, 'CAD'))).toBe(true);
+        expect(withDefault[name]([]).currency).toBe(USD);
+        expect(() => mint[name]([])).toThrow(MissingCurrencyError);
+      });
+
+      it('accepts any iterable, such as a generator', () => {
+        function* items() {
+          yield usd('1');
+          yield usd('2');
+        }
+        expect(mint[name](items()).amount).toBe(
+          name === 'min' ? '1.00' : '2.00'
+        );
+        expect(mint[name](new Set([usd('4')])).amount).toBe('4.00');
       });
 
       it('rejects mixed currencies and non-Money', () => {
         expect(() => pick(usd('1'), Money('1', 'CAD'))).toThrow(
           CurrencyMismatchError
         );
+        expect(() => mint[name]([usd('1')], 'CAD')).toThrow(
+          CurrencyMismatchError
+        );
         expect(() => pick(1 as never)).toThrow(TypeError);
         expect(() => pick(usd('1'), 1 as never)).toThrow(TypeError);
+        expect(() => mint[name](usd('1') as never)).toThrow(TypeError);
       });
 
-      it('accepts Money from another Mint with the same definition', () => {
-        const other = new Mint({ currencies: { USD } }).Money('5', 'USD');
-        const one = usd('1');
-        expect(pick(one, other)).toBe(name === 'min' ? one : other);
+      it('returns Money of this Mint, also for Money from another Mint', () => {
+        const other = new Mint({
+          currencies: { USD },
+          roundingMode: 'trunc',
+        });
+        const one = other.Money('0.005', 'USD');
+        const result = mint[name]([one]);
+        expect(result).not.toBe(one);
+        // this Mint rounds with halfExpand
+        expect(result.round().toMinor()).toBe(1n);
+        const five = other.Money('5', 'USD');
+        expect(pick(usd('1'), five).amount).toBe(
+          name === 'min' ? '1.00' : '5.00'
+        );
+      });
+
+      it('rejects Money whose code this Mint defines differently', () => {
+        const other = new Mint({
+          currencies: { USD: { isoCode: 'USD', exponent: 3 } },
+        });
+        expect(() => pick(other.Money('1', 'USD'))).toThrow(
+          CurrencyMismatchError
+        );
       });
 
       it('works destructured', () => {
         const fn = mint[name];
-        const a = usd('1');
-        expect(fn(a)).toBe(a);
+        expect(fn([usd('1')]).amount).toBe('1.00');
       });
     });
   });

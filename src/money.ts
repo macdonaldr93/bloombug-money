@@ -392,28 +392,37 @@ export class Money {
   }
 }
 
+/** How aggregateMoney() combines the values in a list. */
+export type Aggregate = 'sum' | 'min' | 'max';
+
 /**
- * Adds `list` exactly into one Money of `mint`. Items must share a currency
- * (and match `currency` when given); an empty list is `mint.zero(currency)`.
- * @internal Not exported from the package; use mint.sum().
+ * The sum, smallest or largest of `list` as one Money of `mint`. Items must
+ * share a currency (and match `currency` when given); an empty list is
+ * `mint.zero(currency)`. Ties keep the first item's value.
+ * @internal Not exported from the package; use mint.sum(), min() or max().
  */
-export function sumMoney(
+export function aggregateMoney(
   list: Iterable<Money>,
   currency: Currency | undefined,
-  mint: Mint
+  mint: Mint,
+  aggregate: Aggregate
 ): Money {
   let target = currency;
-  let total: Decimal | undefined;
+  let result: Decimal | undefined;
   for (const item of list) {
     if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
     target ??= mint.getCurrency(item.currency);
     assertSameCurrency(target, item.currency);
-    total = assertWithinLimits(
-      total === undefined ? item[VALUE] : add(total, item[VALUE])
-    );
+    const value = item[VALUE];
+    if (result === undefined) result = value;
+    else if (aggregate === 'sum')
+      result = assertWithinLimits(add(result, value));
+    else if (compare(value, result) === (aggregate === 'min' ? -1 : 1)) {
+      result = value;
+    }
   }
-  if (total === undefined || target === undefined) return mint.zero(currency);
-  return createMoney(total, target, mint);
+  if (result === undefined || target === undefined) return mint.zero(currency);
+  return createMoney(result, target, mint);
 }
 
 /**
@@ -484,19 +493,6 @@ function roundForDisplay(
   fallback: RoundingMode
 ): string {
   return money.round(isRoundingMode(mode) ? mode : fallback).amount;
-}
-
-/** Returns the first smallest (`sign` -1) or largest (`sign` 1) Money in `list`. */
-export function pickMinOrMax(list: Money[], sign: -1 | 1): Money {
-  if (list.length === 0) {
-    throw new TypeError('Expected at least one Money value');
-  }
-  let best = list[0];
-  for (const item of list) {
-    if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
-    if (item.compare(best) === sign) best = item;
-  }
-  return best;
 }
 
 /**

@@ -86,9 +86,9 @@ describe('arithmetic', () => {
         expect(mint.sum(list).equals(list.reduce((a, b) => a.add(b)))).toBe(
           true
         );
-        const [lo, hi] = [mint.min(...list), mint.max(...list)];
-        expect(list).toContain(lo);
-        expect(list).toContain(hi);
+        const [lo, hi] = [mint.min(list), mint.max(list)];
+        expect(list.some((m) => m.equals(lo))).toBe(true);
+        expect(list.some((m) => m.equals(hi))).toBe(true);
         expect(list.every((m) => m.gte(lo) && m.lte(hi))).toBe(true);
       }),
       params

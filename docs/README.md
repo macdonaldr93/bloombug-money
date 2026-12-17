@@ -258,8 +258,9 @@ total > Money('1'); // throws TypeError
 
 ### Totals, minimums and maximums
 
-The Mint has helpers for lists of money. `sum` adds exactly; an empty list
-gives zero in the currency you pass (or the default currency).
+The Mint has helpers for lists of money: `sum`, `min` and `max` take any
+iterable, such as an array, a `Set` or a generator. `sum` adds exactly. An
+empty list gives zero in the currency you pass (or the default currency).
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -273,11 +274,13 @@ const items = [Money('4.99'), Money('12.00'), Money('0.51')];
 sum(items).amount; // => '17.50'
 sum([], 'USD').amount; // => '0.00'
 zero().format(); // => '$0.00'
-min(...items).amount; // => '0.51'
-max(...items).amount; // => '12.00'
+min(items).amount; // => '0.51'
+max(items).amount; // => '12.00'
 ```
 
-All items must share a currency. `min()` and `max()` need at least one value.
+All items must share a currency, and match the currency you pass if you
+pass one. The result belongs to the Mint you called, so it uses that Mint's
+defaults even when the items came from another Mint.
 
 ## Rounding and allocation
 
@@ -645,8 +648,7 @@ so one `instanceof` check catches them all.
 
 Programming mistakes throw native errors instead, the way `Intl` does:
 `TypeError` for passing something that isn't Money where Money is expected (or
-Money where a number is expected), coercing Money to a number, calling `min()`
-or `max()` with nothing, a rate table that isn't an object, a `defaultLocale`
+Money where a number is expected), coercing Money to a number, a rate table that isn't an object, a `defaultLocale`
 that isn't a string, or format options passed in place of the locale;
 `RangeError` for a Mint `divisionPrecision` out of range, or a locale or format option
 Intl rejects (including the Mint's `defaultLocale`, checked when it is created).
