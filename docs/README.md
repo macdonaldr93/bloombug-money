@@ -692,6 +692,30 @@ It works for every currency, and uses its Mint's `defaultLocale` and rounding
 mode. Money from another Mint is formatted in its own currency with this
 Mint's defaults. Anything that isn't Money throws `TypeError`.
 
+The same Mint returns the same function for equal locales and option values,
+so you can call `formatter()` where you need it, such as in a React render,
+and pass the result to memoized code: it stays the same function from one
+render to the next.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { formatter } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const asCode = formatter('en-US', { currencyDisplay: 'code' });
+
+formatter('en-US') === formatter('en-US'); // => true
+formatter('EN-us', { currencyDisplay: 'code' }) === asCode; // => true
+formatter('en-US') === formatter('de-DE'); // => false
+```
+
+Option order, options left `undefined`, and the case of a locale tag don't
+matter: `'EN-us'` gives the same function as `'en-US'`, and `formatter()` the
+same as `formatter()` with the Mint's `defaultLocale`. An option whose value is
+an object or a function, rather than a string, number or boolean, gives a new
+function every time. Each Mint keeps the 64 most recently used formatters, so
+one you haven't asked for in a while may come back as a new function that
+formats the same way.
+
 ## JSON
 
 `toJSON()` returns the `MoneyV2` shape: a decimal string amount and an ISO

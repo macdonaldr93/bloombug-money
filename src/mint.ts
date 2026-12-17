@@ -19,7 +19,8 @@ import {
   MissingCurrencyError,
   UnknownCurrencyError,
 } from './errors';
-import type { CurrencyFormatOptions } from './format';
+import { type CurrencyFormatOptions, prepareFormat } from './format';
+import { Lru } from './lru';
 import {
   createMoney,
   extremeMoney,
@@ -29,6 +30,9 @@ import {
   parseScalar,
   sumMoney,
 } from './money';
+
+/** Functions formatter() always keeps for reuse: the most recently used. */
+const MAX_FORMATTERS = 64;
 
 export interface MintConfig {
   /** Currencies this Mint accepts, keyed by their isoCode. At least one. */
@@ -78,6 +82,10 @@ export class Mint {
 
   /** Registered currencies by uppercased isoCode, for codes given in another case. */
   readonly #byFoldedCode = new Map<string, Currency>();
+  /** formatter()'s functions, by their settings, so equal settings give the same function. */
+  readonly #formatters = new Lru<string, (money: Money) => string>(
+    MAX_FORMATTERS
+  );
 
   constructor({
     currencies,
@@ -252,16 +260,33 @@ export class Mint {
    * for formatting many amounts. Locales and options are checked here, so a bad
    * tag (RangeError) or options in the locales position (TypeError) throw now
    * rather than on first use. Uses this Mint's defaultLocale and rounding mode,
-   * also for Money from another Mint.
+   * also for Money from another Mint. Equal locales and option values return
+   * the same function on this Mint while it's among the 64 most recently used,
+   * unless an option value is an object or function.
    *
    * @example
    * const price = formatter('en-US');
    * [Money('1234.5'), Money('5')].map(price); // ['$1,234.50', '$5.00']
+   * formatter('en-US') === price; // true
    */
   readonly formatter = (
     locales?: string | string[],
     options?: CurrencyFormatOptions
-  ): ((money: Money) => string) => moneyFormatter(this, locales, options);
+  ): ((money: Money) => string) => {
+    const prepared = prepareFormat(
+      locales ?? this.defaultLocale,
+      options,
+      this.roundingMode
+    );
+    const { key } = prepared;
+    if (key === undefined) return moneyFormatter(prepared);
+    let format = this.#formatters.get(key);
+    if (format === undefined) {
+      format = moneyFormatter(prepared);
+      this.#formatters.set(key, format);
+    }
+    return format;
+  };
 
   /**
    * Returns the registered currency for a code or currency object. A code

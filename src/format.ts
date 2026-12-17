@@ -170,6 +170,8 @@ export function formatWithOptions(
 export interface PreparedFormat {
   readonly tags: readonly string[];
   readonly options: CurrencyFormatOptions;
+  /** Equal for equal tags and option values; undefined when an option isn't a primitive. */
+  readonly key: string | undefined;
 }
 
 /**
@@ -186,8 +188,18 @@ export function prepareFormat(
   const opts = withDisplayDefaults(options, mode);
   // XXX is ISO 4217's "no currency"; this only checks that Intl accepts the
   // options. Cached, so making formatters with the same options is cheap.
-  cachedFormatter(tags, 'XXX', 2, opts, 'currency');
-  return { tags, options: opts };
+  const key = cacheKey(tags, 'XXX', 2, opts, 'currency');
+  const make = () =>
+    createFormatter(
+      tags.length > 0 ? tags : undefined,
+      'XXX',
+      2,
+      opts,
+      'currency'
+    );
+  if (key === undefined) make();
+  else memo(cache, key, make);
+  return { tags, options: opts, key };
 }
 
 /** formatMoney() for one currency, with the formatter looked up once. */

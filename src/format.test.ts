@@ -1051,3 +1051,85 @@ describe('Mint#formatter', () => {
     expect(formatter()(Money('1234.5'))).toBe('$1,234.50');
   });
 });
+
+describe('Mint#formatter identity', () => {
+  const fresh = () =>
+    new Mint({ currencies: { USD, JPY }, defaultCurrency: USD });
+
+  it('returns the same function for equal locales and option values', () => {
+    const m = fresh();
+    expect(m.formatter()).toBe(m.formatter());
+    expect(m.formatter('en-US')).toBe(m.formatter('en-US'));
+    expect(m.formatter('EN-us')).toBe(m.formatter('en-US'));
+    expect(m.formatter('de-DE', { currencyDisplay: 'code' })).toBe(
+      m.formatter('de-DE', { currencyDisplay: 'code' })
+    );
+    expect(
+      m.formatter('en-US', { useGrouping: false, currencyDisplay: 'code' })
+    ).toBe(
+      m.formatter('en-US', { currencyDisplay: 'code', useGrouping: false })
+    );
+    expect(m.formatter('en-US', { useGrouping: undefined })).toBe(
+      m.formatter('en-US')
+    );
+  });
+
+  it('returns the same function for the default locale spelled out', () => {
+    const m = new Mint({
+      currencies: { USD },
+      defaultCurrency: USD,
+      defaultLocale: 'de-DE',
+    });
+    expect(m.formatter()).toBe(m.formatter('de-DE'));
+  });
+
+  it('returns different functions for different settings or Mints', () => {
+    const m = fresh();
+    const base = m.formatter('en-US');
+    expect(m.formatter('de-DE')).not.toBe(base);
+    expect(m.formatter('en-US', { currencyDisplay: 'code' })).not.toBe(base);
+    expect(m.formatter(['en-US', 'de-DE'])).not.toBe(base);
+    expect(fresh().formatter('en-US')).not.toBe(base);
+  });
+
+  it('sees options changed after an earlier call', () => {
+    const m = fresh();
+    const options: CurrencyFormatOptions = { currencyDisplay: 'code' };
+    const code = m.formatter('en-US', options);
+    options.currencyDisplay = 'name';
+    const name = m.formatter('en-US', options);
+    expect(name).not.toBe(code);
+    expect(code(m.Money('2'))).toMatch(/^USD\s2\.00$/);
+    expect(name(m.Money('2'))).toBe('2.00 US dollars');
+  });
+
+  it('returns a new function when an option is an object or function', () => {
+    const m = fresh();
+    const options = {
+      maximumFractionDigits: { valueOf: () => 1 },
+    } as unknown as CurrencyFormatOptions;
+    expect(m.formatter('en-US', options)).not.toBe(
+      m.formatter('en-US', options)
+    );
+  });
+
+  it('keeps a function in use while one-off formatters pass the cap', () => {
+    const m = fresh();
+    const inUse = m.formatter('en-US');
+    const later: ((money: unknown) => string)[] = [];
+    for (let i = 0; i < 500; i++) {
+      m.formatter(`en-US-x-f${i}`);
+      if (i % 25 === 0) later.push(m.formatter('en-US') as never);
+    }
+    expect(later.every((format) => format === inUse)).toBe(true);
+  });
+
+  it('still throws for invalid settings on every call', () => {
+    const m = fresh();
+    expect(() => m.formatter('not a locale!')).toThrow(RangeError);
+    expect(() => m.formatter('not a locale!')).toThrow(RangeError);
+    const bad = { currencyDisplay: 'bogus' } as never;
+    expect(() => m.formatter('en-US', bad)).toThrow(RangeError);
+    expect(() => m.formatter('en-US', bad)).toThrow(RangeError);
+  });
+});

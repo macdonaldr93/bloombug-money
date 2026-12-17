@@ -41,7 +41,7 @@ import {
   formatWithOptions,
   formatMoney,
   formatMoneyToParts,
-  prepareFormat,
+  type PreparedFormat,
   withDisplayDefaults,
 } from './format';
 import { Lru } from './lru';
@@ -551,17 +551,13 @@ export function registeredCurrency(
 const MAX_FORMATTER_CURRENCIES = 64;
 
 /**
- * A function that formats Money like money.format(locales, options), with
- * the locales and options validated once and `mint`'s defaults applied.
+ * A function that formats Money like money.format(locales, options), for
+ * locales and options prepareFormat() checked with a Mint's defaults.
  * @internal Not exported from the package; use mint.formatter().
  */
 export function moneyFormatter(
-  mint: Mint,
-  locales: string | string[] | undefined,
-  options: CurrencyFormatOptions | undefined
+  prepared: PreparedFormat
 ): (money: Money) => string {
-  const mode = mint.roundingMode;
-  const prepared = prepareFormat(locales ?? mint.defaultLocale, options, mode);
   const displayMode = prepared.options.roundingMode;
   const byCurrency = new Lru<
     Currency,
