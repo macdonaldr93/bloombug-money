@@ -301,7 +301,8 @@ component and rebuild with `fromJSON` in the client component:
 ```tsx no-run
 // app/products/[id]/page.tsx (server component)
 export default async function Page({ params }) {
-  const product = await getProduct(params.id);
+  const { id } = await params;
+  const product = await getProduct(id);
   return <Price price={product.price.toJSON()} />;
 }
 ```
