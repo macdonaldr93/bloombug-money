@@ -8,7 +8,8 @@
 Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals.
 
 - **Exact decimals.** `0.1 + 0.2` is exactly `0.30`, never `0.30000000000000004`.
-- **No hidden rounding.** You choose when and how to round.
+- **No hidden rounding.** Amounts round only when you call `round()`, or when
+  a division needs more than 34 significant digits.
 - **Currency-safe.** Mixing currencies throws instead of returning a wrong
   total.
 - **Exact splits.** `split` and `allocate` always add back up to the

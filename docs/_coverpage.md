@@ -5,7 +5,7 @@
 > Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals
 
 - Exact decimals, no floating-point drift
-- No hidden rounding
+- No hidden rounding: only `round()` and long divisions round
 - Currency-safe: mixing currencies throws
 - Exact splits that add back up to the total
 - Shopify `MoneyV2` in and out

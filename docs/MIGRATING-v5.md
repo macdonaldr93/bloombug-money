@@ -126,8 +126,9 @@ replaces `toMinorUnit()` and `toBigInt()` and returns a `bigint`.
 v4 rounded for you when it converted to minor units. v5 doesn't: `toMinor()`,
 `split()` and `allocate()` throw `InvalidAmountError` if the amount has
 fractions of a minor unit, such as `29.999` USD. Call `round()` first, with a
-mode if you need one, so every rounding is visible in your code. Formatting is
-the one place v5 still rounds on its own, and it never changes the value.
+mode if you need one, so every rounding is visible in your code. Apart from
+`divide()` and `ratio()` past `divisionPrecision`, formatting is the one place
+v5 rounds on its own, and it never changes the value.
 
 ```js
 import { Mint, USD } from '@bloombug/money';

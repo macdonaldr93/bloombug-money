@@ -36,9 +36,10 @@ dollar can't be split three ways without someone getting the extra cent.
 - **Exact.** `0.10` plus `0.20` is `0.30`, always.
 - **Currency-safe.** Mixing currencies throws. Converting is something you ask
   for, with a rate.
-- **No hidden rounding.** Only `round()` and display round. `toMinor()`,
-  `allocate()` and `split()` need whole minor units and throw rather than
-  round for you.
+- **No hidden rounding.** Amounts round only when you call `round()`, or when
+  `divide()` or `ratio()` needs more than 34 significant digits. Display
+  rounds without changing the value. `toMinor()`, `allocate()` and `split()`
+  need whole minor units and throw rather than round for you.
 
 ### Why not just numbers and Intl?
 
@@ -299,14 +300,16 @@ don't return one of the items themselves.
 
 ## Rounding and allocation
 
-Money is stored at full precision. Only `divide()` and `ratio()` can produce
-digits that don't end; they keep `divisionPrecision` significant digits (34 by
-default) and round with the Mint's rounding mode.
+Money is stored at full precision. `divide()` and `ratio()` keep
+`divisionPrecision` significant digits (34 by default) and round past that
+with the Mint's rounding mode, so a quotient that doesn't end, or an exact one
+with more digits, is rounded.
 
 `round(mode?)` rounds to the currency's minor unit. `toMinor()` returns the
 amount as integer minor units, a `bigint`. It never rounds: if the amount has
 fractions of a minor unit it throws `InvalidAmountError`, so call `round()`
-first. Formatting is the only thing that rounds for you, and only for display.
+first. Apart from division, formatting is the only thing that rounds for you,
+and only for display.
 
 ```js
 import { Mint, USD } from '@bloombug/money';

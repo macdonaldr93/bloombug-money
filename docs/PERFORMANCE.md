@@ -256,8 +256,9 @@ v5 spends its time on things the faster options leave to you:
 - **Checks on every value.** Inputs are validated, currencies must match
   before arithmetic, and `round()`, `split()` and `toMinor()` know each
   currency's minor unit. Values are immutable.
-- **No hidden rounding.** Results keep full precision until you call
-  `round()`, which is why multiply and divide include an explicit round here.
+- **No hidden rounding.** Results keep full precision (division keeps 34
+  significant digits) until you call `round()`, which is why multiply and
+  divide include an explicit round here.
 
 For hot loops, two habits close most of the gap:
 
