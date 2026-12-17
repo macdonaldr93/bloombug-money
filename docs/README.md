@@ -708,9 +708,8 @@ mint.fromJSON(parsed).equals(price); // => true
 ```
 
 `amount` and `currency` are read-only getters, so `Object.keys()` and spread
-(`{ ...price }`) don't include them; use `toJSON()` for plain data. Deep
-equality in tests (`toEqual`, `assert.deepStrictEqual`) compares amount and
-currency, as `equals()` does.
+(`{ ...price }`) don't include them; use `toJSON()` for plain data. For
+comparing Money in tests, see [Testing](#testing).
 
 For Stripe, Shopify, database columns and passing Money from server to
 client, see [Integrations](INTEGRATIONS.md).
@@ -779,11 +778,16 @@ definition.
 
 ## Testing
 
-`toString()` is the exact amount and code, so asserting on `String(money)`
-gives short, readable failures. Deep equality (`toEqual`,
-`assert.deepStrictEqual`) compares the exact amount and the currency, so
-`Money('10')` equals `Money('10.00')` but not `Money('10.001')`. Map lists to
-strings.
+Assert on `String(money)`: `toString()` is the exact amount and code, so a
+failure reads `'10.00 USD'` against `'10.01 USD'`. Map lists to strings.
+
+Deep equality (`toEqual`, `assert.deepStrictEqual`) also works. It compares
+the exact amount and the currency, like `equals()`, so `Money('10')` equals
+`Money('10.00')` but not `Money('10.001')`. It doesn't compare the Mint, so
+Money from two differently configured Mints can be deep-equal even though
+adding them throws `MintMismatchError`. A failing deep-equality diff shows
+Money's internal fields (`Symbol(value)`, a coefficient and scale) rather
+than the amount, and `equals()` only reports `expected false to be true`.
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -799,6 +803,7 @@ expect(parts.map(String)).toEqual(['3.34 USD', '3.33 USD', '3.33 USD']);
 
 `expect` here is Vitest's or Jest's. Assert on `format()` output with care: it
 can contain no-break spaces (see [Formatting](#formatting)).
+`@bloombug/jest-money` was written for v4 and doesn't support v5.
 
 ## Errors
 

@@ -176,8 +176,7 @@ Number(money.amount); // => 29.999
 
 `amount` and `currency` are read-only getters, not own properties, so
 `Object.keys()`, spread (`{ ...money }`) and `structuredClone` don't copy
-them. Use `toJSON()` when you need plain data. Test runners' deep equality
-(`toEqual`, `assert.deepStrictEqual`) still compares the amount and currency.
+them. Use `toJSON()` when you need plain data.
 
 ## Comparison and coercion
 
@@ -395,17 +394,9 @@ coercing Money to a number, throw `TypeError`; an out-of-range Mint
 
 ## Testing
 
-`@bloombug/jest-money` targets v4. In v5, compare with `equals()` or with the
-JSON shape:
-
-```js
-import { Mint, USD } from '@bloombug/money';
-
-const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
-
-Money('10').add(Money('5')).equals(Money('15')); // => true
-Money('10').toJSON(); // => { amount: '10.00', currencyCode: 'USD' }
-```
+`@bloombug/jest-money` was written for v4 and doesn't support v5. Assert on
+`String(money)` instead, such as `'10.00 USD'`; see
+[Testing](README.md#testing) for deep equality and what it compares.
 
 ## Runtimes and packaging
 
