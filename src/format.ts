@@ -82,6 +82,72 @@ export function formatMoney(
   return `${plain.format(value)} ${currency}`;
 }
 
+/**
+ * The options object format() last saw. Once it comes back, `remembered`
+ * holds per currency code its formatter, then the locale, places and option
+ * names and values it was made for. One options object at a time, so
+ * options created per call cost an assignment and nothing is kept per object.
+ */
+let lastOptions: object | undefined;
+const remembered = new Map<string, unknown[]>();
+
+/**
+ * formatMoney() for a locale string and the caller's `options`. Formatting
+ * many amounts with the same options object reuses its formatter without
+ * building the cache key. `opts` is withDisplayDefaults(options), a fresh
+ * copy: the formatter is reused only while that copy has the same option
+ * names and primitive values in the same order, so mutations are seen.
+ */
+export function formatWithOptions(
+  amount: string,
+  locale: string,
+  currency: string,
+  places: number,
+  options: object,
+  opts: CurrencyFormatOptions
+): string {
+  const value = amount as Intl.StringNumericLiteral;
+  const record = opts as Record<string, unknown>;
+  const seen = options === lastOptions ? remembered.get(currency) : undefined;
+  if (seen !== undefined) {
+    let i = 3;
+    let same = seen[1] === locale && seen[2] === places;
+    for (const name in record) {
+      if (!same) break;
+      same = seen[i] === name && seen[i + 1] === record[name];
+      i += 2;
+    }
+    if (same && i === seen.length) {
+      return (seen[0] as Intl.NumberFormat).format(value);
+    }
+  }
+  if (!WELL_FORMED_CURRENCY.test(currency)) {
+    return formatMoney(amount, locale, currency, places, opts);
+  }
+  const nf = cachedFormatter(
+    canonicalTags(locale),
+    currency,
+    places,
+    opts,
+    'currency'
+  );
+  if (options !== lastOptions) {
+    lastOptions = options;
+    if (remembered.size > 0) remembered.clear();
+  } else {
+    const facts: unknown[] = [nf, locale, places];
+    for (const name in record) facts.push(name, record[name]);
+    // An object value can change inside while the options stay the same.
+    if (facts.every((fact, i) => i === 0 || typeof fact !== 'object')) {
+      if (remembered.size >= MAX_CACHE) remembered.clear();
+      remembered.set(currency, facts);
+    } else {
+      remembered.delete(currency);
+    }
+  }
+  return nf.format(value);
+}
+
 /** Locales and options checked once, for formatting many amounts. */
 export interface PreparedFormat {
   readonly tags: readonly string[];

@@ -497,6 +497,93 @@ describe('cacheKey', () => {
   });
 });
 
+describe('format() with a reused options object', () => {
+  const plain = (text: string) => text.replace(/\s/g, ' ');
+
+  it('sees changes to the same options object', () => {
+    const options: CurrencyFormatOptions = { currencyDisplay: 'code' };
+    const m = Money('1234.5', 'USD');
+    expect(plain(m.format('de-DE', options))).toBe('1.234,50 USD');
+    expect(plain(m.format('de-DE', options))).toBe('1.234,50 USD');
+    options.currencyDisplay = 'symbol';
+    expect(plain(m.format('de-DE', options))).toBe('1.234,50 $');
+    options.useGrouping = false;
+    expect(plain(m.format('de-DE', options))).toBe('1234,50 $');
+    delete options.useGrouping;
+    expect(plain(m.format('de-DE', options))).toBe('1.234,50 $');
+    options.roundingMode = 'floor';
+    options.maximumFractionDigits = 0;
+    expect(plain(m.format('de-DE', options))).toBe('1.234 $');
+  });
+
+  it('matches a fresh options object for other locales and currencies', () => {
+    const options: CurrencyFormatOptions = { currencyDisplay: 'code' };
+    for (const [amount, code, locale] of [
+      ['1234.5', 'USD', 'de-DE'],
+      ['1234', 'JPY', 'de-DE'],
+      ['1234.5', 'USD', 'en-US'],
+      ['1.2345', 'BHD', 'en-US'],
+      ['1234.5', 'USD', 'de-DE'],
+      ['-0.001', 'USD', 'de-DE'],
+      ['12.34', 'POPS', 'de-DE'],
+    ]) {
+      const m = Money(amount, code);
+      expect(m.format(locale, options)).toBe(
+        m.format(locale, { currencyDisplay: 'code' })
+      );
+    }
+  });
+
+  it('reads each option once per call, as before', () => {
+    const read = vi.fn(() => 'code' as const);
+    const options = Object.defineProperty({}, 'currencyDisplay', {
+      enumerable: true,
+      get: read,
+    }) as CurrencyFormatOptions;
+    const m = Money('1', 'USD');
+    m.format('de-DE', options);
+    m.format('de-DE', options);
+    expect(read).toHaveBeenCalledTimes(2);
+    read.mockReturnValue('name' as never);
+    expect(m.format('de-DE', options)).toMatch(/Dollar/);
+  });
+
+  it('throws for invalid options on every call', () => {
+    const options = { currencyDisplay: 'bogus' } as never;
+    expect(() => Money('1', 'USD').format('de-DE', options)).toThrow(
+      RangeError
+    );
+    expect(() => Money('1', 'USD').format('de-DE', options)).toThrow(
+      RangeError
+    );
+  });
+
+  it('keeps two options objects used in turn apart', () => {
+    const code: CurrencyFormatOptions = { currencyDisplay: 'code' };
+    const name: CurrencyFormatOptions = { currencyDisplay: 'name' };
+    const m = Money('2', 'USD');
+    for (let i = 0; i < 3; i++) {
+      expect(m.format('en-US', code)).toMatch(/^USD\s2\.00$/);
+      expect(m.format('en-US', name)).toBe('2.00 US dollars');
+    }
+  });
+
+  it('formats object-valued options the same on every call', () => {
+    const options = {
+      currencyDisplay: { toString: () => 'code' },
+    } as unknown as CurrencyFormatOptions;
+    const m = Money('2', 'USD');
+    const first = m.format('en-US', options);
+    expect(first).toMatch(/^USD\s2\.00$/);
+    expect(m.format('en-US', options)).toBe(first);
+    expect(m.format('en-US', options)).toBe(first);
+  });
+
+  it('accepts null options as before', () => {
+    expect(Money('1', 'USD').format('en-US', null as never)).toBe('$1.00');
+  });
+});
+
 describe('format() fast path', () => {
   const MODES: RoundingMode[] = [
     'up',

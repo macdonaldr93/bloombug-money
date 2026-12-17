@@ -37,6 +37,7 @@ import {
   amountFormatter,
   type CurrencyFormatOptions,
   formatWithoutOptions,
+  formatWithOptions,
   formatMoney,
   fromIntlRoundingMode,
   getFormatter,
@@ -304,6 +305,15 @@ export class Money {
       return formatWithoutOptions(this.amount, locale, code, places, mode);
     }
     const opts = withDisplayDefaults(options, mode);
+    const given: unknown = options; // JavaScript callers can pass anything
+    if (
+      decimal &&
+      typeof locale === 'string' &&
+      typeof given === 'object' &&
+      given !== null
+    ) {
+      return formatWithOptions(this.amount, locale, code, places, given, opts);
+    }
     const amount = decimal
       ? this.amount
       : roundForDisplay(this, opts.roundingMode, mode);
