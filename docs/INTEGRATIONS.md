@@ -50,8 +50,13 @@ toStripe(Money('100000000000000')); // throws RangeError
 
 // Reading a PaymentIntent back, from the API or a webhook
 const intent = { amount_received: 1999, currency: 'usd' };
-fromMinor(intent.amount_received, intent.currency.toUpperCase()).format(); // => '$19.99'
+fromMinor(intent.amount_received, intent.currency).format(); // => '$19.99'
+fromMinor(intent.amount_received, intent.currency).currency.isoCode; // => 'USD'
 ```
+
+Currency codes match in any case, so Stripe's lowercase `'usd'` reads as the
+registered `USD` without uppercasing it first; `toStripe()` lowercases on the
+way out.
 
 ```js no-run
 await stripe.paymentIntents.create({

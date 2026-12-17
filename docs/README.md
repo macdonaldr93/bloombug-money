@@ -150,7 +150,14 @@ fromMinor('9007199254740993').amount; // => '90071992547409.93'
 
 // Shopify's MoneyV2 (also what toJSON() returns)
 fromMoneyV2({ amount: '29.99', currencyCode: 'USD' }).format(); // => '$29.99'
+
+// Codes match in any case; output uses the registered spelling
+Money('19.99', 'usd').toJSON(); // => { amount: '19.99', currencyCode: 'USD' }
 ```
+
+Currency codes are matched case-insensitively, so `'usd'` and `'USD'` find the
+same registered currency, and `money.currency`, `toJSON()` and `format()` use
+the spelling it was registered with.
 
 A number passed to `fromMinor` must be a safe integer: past
 `Number.MAX_SAFE_INTEGER` it may already be off by a few units, so pass larger
@@ -577,7 +584,9 @@ interface Currency {
 ### Custom currencies
 
 Register your own alongside the built-in ones. The key must match `isoCode`,
-which can be 1 to 16 letters, digits or underscores.
+which can be 1 to 16 letters, digits or underscores. Codes are found in any
+case but keep their registered spelling, so two codes that differ only in case
+(`points` and `POINTS`) throw `InvalidCurrencyError`.
 
 ```js
 import { Mint, USD } from '@bloombug/money';

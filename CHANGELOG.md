@@ -70,6 +70,11 @@ once 5.0.0 is published.
   mode, and never shows negative zero.
 - `mint.formatter(locales?, options?)` returns a reusable function that
   formats Money like `format()`, validating the locales and options once.
+- Currency codes match case-insensitively everywhere a code is accepted
+  (`Money('1', 'usd')`, `fromMinor()`, `fromMoneyV2()`, `convert()`,
+  `defaultCurrency`, `StaticRateProvider` lookups), so Stripe's lowercase
+  codes work as-is. Output uses the registered spelling, and registering two
+  codes that differ only in case throws `InvalidCurrencyError`.
 
 ### Changed
 
