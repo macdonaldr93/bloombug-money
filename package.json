@@ -1,6 +1,6 @@
 {
   "name": "@bloombug/money",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "description": "Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals",
   "keywords": [
     "money",
@@ -128,5 +128,8 @@
   "publishConfig": {
     "access": "public",
     "provenance": true
+  },
+  "overrides": {
+    "rollup": "4.70.2"
   }
 }
