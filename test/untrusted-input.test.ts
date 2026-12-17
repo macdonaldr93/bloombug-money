@@ -13,10 +13,8 @@ import {
   USD,
 } from '../src';
 
-const { Money, fromMinor, fromJSON } = new Mint({
-  currencies,
-  defaultCurrency: USD,
-});
+const mint = new Mint({ currencies, defaultCurrency: USD });
+const { Money, fromMinor, fromJSON } = mint;
 
 function thrown(fn: () => unknown): unknown {
   try {
@@ -290,5 +288,31 @@ describe('untrusted locales', () => {
         RangeError
       );
     });
+  });
+});
+
+describe('Money values', () => {
+  const VALUE_OF = (money: object) => {
+    const [value] = Object.getOwnPropertySymbols(money).map(
+      (key) => (money as Record<symbol, unknown>)[key]
+    );
+    return value;
+  };
+
+  it.each([
+    ['max()', (x: ReturnType<typeof Money>) => mint.max([x])],
+    ['min()', (x: ReturnType<typeof Money>) => mint.min([x])],
+    ['sum() of one item', (x: ReturnType<typeof Money>) => mint.sum([x])],
+    ['abs() of a negative', (x: ReturnType<typeof Money>) => x.negate().abs()],
+  ])('never share a decimal between two Money values from %s', (_, derive) => {
+    const x = Money('1.25');
+    const y = derive(x);
+    expect(y.equals(x)).toBe(true);
+    expect(VALUE_OF(y)).not.toBe(VALUE_OF(x));
+  });
+
+  it('returns the same Money from abs() of a non-negative amount', () => {
+    const x = Money('1.25');
+    expect(x.abs()).toBe(x);
   });
 });

@@ -274,6 +274,12 @@ export function negate(a: Decimal): Decimal {
   return decimal(-coefficient, scale);
 }
 
+/** A new Decimal equal to `a`, so two Money values never share one. */
+export function copy(a: Decimal): Decimal {
+  const { coefficient, scale } = parts(a);
+  return decimal(coefficient, scale);
+}
+
 export function abs(a: Decimal): Decimal {
   return sign(a) < 0 ? negate(a) : a;
 }

@@ -7,10 +7,10 @@ import {
   sameCurrency,
 } from './currency';
 import {
-  abs,
   add,
   assertWithinLimits,
   compare,
+  copy,
   type Decimal,
   divide,
   fromMinorUnits,
@@ -87,8 +87,9 @@ type Inspect = (value: unknown, options?: object) => string;
 
 /**
  * An immutable, exact amount in one currency. Create it through a Mint;
- * every operation returns new Money. Exported as a type only; use isMoney()
- * to test a value at runtime.
+ * every operation returns Money and no two share internal state. Not frozen,
+ * for speed. Exported as a type only; use isMoney() to test a value at
+ * runtime.
  */
 export class Money {
   /** @internal The exact value, normalised by normaliseTo(). */
@@ -206,7 +207,7 @@ export class Money {
   }
 
   abs(): Money {
-    return this.#withValue(abs(this[VALUE]));
+    return sign(this[VALUE]) < 0 ? this.#withValue(negate(this[VALUE])) : this;
   }
 
   // ── allocation
@@ -421,9 +422,9 @@ export function sumMoney(
     const value = item[VALUE];
     total = total === undefined ? value : assertWithinLimits(add(total, value));
   }
-  return total === undefined || target === undefined
-    ? mint.zero(currency)
-    : createMoney(total, target, mint);
+  if (total === undefined || target === undefined) return mint.zero(currency);
+  // A single item's value would otherwise be shared with the result.
+  return createMoney(copy(total), target, mint);
 }
 
 /**
@@ -446,7 +447,7 @@ export function extremeMoney(
   }
   return best === undefined || target === undefined
     ? mint.zero(currency)
-    : createMoney(best, target, mint);
+    : createMoney(copy(best), target, mint);
 }
 
 /**

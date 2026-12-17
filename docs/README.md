@@ -81,7 +81,10 @@ There are three pieces:
   currency is exported.
 - A `Mint` holds the currencies your app uses and the defaults for locale,
   rounding and division precision. It creates money.
-- `Money` is an immutable value: an amount and a currency.
+- `Money` is an immutable value: an amount and a currency. Its public
+  properties are read-only and every operation returns Money. It isn't
+  `Object.freeze`d, which would slow every operation, so don't write to its
+  internal properties.
 
 ## Getting started
 
