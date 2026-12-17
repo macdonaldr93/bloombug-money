@@ -8,7 +8,7 @@ Thanks for helping out. Bug reports and pull requests are welcome on
 You need Node 22.19 or later (24.11 or later on Node 24) and the npm that
 comes with it: some dev tools need it, and the committed `.npmrc` sets
 `engine-strict`, so `npm ci` fails on older versions. The published package
-itself runs on Node 22 and later.
+itself runs on Node 22.12 and later.
 
 ```sh
 npm ci

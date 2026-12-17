@@ -66,7 +66,7 @@ once 5.0.0 is published.
   have 2 and 5 as prime factors, one minor unit may need at most 100 decimal
   places (the most `Intl.NumberFormat` can show), and the Mint stores each
   definition frozen, copying it unless it's already a frozen plain object.
-- Requires Node 22 or later. The package ships ESM and CommonJS through
+- Requires Node 22.12 or later. The package ships ESM and CommonJS through
   `exports`; deep imports into `dist` aren't supported.
 
 ### Added
@@ -113,7 +113,7 @@ once 5.0.0 is published.
 - No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
   of bigdecimal.js. `Mint` and `Money` together are about 6.7 kB minified and
   brotlied, down from 14.3 kB.
-- `require()` loads the ESM build on Node 22.12+ and in bundlers that read the
+- `require()` loads the ESM build in Node and in bundlers that read the
   `module` condition, so `require` and `import` share one copy of the library.
 
 ### Removed

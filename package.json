@@ -51,7 +51,7 @@
     "dist"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
   "scripts": {
     "build": "tsup && node scripts/fix-dts.mjs && node scripts/check-dts.mjs",

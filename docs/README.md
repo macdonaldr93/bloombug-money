@@ -11,7 +11,7 @@ npm install @bloombug/money
 
 Works in any browser or runtime with native `BigInt`, ES2022 and
 `Intl.NumberFormat` v3: Chrome and Edge 106+, Firefox 116+, Safari 15.4+
-(iOS 15.4+) and Node 22+. `BigInt` can't be polyfilled, so there is no
+(iOS 15.4+) and Node 22.12+. `BigInt` can't be polyfilled, so there is no
 fallback for older browsers.
 
 The package ships ESM, CommonJS and TypeScript types, with no runtime
