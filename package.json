@@ -75,7 +75,7 @@
     "@size-limit/preset-small-lib": "14.3.0",
     "@stylistic/eslint-plugin": "6.1.0",
     "@types/big.js": "7.0.0",
-    "@types/node": "22.20.8",
+    "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
     "big.js": "7.0.1",
