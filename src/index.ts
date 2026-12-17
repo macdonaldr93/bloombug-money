@@ -18,4 +18,5 @@ export { Exchange, type RateProvider, StaticRateProvider } from './exchange';
 export { Mint, type MintConfig, type MoneyV2 } from './mint';
 export type { AllocationStrategy } from './allocate';
 export type { CurrencyFormatOptions } from './format';
-export { isMoney, Money, type AllocateOptions } from './money';
+export { isMoney, type AllocateOptions } from './money';
+export type { Money } from './money';

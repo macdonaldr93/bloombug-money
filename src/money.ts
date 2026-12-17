@@ -123,11 +123,6 @@ export class Money {
     return this[CURRENCY];
   }
 
-  /** Same as the exported isMoney(). */
-  static isMoney(value: unknown): value is Money {
-    return isMoney(value);
-  }
-
   // ── comparison
   equals(other: Money): boolean {
     return (

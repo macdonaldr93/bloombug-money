@@ -200,7 +200,9 @@ Money keeps every digit you give it. `.amount` is padded to the currency's
 minor unit but never rounded, so `Money('29.999').amount` is `'29.999'`.
 
 Use `isMoney(value)` to check whether something is Money from this package.
-`Money` values can't be constructed with `new`; always go through a Mint.
+`Money` values can't be constructed with `new`; always go through a Mint. The
+package exports `Money` as a TypeScript type only, for annotations such as
+`(price: Money) => string`.
 
 ## Arithmetic and comparison
 

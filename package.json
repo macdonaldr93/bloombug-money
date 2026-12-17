@@ -107,7 +107,7 @@
     {
       "name": "Mint and Money",
       "path": "dist/index.js",
-      "import": "{ Mint, Money }",
+      "import": "{ Mint }",
       "limit": "8 kB"
     },
     {

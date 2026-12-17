@@ -38,6 +38,8 @@ once 5.0.0 is published.
   `'halfFloor'` are new.
 - `Money()` with no amount throws instead of returning zero.
 - `mint.toCurrency()` is now `mint.getCurrency()`.
+- `Money` is exported as a type only: create Money through a Mint and check
+  for it with `isMoney()` instead of `instanceof`.
 - `fromMinor()` rejects a number that isn't a safe integer with
   `InvalidAmountError`, since it may already have lost units; pass larger
   amounts as a bigint or string.

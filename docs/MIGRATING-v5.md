@@ -35,6 +35,7 @@ strings. Mixing currencies throws. Conversion is something you ask for.
 | `mint.exchange.addRate(USD, CAD, 1.26)`        | `new Exchange(new StaticRateProvider({ USD: { CAD: '1.26' } }))`      |
 | `mint.exchange.convert(money, CAD)`            | `exchange.convert(money, CAD)` or `money.convert(CAD, '1.26')`        |
 | `format({ currencyDisplay: 'code' })`          | `format(undefined, { currencyDisplay: 'code' })`                      |
+| `new Money(...)`, `x instanceof Money`         | A Mint's `Money()`, `fromMinor()`, `fromJSON()`; `isMoney(x)`         |
 | `mint.toCurrency(code)`                        | `mint.getCurrency(code)`                                              |
 | `initGlobalMint(config)`                       | Removed: create a Mint and import it where you need it                |
 | `Big`, `BigDecimal`, `RoundingMode` re-exports | Removed                                                               |

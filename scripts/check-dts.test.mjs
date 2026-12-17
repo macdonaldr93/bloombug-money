@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findLeaks } from './check-dts.mjs';
+import { exportClassesAsTypes, findLeaks } from './check-dts.mjs';
 
 describe('findLeaks', () => {
   it('accepts declarations without internals', () => {
@@ -13,5 +13,22 @@ describe('findLeaks', () => {
       'contains an @internal comment',
       "exposes internal 'createMoney'",
     ]);
+  });
+});
+
+describe('exportClassesAsTypes', () => {
+  it('moves Money to the export type list', () => {
+    expect(
+      exportClassesAsTypes(
+        'declare class Money {}\nexport { Mint, Money, isMoney };\nexport type { Currency, RoundingMode };\n'
+      )
+    ).toBe(
+      'declare class Money {}\nexport { Mint, isMoney };\nexport type { Currency, Money, RoundingMode };\n'
+    );
+  });
+
+  it('leaves declarations without a value export of Money alone', () => {
+    const text = 'export { Mint };\nexport type { Money };\n';
+    expect(exportClassesAsTypes(text)).toBe(text);
   });
 });

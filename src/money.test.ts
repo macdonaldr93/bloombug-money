@@ -13,7 +13,7 @@ import {
   UnknownCurrencyError,
 } from './errors';
 import { Mint, type MoneyV2 } from './mint';
-import { Money as MoneyClass } from './money';
+import { isMoney, Money as MoneyClass } from './money';
 
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
 
@@ -223,12 +223,12 @@ describe('Money', () => {
 
   describe('isMoney', () => {
     it('accepts Money', () => {
-      expect(MoneyClass.isMoney(Money('1'))).toBe(true);
+      expect(isMoney(Money('1'))).toBe(true);
     });
 
     it('rejects null and look-alikes', () => {
-      expect(MoneyClass.isMoney(null)).toBe(false);
-      expect(MoneyClass.isMoney({ amount: '1', currency: USD })).toBe(false);
+      expect(isMoney(null)).toBe(false);
+      expect(isMoney({ amount: '1', currency: USD })).toBe(false);
     });
 
     it('is instanceof Money for every way of making money', () => {
@@ -242,7 +242,7 @@ describe('Money', () => {
       ];
       for (const money of made) {
         expect(money).toBeInstanceOf(MoneyClass);
-        expect(MoneyClass.isMoney(money)).toBe(true);
+        expect(isMoney(money)).toBe(true);
       }
     });
   });

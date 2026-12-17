@@ -1,5 +1,4 @@
 import * as api from '.';
-import { Money } from './money';
 
 describe('public API', () => {
   it('exports exactly the documented runtime values', () => {
@@ -17,7 +16,6 @@ describe('public API', () => {
       'InvalidRoundingModeError',
       'Mint',
       'MissingCurrencyError',
-      'Money',
       'MoneyError',
       'ResultTooLargeError',
       'StaticRateProvider',
@@ -34,15 +32,17 @@ describe('public API', () => {
     expect(codes.sort()).toEqual(Object.keys(api.currencies).sort());
   });
 
-  it('exposes isMoney, matching Money.isMoney', () => {
+  it('exposes isMoney', () => {
     const mint = new api.Mint({ currencies: { USD: api.USD } });
     const money = mint.Money('1', 'USD');
     const lookalike = { amount: '1', currency: api.USD };
 
     expect(api.isMoney(money)).toBe(true);
     expect(api.isMoney(lookalike)).toBe(false);
-    expect(Money.isMoney(money)).toBe(true);
-    expect(Money.isMoney(lookalike)).toBe(false);
+  });
+
+  it('exports Money as a type only', () => {
+    expect(api).not.toHaveProperty('Money');
   });
 
   it.each([
