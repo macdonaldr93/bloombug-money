@@ -8,11 +8,12 @@ import {
   DivisionByZeroError,
   InvalidAllocationError,
   InvalidAmountError,
+  MintMismatchError,
   MoneyError,
   ResultTooLargeError,
   UnknownCurrencyError,
 } from './errors';
-import { Mint, type MoneyV2 } from './mint';
+import { Mint, type MintConfig, type MoneyV2 } from './mint';
 import { isMoney, Money as MoneyClass } from './money';
 
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
@@ -163,6 +164,74 @@ describe('Money', () => {
       expect(a.equals(b)).toBe(true);
       expect(a.add(b).amount).toBe('2.00');
       expect(Money('1', 'XB5').equals(other.Money('1', 'XB5'))).toBe(true);
+    });
+  });
+
+  describe('Money from differently configured Mints', () => {
+    const local = new Mint({
+      currencies: { USD },
+      defaultLocale: 'de-DE',
+      roundingMode: 'floor',
+      divisionPrecision: 5,
+    });
+    const twin = new Mint({ currencies: { USD, CAD }, defaultCurrency: CAD });
+    const a = Money('1.005', 'USD');
+    const b = local.Money('1', 'USD');
+
+    it.each<[string, (x: MoneyClass, y: MoneyClass) => unknown]>([
+      ['add', (x, y) => x.add(y)],
+      ['subtract', (x, y) => x.subtract(y)],
+      ['ratio', (x, y) => x.ratio(y)],
+    ])('%s throws MintMismatchError in either order', (_, combine) => {
+      expect(() => combine(a, b)).toThrow(MintMismatchError);
+      expect(() => combine(b, a)).toThrow(MintMismatchError);
+    });
+
+    it.each<[string, Partial<MintConfig>, string | number, string | number]>([
+      ['roundingMode', { roundingMode: 'floor' }, 'halfExpand', 'floor'],
+      ['divisionPrecision', { divisionPrecision: 5 }, 34, 5],
+      ['defaultLocale', { defaultLocale: 'de-DE' }, 'en-US', 'de-DE'],
+    ])('names a different %s', (setting, config, left, right) => {
+      const other = new Mint({ currencies: { USD }, ...config });
+      const error = thrown(() => Money('1').add(other.Money('1', 'USD')));
+
+      expect(error).toBeInstanceOf(MintMismatchError);
+      expect(error).toBeInstanceOf(MoneyError);
+      expect(error).toMatchObject({
+        name: 'MintMismatchError',
+        setting,
+        left,
+        right,
+        message: `Cannot combine Money from Mints with different ${setting} (${JSON.stringify(left)} vs ${JSON.stringify(right)}).`,
+      });
+    });
+
+    it('checks the currency first', () => {
+      expect(() => Money('1', 'CAD').add(b)).toThrow(CurrencyMismatchError);
+    });
+
+    it('mixes Mints with the same settings in either order', () => {
+      const x = Money('1.005', 'USD');
+      const y = twin.Money('1', 'USD');
+
+      expect(x.add(y)).toEqual(y.add(x));
+      expect(x.add(y).format()).toBe(y.add(x).format());
+      expect(x.add(y).round().amount).toBe('2.01');
+      expect(y.add(x).round().amount).toBe('2.01');
+      expect(x.subtract(y).amount).toBe('0.005');
+      expect(y.subtract(x).amount).toBe('-0.005');
+      expect(x.ratio(y)).toBe('1.005');
+      expect(y.ratio(x)).toBe('0.995024875621890547263681592039801');
+    });
+
+    it('still compares and tests equality', () => {
+      expect(a.equals(b)).toBe(false);
+      expect(b.equals(local.Money('1', 'USD'))).toBe(true);
+      expect(Money('1', 'USD').equals(b)).toBe(true);
+      expect(a.compare(b)).toBe(1);
+      expect(b.compare(a)).toBe(-1);
+      expect(a.gt(b)).toBe(true);
+      expect(b.lte(a)).toBe(true);
     });
   });
 
@@ -380,16 +449,11 @@ describe('Money', () => {
       expect(Money('5', 'USD').abs().amount).toBe('5.00');
     });
 
-    it("uses the left operand's Mint", () => {
-      const mintA = new Mint({ currencies: { USD }, divisionPrecision: 5 });
-      const mintB = new Mint({ currencies: { USD } });
-      const a = mintA.Money('100', 'USD');
-      const b = mintB.Money('3', 'USD');
+    it("uses the Mint's divisionPrecision", () => {
+      const small = new Mint({ currencies: { USD }, divisionPrecision: 5 });
+      const a = small.Money('100', 'USD');
       expect(a.divide(3).amount).toBe('33.333');
-      expect(a.add(b).divide(3).amount).toBe('34.333');
-      expect(b.add(a).divide(3).amount).toBe(
-        '34.33333333333333333333333333333333'
-      );
+      expect(a.add(small.Money('3', 'USD')).divide(3).amount).toBe('34.333');
     });
   });
 
@@ -410,9 +474,11 @@ describe('Money', () => {
       );
     });
 
-    it("uses the left operand's divisionPrecision", () => {
-      const mintA = new Mint({ currencies: { USD }, divisionPrecision: 5 });
-      expect(mintA.Money('1', 'USD').ratio(Money('3', 'USD'))).toBe('0.33333');
+    it("uses the Mint's divisionPrecision", () => {
+      const small = new Mint({ currencies: { USD }, divisionPrecision: 5 });
+      expect(small.Money('1', 'USD').ratio(small.Money('3', 'USD'))).toBe(
+        '0.33333'
+      );
     });
   });
   describe('round', () => {

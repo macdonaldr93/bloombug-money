@@ -9,6 +9,7 @@ import {
   InvalidRoundingModeError,
   JPY,
   Mint,
+  MintMismatchError,
   MissingCurrencyError,
   MoneyError,
   ResultTooLargeError,
@@ -55,6 +56,15 @@ const cases: Case[] = [
       return Money('1').add(other.Money('1', 'USD'));
     },
     fields: { left: 'USD', right: 'USD', detail: 'exponent 2 vs 4' },
+  },
+  {
+    error: MintMismatchError,
+    when: 'adding Money from Mints with different rounding modes',
+    trigger: () => {
+      const other = new Mint({ currencies: { USD }, roundingMode: 'floor' });
+      return Money('1').add(other.Money('1', 'USD'));
+    },
+    fields: { setting: 'roundingMode', left: 'halfExpand', right: 'floor' },
   },
   {
     error: InvalidCurrencyError,

@@ -82,8 +82,13 @@ once 5.0.0 is published.
   Mint they're called on, not one of the items.
 - `MoneyError` and specific errors: `CurrencyMismatchError`,
   `MissingCurrencyError`, `InvalidAmountError`, `InvalidCurrencyError`,
-  `InvalidRoundingModeError`, `InvalidAllocationError`, `DivisionByZeroError`
-  and `ResultTooLargeError`.
+  `InvalidRoundingModeError`, `InvalidAllocationError`, `DivisionByZeroError`,
+  `ResultTooLargeError` and `MintMismatchError`.
+- `add()`, `subtract()` and `ratio()` throw `MintMismatchError` for Money from
+  Mints with a different `roundingMode`, `divisionPrecision` or
+  `defaultLocale`, where v4 used the left operand's Mint, so the result
+  depended on operand order. Mints with the same settings mix freely, and
+  `equals()` and `compare()` work across any Mints.
 - The currency list is generated from the official ISO 4217 data, adding
   `XCG`, `SLE`, `ZWG`, `XAD` and the historical `VEF` and `MRO`. Every
   currency is a tree-shakeable named export. Codes ISO 4217 gives no minor

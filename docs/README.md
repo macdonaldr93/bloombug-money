@@ -136,6 +136,25 @@ is safe. A Mint is frozen once created.
 | `roundingMode`      | `'halfExpand'` | Used by `round()`, `divide()`, `ratio()` and display.              |
 | `divisionPrecision` | `34`           | Significant digits kept by `divide()` and `ratio()` (1 to 1000).   |
 
+Money keeps the Mint that created it. Adding, subtracting or taking the
+`ratio()` of Money from two Mints works when they share `roundingMode`,
+`divisionPrecision` and `defaultLocale`, whatever their currencies and
+`defaultCurrency`; otherwise it throws `MintMismatchError`, since the result
+would depend on which came first. `equals()` and `compare()` work across any
+Mints.
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const store = new Mint({ currencies: { USD }, defaultCurrency: USD });
+const report = new Mint({ currencies: { USD }, roundingMode: 'floor' });
+const price = store.Money('10');
+const fee = report.Money('2', 'USD');
+
+price.gt(fee); // => true
+price.add(fee); // throws MintMismatchError
+```
+
 Pass `currencies` (every built-in currency) if you'd rather not list them:
 
 ```js
@@ -725,6 +744,7 @@ JSON-quoted and cut to 64 characters, so a message can't carry hostile text.
 | `InvalidRoundingModeError` | A rounding mode isn't one of the nine listed above. `mode` is the mode given, quoted if it isn't a plain code; for a non-string, its type.        |
 | `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                                                                                     |
 | `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.                                                             |
+| `MintMismatchError`        | Money from Mints with different settings was combined. `setting` names the first that differs; `left` and `right` are its values.                 |
 | `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`, or a `MoneyV2` object has no `currencyCode`.                                         |
 | `UnknownCurrencyError`     | The currency isn't registered with the Mint. `code` is the code given, quoted if it isn't a plain code.                                           |
 | `UnknownRateError`         | The rate provider has no rate for the pair. `from` and `to` are the codes.                                                                        |

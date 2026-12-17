@@ -76,6 +76,24 @@ export class InvalidRoundingModeError extends MoneyError {
   }
 }
 
+/**
+ * Two Money values from Mints whose settings differ were combined, so the
+ * result would depend on which came first. `setting` is the first that
+ * differs; `left` and `right` are its values.
+ */
+export class MintMismatchError extends MoneyError {
+  constructor(
+    readonly setting: 'roundingMode' | 'divisionPrecision' | 'defaultLocale',
+    readonly left: string | number,
+    readonly right: string | number
+  ) {
+    super(
+      `Cannot combine Money from Mints with different ${setting} (${describeInput(left)} vs ${describeInput(right)}).`
+    );
+    this.name = 'MintMismatchError';
+  }
+}
+
 /** A computed result exceeds the size or precision limits. */
 export class ResultTooLargeError extends MoneyError {
   constructor() {

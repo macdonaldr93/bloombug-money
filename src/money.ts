@@ -33,6 +33,7 @@ import {
   DivisionByZeroError,
   InvalidAllocationError,
   InvalidAmountError,
+  MintMismatchError,
 } from './errors';
 import {
   amountFormatter,
@@ -173,12 +174,12 @@ export class Money {
 
   // ── arithmetic
   add(other: Money): Money {
-    this.#assertSameCurrency(other);
+    this.#assertCombinable(other);
     return this.#withValue(add(this[VALUE], other[VALUE]));
   }
 
   subtract(other: Money): Money {
-    this.#assertSameCurrency(other);
+    this.#assertCombinable(other);
     return this.#withValue(subtract(this[VALUE], other[VALUE]));
   }
 
@@ -194,7 +195,7 @@ export class Money {
 
   /** Ratio of two same-currency amounts as a plain decimal string. */
   ratio(other: Money): string {
-    this.#assertSameCurrency(other);
+    this.#assertCombinable(other);
     if (isZero(other[VALUE])) throw new DivisionByZeroError();
     return toDecimalString(
       assertWithinLimits(divide(this[VALUE], other[VALUE], this.#mint)),
@@ -404,6 +405,31 @@ export class Money {
   #assertSameCurrency(other: Money): void {
     if (!isMoney(other)) throw new TypeError('Expected a Money value');
     assertSameCurrency(this.currency, other.currency);
+  }
+
+  /** As #assertSameCurrency(), and the Mints must agree on every setting that changes a result. */
+  #assertCombinable(other: Money): void {
+    this.#assertSameCurrency(other);
+    if (other.#mint !== this.#mint) assertSameSettings(this.#mint, other.#mint);
+  }
+}
+
+/**
+ * Throws MintMismatchError when `left` and `right` differ in a setting that
+ * changes what Money's methods return; the others only affect creating Money
+ * and resolving codes.
+ */
+function assertSameSettings(left: Mint, right: Mint): void {
+  const setting =
+    left.roundingMode !== right.roundingMode
+      ? 'roundingMode'
+      : left.divisionPrecision !== right.divisionPrecision
+        ? 'divisionPrecision'
+        : left.defaultLocale !== right.defaultLocale
+          ? 'defaultLocale'
+          : undefined;
+  if (setting !== undefined) {
+    throw new MintMismatchError(setting, left[setting], right[setting]);
   }
 }
 

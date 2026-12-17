@@ -15,6 +15,7 @@ describe('public API', () => {
       'InvalidCurrencyError',
       'InvalidRoundingModeError',
       'Mint',
+      'MintMismatchError',
       'MissingCurrencyError',
       'MoneyError',
       'ResultTooLargeError',

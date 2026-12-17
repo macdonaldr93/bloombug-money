@@ -8,6 +8,7 @@ export {
   InvalidAmountError,
   InvalidCurrencyError,
   InvalidRoundingModeError,
+  MintMismatchError,
   MissingCurrencyError,
   MoneyError,
   ResultTooLargeError,

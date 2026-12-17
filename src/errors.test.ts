@@ -6,6 +6,7 @@ import {
   InvalidAmountError,
   InvalidCurrencyError,
   InvalidRoundingModeError,
+  MintMismatchError,
   MissingCurrencyError,
   MoneyError,
   ResultTooLargeError,
@@ -26,6 +27,10 @@ describe('errors', () => {
     ['InvalidCurrencyError', () => new InvalidCurrencyError('USD', 'bad')],
     ['InvalidRoundingModeError', () => new InvalidRoundingModeError('nope')],
     ['ResultTooLargeError', () => new ResultTooLargeError()],
+    [
+      'MintMismatchError',
+      () => new MintMismatchError('roundingMode', 'halfExpand', 'floor'),
+    ],
   ])('%s', (name, create) => {
     it('is a MoneyError and an Error with the right name', () => {
       const error = create();
@@ -55,6 +60,9 @@ describe('errors', () => {
     expect(new InvalidAmountError(null).message).toBe('amount is required');
     expect(new InvalidAllocationError('no ratios').message).toBe(
       'Invalid allocation: no ratios'
+    );
+    expect(new MintMismatchError('divisionPrecision', 34, 5).message).toBe(
+      'Cannot combine Money from Mints with different divisionPrecision (34 vs 5).'
     );
   });
 

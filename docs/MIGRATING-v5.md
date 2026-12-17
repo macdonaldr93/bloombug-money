@@ -229,6 +229,12 @@ Money('30').add(Money('10', 'CAD')); // throws CurrencyMismatchError
 Money('30').divide(Money('2')); // throws TypeError
 ```
 
+Money from two Mints used the left operand's Mint in v4, so `a.add(b)` and
+`b.add(a)` could round, divide and format differently. In v5, `add`,
+`subtract` and `ratio` throw `MintMismatchError` when the Mints differ in
+`roundingMode`, `divisionPrecision` or `defaultLocale`; Mints with the same
+settings mix as before, and `equals()` and `compare()` work across any Mints.
+
 New in v5: `abs()`, `round()`, `isPositive()`, `isNegative()`, `allocate()`,
 `split()` and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.
 `min()` and `max()` take an iterable and return a new Money of the Mint they're
@@ -363,9 +369,9 @@ by the Mint, and their `isoCode` must equal the key they're registered under.
 All library errors now extend `MoneyError`. New errors:
 `CurrencyMismatchError`, `MissingCurrencyError`, `InvalidAmountError`,
 `InvalidCurrencyError`, `InvalidRoundingModeError`, `InvalidAllocationError`,
-`DivisionByZeroError` and `ResultTooLargeError`. `UnknownCurrencyError` and
-`UnknownRateError` remain. `MintMissingError` and `ExchangeMissingError` are
-gone. Programming mistakes, like passing a non-Money value to `add` or
+`DivisionByZeroError`, `ResultTooLargeError` and `MintMismatchError`.
+`UnknownCurrencyError` and `UnknownRateError` remain. `MintMissingError` and
+`ExchangeMissingError` are gone. Programming mistakes, like passing a non-Money value to `add` or
 coercing Money to a number, throw `TypeError`; an out-of-range Mint
 `divisionPrecision` throws `RangeError`.
 
