@@ -60,6 +60,14 @@ const one = mint.Money('1.01');
 
 const rows: [string, number][] = [
   ['@bloombug/money 5', retained((i) => mint.Money(amounts[i]))],
+  [
+    '@bloombug/money 5, after reading amount',
+    retained((i) => {
+      const money = mint.Money(amounts[i]);
+      if (money.amount !== amounts[i]) throw new Error('unexpected amount');
+      return money;
+    }),
+  ],
   ['@bloombug/money 5, result of add()', retained(() => one.add(one))],
   ['@bloombug/money 5, fromMinor()', retained((i) => mint.fromMinor(i))],
   ['@bloombug/money 4.1.0', retained((i) => mint4.Money(amounts[i], 'USD'))],
