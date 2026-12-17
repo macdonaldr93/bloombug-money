@@ -1,5 +1,5 @@
 import fc from 'fast-check';
-import { BHD, BYR, CAD, JPY, USD } from './currencies';
+import { BHD, BYR, CAD, CLF, JPY, KWD, USD } from './currencies';
 import type { Currency } from './currency';
 import {
   cacheKey,
@@ -16,7 +16,7 @@ import { Mint } from './mint';
 
 const POPS: Currency = { isoCode: 'POPS', exponent: 2 };
 const mint = new Mint({
-  currencies: { USD, CAD, JPY, BHD, BYR, POPS },
+  currencies: { USD, CAD, JPY, BHD, KWD, CLF, BYR, POPS },
   defaultCurrency: USD,
 });
 const { Money } = mint;
@@ -61,7 +61,44 @@ describe('Money#format', () => {
 
   it('uses the currency exponent for fraction digits', () => {
     expect(Money('1999', 'JPY').format()).toBe('¥1,999');
-    expect(Money('1.5', 'BHD').format()).toContain('1.500');
+    expect(Money('1.5', 'BHD').format()).toBe('BHD\u00a01.500');
+    expect(Money('1234.5', 'KWD').format()).toBe('KWD\u00a01,234.500');
+    expect(Money('1234.5', 'CLF').format()).toBe('CLF\u00a01,234.5000');
+  });
+
+  it('rounds three- and four-place currencies for display at their own places', () => {
+    expect(Money('1.2345', 'KWD').format()).toBe('KWD\u00a01.235');
+    expect(Money('0.00005', 'CLF').format()).toBe('CLF\u00a00.0001');
+  });
+
+  it('formats three- and four-place currencies in other locales', () => {
+    expect(Money('1234.5', 'KWD').format('de-DE')).toBe('1.234,500\u00a0KWD');
+    expect(Money('1234.5', 'CLF').format('de-DE')).toBe('1.234,5000\u00a0CLF');
+  });
+
+  it('wraps negatives in parentheses with the accounting sign', () => {
+    const accounting = { currencySign: 'accounting' } as const;
+    expect(Money('-1.5', 'USD').format('en-US', accounting)).toBe('($1.50)');
+    expect(Money('1.5', 'USD').format('en-US', accounting)).toBe('$1.50');
+    expect(Money('-1.5', 'KWD').format('en-US', accounting)).toBe(
+      '(KWD\u00a01.500)'
+    );
+    expect(Money('-1.2345', 'CLF').format('en-US', accounting)).toBe(
+      '(CLF\u00a01.2345)'
+    );
+    expect(Money('-0.001', 'USD').format('en-US', accounting)).toBe('$0.00');
+    expect(
+      Money('-1.5', 'USD')
+        .formatToParts('en-US', accounting)
+        .map((part) => part.type)
+    ).toEqual([
+      'literal',
+      'currency',
+      'integer',
+      'decimal',
+      'fraction',
+      'literal',
+    ]);
   });
 
   it('accepts maximumFractionDigits alone', () => {
