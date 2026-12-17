@@ -644,7 +644,7 @@ so one `instanceof` check catches them all.
 | `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                                             |
 | `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.                     |
 | `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`, or a `MoneyV2` object has no `currencyCode`. |
-| `UnknownCurrencyError`     | The currency isn't registered with the Mint. `code` is the code given.                                    |
+| `UnknownCurrencyError`     | The currency isn't registered with the Mint. `code` is the code given, quoted if it isn't a plain code.   |
 | `UnknownRateError`         | The rate provider has no rate for the pair. `from` and `to` are the codes.                                |
 | `DivisionByZeroError`      | `divide(0)`, or `ratio()` with a zero amount.                                                             |
 | `ResultTooLargeError`      | A result is too large or too precise to represent.                                                        |

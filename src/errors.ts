@@ -37,7 +37,9 @@ export class CurrencyMismatchError extends MoneyError {
 
 /**
  * A currency definition is invalid, or the Mint has no currencies. `code`
- * is the registry key involved (described safely), or '' for the latter.
+ * is the registry key involved: as given if it is a plain code (see
+ * CODE_PATTERN), else quoted and truncated as in the message; '' when the
+ * Mint has no currencies.
  */
 export class InvalidCurrencyError extends MoneyError {
   readonly code: string;
@@ -57,7 +59,10 @@ export class InvalidCurrencyError extends MoneyError {
   }
 }
 
-/** A rounding mode isn't one of RoundingMode. `mode` is the value as given if plain, else a safe description. */
+/**
+ * A rounding mode isn't one of RoundingMode. `mode` is the value as given if
+ * it is a plain code, else quoted and truncated as in the message.
+ */
 export class InvalidRoundingModeError extends MoneyError {
   readonly mode: string;
 
@@ -90,19 +95,14 @@ export class MissingCurrencyError extends MoneyError {
 
 /** A currency code isn't registered with the Mint. */
 export class UnknownCurrencyError extends MoneyError {
-  /** The code as given when it was a string, otherwise a safe description of it. */
+  /** The code as given if it is a plain code, else quoted and truncated as in the message. */
   readonly code: string;
 
   constructor(code: unknown) {
-    super(
-      `Unknown currency ${
-        typeof code === 'string' && CODE_PATTERN.test(code)
-          ? `'${code}'`
-          : describeInput(code)
-      }`
-    );
+    const plain = typeof code === 'string' && CODE_PATTERN.test(code);
+    super(`Unknown currency ${plain ? `'${code}'` : describeInput(code)}`);
     this.name = 'UnknownCurrencyError';
-    this.code = typeof code === 'string' ? code : describeInput(code);
+    this.code = plain ? code : describeInput(code);
   }
 }
 

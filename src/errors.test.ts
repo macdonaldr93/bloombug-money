@@ -165,7 +165,7 @@ describe('errors', () => {
   });
 
   describe('InvalidCurrencyError', () => {
-    it('keeps the code and reason', () => {
+    it('exposes code and reason', () => {
       const error = new InvalidCurrencyError('USD', 'exponent must be 0-18');
       expect(error.code).toBe('USD');
       expect(error.reason).toBe('exponent must be 0-18');
@@ -241,6 +241,15 @@ describe('errors', () => {
       expect(
         new UnknownCurrencyError('X'.repeat(1_400_000)).message.length
       ).toBeLessThan(120);
+    });
+
+    it('keeps a plain code as given, else quoted and truncated', () => {
+      expect(new UnknownCurrencyError('usd').code).toBe('usd');
+      expect(new UnknownCurrencyError('US D').code).toBe('"US D"');
+      expect(new UnknownCurrencyError(undefined).code).toBe('undefined');
+      const long = new UnknownCurrencyError('x'.repeat(1e7));
+      expect(long.code.length).toBeLessThanOrEqual(64);
+      expect(long.code.startsWith('"xxx')).toBe(true);
     });
   });
 });
