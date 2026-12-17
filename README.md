@@ -62,23 +62,10 @@ Ships ESM, CommonJS and TypeScript types, with no runtime dependencies.
 
 ## Performance
 
-Measured on an Apple M5 Pro with Node 24, against dinero.js, currency.js,
-big.js and plain numbers:
-
-- A 50-line cart (line totals, tax, total, all formatted) takes about 21 µs,
-  1.8–1.9× faster than dinero.js and 2.6× faster than currency.js.
-- A reusable `mint.formatter()` is within 5% of a cached `Intl.NumberFormat`.
-- Parsing is 1.3× faster than dinero.js, `toMinor()` matches it, and
-  `split()` is 6× faster than its `allocate`.
-- `add()` is 2.4× faster than big.js and about 6× faster than dinero.js, and
-  `sum()` adds 1,000 amounts in about 9 µs.
-- Each `Money` value retains 128 bytes, or 152 once its `amount` has been
-  read, against 230–270 for the other libraries.
-
-currency.js is 1.4–2.1× faster at division, comparison and `toMinor()`,
-because it works on floats and rounds every result. See
-[Performance](./docs/PERFORMANCE.md) for every scenario, a library-by-library
-comparison, and how to rerun the benchmarks.
+A 50-line cart (line totals, tax, total, all formatted) takes about 21 µs on an
+Apple M5 Pro with Node 24, 1.8–1.9× faster than dinero.js. See
+[Performance](./docs/PERFORMANCE.md) for every scenario, where other libraries
+are faster, and how to rerun the benchmarks.
 
 ## Docs
 

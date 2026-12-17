@@ -75,19 +75,8 @@ Money('9007199254740993').amount; // => '9007199254740993.00'
 
 On top of exact arithmetic you get the parts numbers don't have: a currency
 on every value, one default rounding mode per Mint, decimal places per
-currency (0 for JPY, 3 for BHD, 4 for CLF), and strict parsing that rejects `'$5'` or
-`'1,000'` instead of guessing.
-
-There are three pieces:
-
-- A `Currency` is plain data: `{ isoCode: 'USD', exponent: 2 }`. Every ISO 4217
-  currency with a minor unit is exported.
-- A `Mint` holds the currencies your app uses and the defaults for locale,
-  rounding and division precision. It creates money.
-- `Money` is an immutable value: an amount and a currency. Its public
-  properties are read-only, and arithmetic returns Money without changing the
-  Money it's called on. It isn't `Object.freeze`d, which would slow every
-  operation, so don't write to its internal properties.
+currency (0 for JPY, 3 for BHD, 4 for CLF), and strict parsing that rejects
+`'$5'` or `'1,000'` instead of guessing.
 
 ### Compared with other libraries
 
@@ -106,6 +95,19 @@ There are three pieces:
 This library keeps exact decimals in major units, so values match the
 strings APIs and databases use, with currencies, allocation and `Intl`
 formatting built in. See [Performance](PERFORMANCE.md) for speed and memory.
+
+## Concepts
+
+The library has three pieces:
+
+- A `Currency` is plain data: `{ isoCode: 'USD', exponent: 2 }`. Every ISO 4217
+  currency with a minor unit is exported.
+- A `Mint` holds the currencies your app uses and the defaults for locale,
+  rounding and division precision. It creates money.
+- `Money` is an immutable value: an amount and a currency. Its public
+  properties are read-only, and arithmetic returns Money without changing the
+  Money it's called on. It isn't `Object.freeze`d, which would slow every
+  operation, so don't write to its internal properties.
 
 ## Getting started
 
