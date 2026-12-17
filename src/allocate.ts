@@ -31,14 +31,21 @@ export function allocateMinor(
 
   const negative = total < 0n;
   const absTotal = negative ? -total : total;
+  // Only 'nearest' reads the remainders. Flooring the share at 40 places
+  // and then to an integer is the same as flooring it once.
+  const nearest = strategy === 'nearest';
   const scaledTotal = absTotal * SHARE_SCALE;
 
   const shares: bigint[] = [];
   const remainders: bigint[] = [];
   for (const c of coefficients) {
-    const exact = (scaledTotal * c) / sum;
-    shares.push(exact / SHARE_SCALE);
-    remainders.push(exact % SHARE_SCALE);
+    if (nearest) {
+      const exact = (scaledTotal * c) / sum;
+      shares.push(exact / SHARE_SCALE);
+      remainders.push(exact % SHARE_SCALE);
+    } else {
+      shares.push((absTotal * c) / sum);
+    }
   }
 
   let leftover = absTotal - shares.reduce((a, b) => a + b, 0n);
