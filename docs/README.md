@@ -456,7 +456,8 @@ memory:
   throws `ResultTooLargeError`.
 - `split()` and `allocate()` take at most 100,000 parts.
 - Custom currencies need an `exponent` from 0 to 18 and a `base` from 2 to
-  1,000.
+  1,000, and one minor unit may need at most 100 decimal places, the most
+  `Intl.NumberFormat` can show (`base: 256, exponent: 13` needs 104).
 
 Exact multiplication adds the factor's decimal places every time, so
 compounding without rounding grows each step. Multiplying by `'1.000137'`
@@ -740,7 +741,8 @@ Money('150', POINTS).add(Money('25', 'POINTS')).amount; // => '175'
 `base` is for currencies whose minor unit isn't a tenth or hundredth. With
 `base: 5, exponent: 1`, one minor unit is a fifth of the major unit. The base
 can only have 2 and 5 as prime factors (2, 4, 5, 20, …) so that minor units are
-always exact decimals. These currencies are rounded to a whole minor unit
+always exact decimals, and a minor unit may need at most 100 decimal places
+(see [Limits](#limits)). These currencies are rounded to a whole minor unit
 before display.
 
 ```js

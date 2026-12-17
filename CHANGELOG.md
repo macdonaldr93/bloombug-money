@@ -63,8 +63,9 @@ once 5.0.0 is published.
   current Venezuelan bolívar digital. `XXX` moved to the non-standard group.
 - Custom currencies are checked when the Mint is created: `isoCode` must equal
   the key it's registered under, `base` is optional (default 10) and may only
-  have 2 and 5 as prime factors, and the Mint stores each definition frozen,
-  copying it unless it's already a frozen plain object.
+  have 2 and 5 as prime factors, one minor unit may need at most 100 decimal
+  places (the most `Intl.NumberFormat` can show), and the Mint stores each
+  definition frozen, copying it unless it's already a frozen plain object.
 - Requires Node 22 or later. The package ships ESM and CommonJS through
   `exports`; deep imports into `dist` aren't supported.
 

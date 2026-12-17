@@ -128,6 +128,23 @@ describe('Mint', () => {
       });
     });
 
+    it('rejects a currency needing more decimal places than Intl can show', () => {
+      // 256 = 2^8, so exponent 13 needs 8 * 13 = 104 places; Intl allows 100.
+      expect(
+        thrown(() => make({ isoCode: 'ZZZ', exponent: 13, base: 256 }))
+      ).toMatchObject({
+        name: 'InvalidCurrencyError',
+        code: 'ZZZ',
+        reason: 'base and exponent need 104 decimal places; at most 100',
+      });
+    });
+
+    it('accepts a currency within that limit', () => {
+      // 512 = 2^9, so exponent 11 needs 99 places.
+      const mint = make({ isoCode: 'ZZZ', exponent: 11, base: 512 });
+      expect(mint.Money('1', 'ZZZ').format()).toMatch(/^ZZZ\s1\.0{99}$/);
+    });
+
     it('rejects a base whose minor units do not terminate in decimal', () => {
       expect(
         thrown(() => make({ isoCode: 'XTS', exponent: 1, base: 3 }))

@@ -50,11 +50,15 @@ export function isTerminatingDecimalBase(base: number): boolean {
 
 const CURRENCY_KEYS = new Set(['isoCode', 'exponent', 'base']);
 
+/** Intl.NumberFormat's limit on fraction digits, so every currency can be formatted. */
+const MAX_DECIMAL_PLACES = 100;
+
 /**
  * Validates a currency registered under `key` and returns a frozen copy,
  * reading each field once. A currency that is already frozen and holds only
  * plain data fields (like the exported constants) is returned as-is, so
- * `money.currency === USD` holds. Throws InvalidCurrencyError.
+ * `money.currency === USD` holds. Throws InvalidCurrencyError, also when
+ * one minor unit needs more than 100 decimal places, Intl's limit.
  */
 export function validateCurrency(key: string, c: Currency): Currency {
   // Checked as unknown: JavaScript callers can pass anything here.
@@ -84,10 +88,19 @@ export function validateCurrency(key: string, c: Currency): Currency {
       'base must be an integer between 2 and 1000 whose minor units are finite decimals'
     );
   }
-  if (isFrozenPlainCurrency(c)) return c;
-  return Object.freeze(
-    base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
-  );
+  const valid = isFrozenPlainCurrency(c)
+    ? c
+    : Object.freeze(
+        base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
+      );
+  const needed = decimalPlaces(valid);
+  if (needed > MAX_DECIMAL_PLACES) {
+    invalidCurrency(
+      key,
+      `base and exponent need ${needed} decimal places; at most ${MAX_DECIMAL_PLACES}`
+    );
+  }
+  return valid;
 }
 
 /** True if `c` is a frozen plain object whose own properties are all known data fields. */
