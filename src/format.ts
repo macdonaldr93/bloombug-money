@@ -164,8 +164,7 @@ export function formatWithOptions(
   } else {
     const facts: unknown[] = [nf, locale, places];
     for (const name in record) facts.push(name, record[name]);
-    // An object value can change inside while the options stay the same.
-    if (facts.every((fact, i) => i === 0 || typeof fact !== 'object')) {
+    if (facts.every((fact, i) => i === 0 || isStable(fact))) {
       if (remembered.size >= MAX_CACHE) remembered.clear();
       remembered.set(currency, facts);
     } else {
@@ -302,15 +301,16 @@ function cachedFormatter(
   options: CurrencyFormatOptions,
   style: Style
 ): Intl.NumberFormat {
-  return memo(cache, cacheKey(tags, currency, places, options, style), () =>
+  const make = () =>
     createFormatter(
       tags.length > 0 ? tags : undefined,
       currency,
       places,
       options,
       style
-    )
-  );
+    );
+  const key = cacheKey(tags, currency, places, options, style);
+  return key === undefined ? make() : memo(cache, key, make);
 }
 
 /**
@@ -327,9 +327,9 @@ const MAX_OPTION_SLOTS = 64;
  * treats as absent), `t`/`f` (boolean), `n<number>` or `s<length>:<string>`;
  * slots are joined with commas. The length prefix means a comma inside a
  * string can't end its slot early, so no two option sets share a key.
- * Non-primitive values, or a name past the slot cap, fall back to a sorted
- * JSON key, which starts with "[" where these start with "#", so the two kinds
- * never collide.
+ * A name past the slot cap falls back to a sorted JSON key, which starts with
+ * "[" where these start with "#", so the two kinds never collide. Undefined,
+ * so the formatter is not cached, when a value is not isStable().
  * @internal Exported for tests.
  */
 export function cacheKey(
@@ -338,7 +338,7 @@ export function cacheKey(
   places: number,
   options: CurrencyFormatOptions,
   style: Style
-): string {
+): string | undefined {
   const record = options as Record<string, unknown>;
   const slots: string[] = [];
   for (const name in record) {
@@ -367,7 +367,7 @@ export function cacheKey(
       case 'function':
       case 'object':
       case 'symbol':
-        return jsonKey(tags, currency, places, record, style);
+        return undefined;
     }
   }
   // Canonical tags and currency codes have no commas, so ',' separates them.
@@ -381,11 +381,26 @@ function jsonKey(
   places: number,
   record: Record<string, unknown>,
   style: Style
-): string {
-  const opts = Object.entries(record)
-    .filter(([, v]) => v !== undefined)
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+): string | undefined {
+  const opts = Object.entries(record).filter(([, v]) => v !== undefined);
+  if (!opts.every(([, v]) => isStable(v))) return undefined;
+  opts.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   return JSON.stringify([style, tags, currency, places, opts]);
+}
+
+/**
+ * True for undefined, booleans, numbers and strings, which Intl reads the
+ * same way every time; an object or function is read through valueOf or
+ * toString, which can answer differently while it stays the same value.
+ */
+function isStable(value: unknown): boolean {
+  const type = typeof value;
+  return (
+    type === 'undefined' ||
+    type === 'boolean' ||
+    type === 'number' ||
+    type === 'string'
+  );
 }
 
 function createFormatter(

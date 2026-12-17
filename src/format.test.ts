@@ -455,7 +455,7 @@ describe('cacheKey', () => {
   ];
 
   it('reads known options without the generic JSON key', () => {
-    expect(key({ currencyDisplay: 'code' }).startsWith('[')).toBe(false);
+    expect(key({ currencyDisplay: 'code' })?.startsWith('[')).toBe(false);
     expect(key(Object.fromEntries(KNOWN.map((k) => [k, 'x'])))).not.toMatch(
       /^\[/
     );
@@ -489,7 +489,7 @@ describe('cacheKey', () => {
   });
 
   it('keeps unknown options in the key', () => {
-    expect(key({ futureOption: 'x' }).startsWith('#')).toBe(true);
+    expect(key({ futureOption: 'x' })?.startsWith('#')).toBe(true);
     expect(key({ futureOption: 'x' })).not.toBe(key({ futureOption: 'y' }));
     expect(key({ futureOption: 'x' })).not.toBe(key({}));
     expect(key({ futureOption: 'x', currencyDisplay: 'code' })).toBe(
@@ -497,12 +497,15 @@ describe('cacheKey', () => {
     );
   });
 
-  it('falls back to the sorted JSON key for object values', () => {
-    expect(key({ useGrouping: {} }).startsWith('[')).toBe(true);
-    expect(key({ useGrouping: {}, signDisplay: 'always' })).toBe(
-      key({ signDisplay: 'always', useGrouping: {} })
-    );
-  });
+  it.each([{}, null, () => 1, 1n, Symbol('x')])(
+    'has no key for a non-primitive value %s',
+    (value) => {
+      expect(key({ useGrouping: value })).toBeUndefined();
+      expect(
+        key({ signDisplay: 'always', useGrouping: value })
+      ).toBeUndefined();
+    }
+  );
 
   it('falls back to the sorted JSON key past 64 option names', async () => {
     vi.resetModules();
@@ -510,11 +513,12 @@ describe('cacheKey', () => {
     const freshKey = (options: object) =>
       fresh.cacheKey(['en-US'], 'USD', 2, options, 'currency');
     for (let i = 0; i < 64; i++) {
-      expect(freshKey({ [`o${i}`]: 1 }).startsWith('#')).toBe(true);
+      expect(freshKey({ [`o${i}`]: 1 })?.startsWith('#')).toBe(true);
     }
-    expect(freshKey({ o0: 1 }).startsWith('#')).toBe(true);
-    expect(freshKey({ o64: 1 }).startsWith('[')).toBe(true);
+    expect(freshKey({ o0: 1 })?.startsWith('#')).toBe(true);
+    expect(freshKey({ o64: 1 })?.startsWith('[')).toBe(true);
     expect(freshKey({ o64: 1, o0: 2 })).toBe(freshKey({ o0: 2, o64: 1 }));
+    expect(freshKey({ o64: 1, o0: {} })).toBeUndefined();
   });
 
   it('is equal exactly when the defined options are equal', () => {
@@ -625,6 +629,27 @@ describe('format() with a reused options object', () => {
     expect(first).toMatch(/^USD\s2\.00$/);
     expect(m.format('en-US', options)).toBe(first);
     expect(m.format('en-US', options)).toBe(first);
+  });
+
+  it('reads an object or function value afresh on every call', () => {
+    const m = Money('1.23456', 'USD');
+    let digits = 1;
+    const valueOf = () => digits;
+    const object = { maximumFractionDigits: { valueOf } };
+    const fn = { maximumFractionDigits: Object.assign(() => 0, { valueOf }) };
+    for (const options of [object, fn] as unknown as CurrencyFormatOptions[]) {
+      digits = 1;
+      expect(m.format('en-US', options)).toBe('$1.2');
+      digits = 3;
+      expect(m.format('en-US', options)).toBe('$1.235');
+      digits = 1;
+      expect(m.format('en-US', options)).toBe('$1.2');
+      expect(
+        m.format('en-US', {
+          maximumFractionDigits: { valueOf: () => 4 },
+        } as never)
+      ).toBe('$1.2346');
+    }
   });
 
   it('accepts null options', () => {
