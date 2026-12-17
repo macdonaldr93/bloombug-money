@@ -783,10 +783,13 @@ describe('Mint', () => {
         expect(pick(z, a, b).amount).toBe(name === 'min' ? '0.00' : '1.00');
       });
 
-      it('is zero for an empty list', () => {
-        expect(mint[name]([], 'CAD').equals(Money(0, 'CAD'))).toBe(true);
-        expect(withDefault[name]([]).currency).toBe(USD);
-        expect(() => mint[name]([])).toThrow(MissingCurrencyError);
+      it('throws RangeError for an empty list', () => {
+        const message = `${name}() needs at least one Money`;
+        expect(() => mint[name]([], 'CAD')).toThrow(new RangeError(message));
+        expect(() => withDefault[name]([])).toThrow(RangeError);
+        expect(() => mint[name]([])).toThrow(RangeError);
+        expect(() => mint[name](new Set())).toThrow(RangeError);
+        expect(() => mint[name]([], 'EUR')).toThrow(UnknownCurrencyError);
       });
 
       it('accepts any iterable, such as a generator', () => {

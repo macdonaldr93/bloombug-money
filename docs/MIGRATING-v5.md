@@ -239,7 +239,7 @@ settings mix as before, and `equals()` and `compare()` work across any Mints.
 New in v5: `abs()`, `round()`, `isPositive()`, `isNegative()`, `allocate()`,
 `split()` and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.
 `min()` and `max()` take an iterable and return a new Money of the Mint they're
-called on, not one of the items.
+called on, not one of the items; an empty list throws `RangeError`.
 
 ## Exchange rates
 

@@ -344,8 +344,9 @@ total > Money('1'); // throws TypeError
 
 The Mint has helpers for lists of money: `sum`, `min` and `max` take any
 iterable, such as an array, a `Set` or a generator. `sum` adds exactly.
-`min([])` and `max([])` return zero, like `sum([])`, in the currency you pass
-or the default currency; with neither they throw `MissingCurrencyError`.
+`sum([])` is zero in the currency you pass or the default currency; with
+neither it throws `MissingCurrencyError`. An empty list has no minimum or
+maximum, so `min([])` and `max([])` throw `RangeError`.
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -361,6 +362,7 @@ sum([], 'USD').amount; // => '0.00'
 zero().format(); // => '$0.00'
 min(items).amount; // => '0.51'
 max(items).amount; // => '12.00'
+min([]); // throws RangeError
 ```
 
 All items must share a currency, and match the currency you pass if you
@@ -813,7 +815,8 @@ Programming mistakes throw native errors instead, the way `Intl` does:
 Money where a number or currency is expected, as in `min(a, b)`), a list that
 isn't iterable, coercing Money to a number, a rate table that isn't an object,
 a `defaultLocale` that isn't a string, or format options passed in place of
-the locale; `RangeError` for a Mint `divisionPrecision` out of range, or a
+the locale; `RangeError` for a Mint `divisionPrecision` out of range,
+`min()` or `max()` of an empty list, or a
 locale or format option Intl rejects (including the Mint's `defaultLocale`,
 checked when it is created).
 

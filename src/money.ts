@@ -458,7 +458,8 @@ export function sumMoney(
 
 /**
  * The smallest (`sign` -1) or largest (`sign` 1) Money in `list`, as one
- * Money of `mint`, with the same rules as sumMoney().
+ * Money of `mint`, with the same rules as sumMoney() except that an empty
+ * list throws RangeError.
  * @internal Not exported from the package; use mint.min() or mint.max().
  */
 export function extremeMoney(
@@ -474,9 +475,12 @@ export function extremeMoney(
     const value = item[VALUE];
     if (best === undefined || compare(value, best) === sign) best = value;
   }
-  return best === undefined || target === undefined
-    ? mint.zero(currency)
-    : createMoney(copy(best), target, mint);
+  if (best === undefined || target === undefined) {
+    throw new RangeError(
+      `${sign < 0 ? 'min' : 'max'}() needs at least one Money`
+    );
+  }
+  return createMoney(copy(best), target, mint);
 }
 
 /**

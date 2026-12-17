@@ -228,9 +228,9 @@ export class Mint {
     sumMoney(list, this.#listCurrency(list, currency), this);
 
   /**
-   * The smallest Money in `list`, as a new Money of this Mint. Same rules as
-   * sum(): one currency, and an empty list is zero(currency), so
-   * MissingCurrencyError when no currency is given and there is no default.
+   * The smallest Money in `list`, as a new Money of this Mint. All items must
+   * share a currency, and match `currency` when given (CurrencyMismatchError).
+   * An empty list has no minimum and throws RangeError.
    *
    * @example
    * min([Money('3', 'USD'), Money('1', 'USD')]).amount; // '1.00'
@@ -239,7 +239,7 @@ export class Mint {
     extremeMoney(list, this.#listCurrency(list, currency), this, -1);
 
   /**
-   * The largest Money in `list`; see min().
+   * The largest Money in `list`; see min(). An empty list throws RangeError.
    *
    * @example
    * max([Money('3', 'USD'), Money('1', 'USD')]).amount; // '3.00'

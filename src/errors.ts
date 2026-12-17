@@ -7,7 +7,7 @@
  *   that isn't an object, a Mint defaultLocale that isn't a string, or
  *   format() options passed in place of locales.
  * - RangeError: a Mint divisionPrecision that isn't an integer from 1 to
- *   1000, or a locale tag Intl rejects.
+ *   1000, min() or max() of an empty list, or a locale tag Intl rejects.
  */
 export class MoneyError extends Error {
   constructor(message: string) {

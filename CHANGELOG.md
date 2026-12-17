@@ -80,7 +80,8 @@ once 5.0.0 is published.
 - `abs()`, `round()`, `ratio()`, `toMinor()`, `isPositive()`, `isNegative()`,
   `formatToParts()`, and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.
   `sum()`, `min()` and `max()` take an iterable and return a new Money of the
-  Mint they're called on, not one of the items.
+  Mint they're called on, not one of the items. `sum([])` is zero, and
+  `min([])` and `max([])` throw `RangeError`.
 - `MoneyError` and specific errors: `CurrencyMismatchError`,
   `MissingCurrencyError`, `InvalidAmountError`, `InvalidCurrencyError`,
   `InvalidRoundingModeError`, `InvalidAllocationError`, `DivisionByZeroError`,
