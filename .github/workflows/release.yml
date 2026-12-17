@@ -39,7 +39,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: node scripts/check-dist.mjs
       - run: npm run check:package
+      - name: Run the getting-started example against the build
+        working-directory: examples/getting-started
+        run: npm install --no-audit --no-fund --ignore-scripts && node main.js
+      - run: npm run size
       - run: mkdir release && npm pack --ignore-scripts --pack-destination release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
