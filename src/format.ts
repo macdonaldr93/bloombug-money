@@ -307,19 +307,5 @@ function create(
     style === 'currency'
       ? { ...digits, ...options, style, currency }
       : { ...digits, ...options, style };
-  try {
-    return new Intl.NumberFormat(locales, merged);
-  } catch (error) {
-    // Older engines lack narrowSymbol.
-    if (
-      error instanceof RangeError &&
-      merged.currencyDisplay === 'narrowSymbol'
-    ) {
-      return new Intl.NumberFormat(locales, {
-        ...merged,
-        currencyDisplay: 'symbol',
-      });
-    }
-    throw error;
-  }
+  return new Intl.NumberFormat(locales, merged);
 }
