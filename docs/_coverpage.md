@@ -2,12 +2,12 @@
 
 # @bloombug/money
 
-> Exact, immutable money for JavaScript and TypeScript
+> Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals
 
 - Exact decimals, no floating-point drift
 - No hidden rounding
 - Currency-safe: mixing currencies throws
-- Splits without losing a cent
+- Exact splits that add back up to the total
 - Shopify `MoneyV2` in and out
 - No dependencies, about 5.8 kB
 

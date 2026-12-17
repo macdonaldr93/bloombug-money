@@ -3,7 +3,7 @@
 ![NPM](https://img.shields.io/npm/l/@bloombug/money)
 ![npm bundle size (scoped)](https://img.shields.io/bundlephobia/min/@bloombug/money)
 
-Exact, immutable money for JavaScript and TypeScript.
+Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals.
 
 ```shell
 npm install @bloombug/money
