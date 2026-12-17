@@ -16,7 +16,7 @@ const files = [
   'README.md',
   'docs/README.md',
   'docs/MIGRATING-v5.md',
-  'docs/STORING-MONEY.md',
+  'docs/INTEGRATIONS.md',
 ];
 
 const BLOCK = /^```(js|ts)( no-run)?\n([\s\S]*?)^```$/gm;

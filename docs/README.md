@@ -17,8 +17,8 @@ fallback for older browsers.
 The package ships ESM, CommonJS and TypeScript types, with no runtime
 dependencies: `Mint` and `Money` together are about 5.8 kB minified and
 brotlied. Upgrading from v4? Read the
-[migration guide](MIGRATING-v5.md). Saving money to a database or sending it to
-the browser? Read [Storing money](STORING-MONEY.md).
+[migration guide](MIGRATING-v5.md). Working with Stripe, Shopify or a database?
+Read [Integrations](INTEGRATIONS.md).
 
 ## Why
 
@@ -543,8 +543,8 @@ const parsed = JSON.parse('{"amount":"19.99","currencyCode":"USD"}');
 mint.fromJSON(parsed).equals(price); // => true
 ```
 
-For database columns, drivers and passing Money from server to client, see
-[Storing money](STORING-MONEY.md).
+For Stripe, Shopify, database columns and passing Money from server to
+client, see [Integrations](INTEGRATIONS.md).
 
 ## Currencies
 

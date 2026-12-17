@@ -1,14 +1,147 @@
-# Storing money
+# Integrations
+
+Money passes through a lot of hands: a payment provider, a commerce API, your
+database, the browser. Each one has its own idea of what an amount looks like.
+This page shows how to cross each boundary without going through floats and
+without rounding by accident.
+
+Samples that need an SDK, a database driver or a framework are marked
+`no-run`; every other sample here runs as part of the test suite.
+
+## Stripe
+
+Stripe takes and returns amounts as integers in the currency's minor unit,
+with a lowercase currency code: `1999` for $19.99, `500` for ¥500. The usual
+conversion, `Math.round(price * 100)`, is wrong twice: floats drift, and not
+every currency has two decimals.
+
+```js
+Math.round(1.005 * 100); // => 100
+Math.round(500 * 100); // => 50000
+```
+
+The first should be 101 cents. The second charges ¥50,000 for a ¥500 item,
+because JPY has no minor unit.
+
+`toMinor()` knows each currency's exponent, and it throws rather than round,
+so an amount that hasn't been settled can't reach Stripe by accident:
+
+```js
+import { Mint, JPY, USD } from '@bloombug/money';
+
+const { Money, fromMinor } = new Mint({
+  currencies: { JPY, USD },
+  defaultCurrency: USD,
+});
+
+function toStripe(money) {
+  return {
+    amount: Number(money.toMinor()),
+    currency: money.currency.isoCode.toLowerCase(),
+  };
+}
+
+toStripe(Money('1.005').round()); // => { amount: 101, currency: 'usd' }
+toStripe(Money('500', 'JPY')); // => { amount: 500, currency: 'jpy' }
+toStripe(Money('1.005')); // throws InvalidAmountError
+
+// Reading a PaymentIntent back, from the API or a webhook
+const intent = { amount_received: 1999, currency: 'usd' };
+fromMinor(intent.amount_received, intent.currency.toUpperCase()).format(); // => '$19.99'
+```
+
+```js no-run
+await stripe.paymentIntents.create({
+  ...toStripe(total.round()),
+  automatic_payment_methods: { enabled: true },
+});
+```
+
+Stripe has a few currencies it treats differently from ISO 4217. ISK and UGX
+have no minor unit in ISO 4217, so `toMinor()` returns whole units, but Stripe
+still expects them as two-decimal amounts (5 ISK is sent as `500`). Check
+[Stripe's currency list](https://docs.stripe.com/currencies) for the current
+special cases.
+
+## Shopify
+
+Shopify's GraphQL Admin and Storefront APIs return prices as `MoneyV2`, with
+the amount as a decimal string. `toJSON()` returns the same shape, so there's
+nothing to convert in either direction. Running those strings through
+`parseFloat` throws away the exactness Shopify gave you:
+
+```js
+const amounts = ['4.35', '2.20', '0.10'];
+
+amounts.map(parseFloat).reduce((a, b) => a + b); // => 6.6499999999999995
+```
+
+```js
+import { Mint, CAD, USD } from '@bloombug/money';
+
+const { fromMoneyV2, sum } = new Mint({
+  currencies: { CAD, USD },
+  defaultCurrency: USD,
+});
+
+// cart.lines[].cost.totalAmount from the Storefront API
+const lines = [
+  { amount: '4.35', currencyCode: 'USD' },
+  { amount: '2.20', currencyCode: 'USD' },
+  { amount: '0.10', currencyCode: 'USD' },
+];
+
+sum(lines.map(fromMoneyV2)).amount; // => '6.65'
+```
+
+Orders carry a `MoneyBag`: the same price in the shop's currency and in the
+customer's. Mixing the two up is an easy mistake, and here it throws instead
+of producing a total that's neither:
+
+```js
+import { Mint, CAD, USD } from '@bloombug/money';
+
+const { fromMoneyV2 } = new Mint({ currencies: { CAD, USD } });
+
+// order.totalPriceSet from the Admin API
+const totalPriceSet = {
+  shopMoney: { amount: '25.00', currencyCode: 'USD' },
+  presentmentMoney: { amount: '34.25', currencyCode: 'CAD' },
+};
+
+const shop = fromMoneyV2(totalPriceSet.shopMoney);
+const customer = fromMoneyV2(totalPriceSet.presentmentMoney);
+
+customer.format('en-CA'); // => '$34.25'
+shop.add(customer); // throws CurrencyMismatchError
+```
+
+Going the other way, `toJSON()` is a valid `MoneyInput` for mutations, and
+`.amount` is a valid `Decimal` for fields such as a variant's price.
+
+Liquid and the Ajax Cart API (`/cart.js`) are the exception: they give
+integer minor units, so use `fromMinor`:
+
+```js
+import { Mint, CAD } from '@bloombug/money';
+
+const { fromMinor } = new Mint({ currencies: { CAD } });
+
+// fetch('/cart.js') returns { total_price: 3425, currency: 'CAD', ... }
+const cart = { total_price: 3425, currency: 'CAD' };
+
+fromMinor(cart.total_price, cart.currency).amount; // => '34.25'
+```
+
+## Databases
 
 Money keeps every digit you give it and only rounds when you call `round()`.
-Your database should be just as careful. This guide covers which columns to
-use, how to read values back without going through floats, and how to get
-money from an API to the browser intact.
+Your database should be just as careful. Exact column types such as
+Postgres's `NUMERIC` come back from most drivers as strings, which Money takes
+as they are; the usual mistake is turning that off, or calling `parseFloat` on
+the way in.
 
-Samples that need a database driver or a framework are marked `no-run`; every
-other sample here runs as part of the test suite.
-
-## Unsettled and settled amounts
+### Unsettled and settled amounts
 
 It helps to sort amounts into two kinds before picking a column.
 
@@ -38,7 +171,7 @@ usage.toMinor(); // throws InvalidAmountError
 usage.round().toMinor(); // => 1651n
 ```
 
-## Choosing columns
+### Choosing columns
 
 Always store the currency next to the amount. An amount without its currency
 is just a number. `char(3)` fits ISO codes; use `text` if you have custom ones
@@ -50,7 +183,7 @@ like `POINTS`.
 | `BIGINT` minor units + `char(3)`     | Settled only       | Charges and payouts; matches cart.js and Stripe.    |
 | `JSONB` holding `toJSON()` (MoneyV2) | Unsettled, settled | Snapshots, event logs, API payloads kept verbatim.  |
 
-### NUMERIC and a currency code
+#### NUMERIC and a currency code
 
 Write `money.amount` (a string) and `money.currency.isoCode`. Pick a scale
 that covers your data: 4 fits every ISO 4217 currency's minor unit, and
@@ -70,7 +203,7 @@ round, truncate or reject the value depending on their settings, so check
 yours. A value with too many digits before the decimal point is an error in
 Postgres, not a rounding.
 
-### BIGINT minor units
+#### BIGINT minor units
 
 Write `money.toMinor()`. It throws if the amount isn't a whole number of minor
 units, which makes it a good guard on a settled column: an unsettled amount
@@ -81,13 +214,13 @@ changes a currency's minor unit (v5 updated `MGA` and `MRU`), and the same
 `1999` would then mean a different amount. If that worries you, prefer
 `NUMERIC`.
 
-### JSONB with MoneyV2
+#### JSONB with MoneyV2
 
 `toJSON()` gives `{ amount: '19.99', currencyCode: 'USD' }` with the amount as
 a string, so nothing is lost in JSON. It's handy when you store whole
 documents. You can still query it, e.g. `(price->>'amount')::numeric`.
 
-## Round once, then allocate
+### Round once, then allocate
 
 When a total is split across lines (tax, discounts, shipping), round the total
 once and allocate it. Rounding every line and adding them up drifts:
@@ -114,7 +247,7 @@ sum(perLine).equals(tax); // => true
 The per-line shares always add up to the total, so the lines you store agree
 with the amount you charged.
 
-## Reading values back
+### Reading values back
 
 Read amounts as strings or integers, never as JavaScript numbers. Most
 drivers already do this for exact column types, so the job is mostly not
@@ -134,7 +267,7 @@ Money(row.amount, row.currency).amount; // => '29.999'
 fromMinor(row.cents, row.currency).amount; // => '29.99'
 ```
 
-### node-postgres (pg)
+#### node-postgres (pg)
 
 `pg` returns `NUMERIC` (type 1700) and `BIGINT` (`INT8`, type 20) as strings
 by default. Keep it that way: don't register a type parser that runs them
@@ -153,7 +286,7 @@ await pool.query('INSERT INTO prices (amount, currency) VALUES ($1, $2)', [
 ]);
 ```
 
-### Prisma
+#### Prisma
 
 Prisma returns `Decimal` fields as Decimal.js objects. Turn them into a
 string before handing them over; `BigInt` fields come back as `bigint`, which
@@ -171,7 +304,7 @@ await prisma.order.update({
 });
 ```
 
-### Drizzle
+#### Drizzle
 
 Drizzle's `numeric` column reads and writes strings by default, which is what
 you want. Don't switch it to `mode: 'number'`.
@@ -186,7 +319,7 @@ const [row] = await db.select().from(prices).where(eq(prices.id, id));
 const price = Money(row.amount, row.currency);
 ```
 
-### mysql2
+#### mysql2
 
 mysql2 returns `DECIMAL` as a string unless you set `decimalNumbers: true`.
 Leave it off. `BIGINT` handling depends on the `supportBigNumbers` and

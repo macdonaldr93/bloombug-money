@@ -1,3 +1,3 @@
 - [Getting started](/)
-- [Storing money](STORING-MONEY.md)
+- [Integrations](INTEGRATIONS.md)
 - [Upgrading from v4](MIGRATING-v5.md)
