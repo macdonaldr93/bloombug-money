@@ -961,7 +961,7 @@ describe('Money', () => {
     }
 
     it('stops repeated multiply by a huge factor', { timeout: 5000 }, () => {
-      expect(stepsUntilThrow((m) => m.multiply('1e999'))).toBe(2);
+      expect(stepsUntilThrow((m) => m.multiply('1e999'))).toBe(1);
     });
 
     it('stops repeated multiply by a tiny factor', { timeout: 5000 }, () => {
@@ -969,14 +969,41 @@ describe('Money', () => {
     });
 
     it('stops repeated divide by a tiny divisor', { timeout: 5000 }, () => {
-      expect(stepsUntilThrow((m) => m.divide('1e-999'))).toBe(2);
+      expect(stepsUntilThrow((m) => m.divide('1e-999'))).toBe(1);
     });
 
     it('bounds ratio results', { timeout: 5000 }, () => {
-      const huge = Money('1e999', 'USD').multiply('1e999');
+      const huge = Money('1e999', 'USD').multiply('1e990');
       const tiny = Money('1e-999', 'USD').multiply('1e-999');
       expect(() => huge.ratio(tiny)).toThrow(ResultTooLargeError);
       expect(() => huge.ratio(tiny)).toThrow(MoneyError);
+    });
+
+    it('checks the value as stored, padded to the currency places', () => {
+      const big = Money('1', 'USD').multiply('1e999');
+      expect(() => big.multiply('1e999')).toThrow(ResultTooLargeError);
+      expect(() => Money(`${'9'.repeat(1000)}e1000`, 'USD')).toThrow(
+        ResultTooLargeError
+      );
+    });
+
+    it('lets every stored value be negated and rounded', () => {
+      for (const amount of ['1e999', '-1e-999', `${'9'.repeat(1000)}e997`]) {
+        const m = Money(amount, 'USD');
+        for (const step of [
+          (x: MoneyClass) => x.multiply('1e999'),
+          (x: MoneyClass) => x.multiply('1e-999'),
+          (x: MoneyClass) => x.divide('1e-999'),
+        ]) {
+          let stored: MoneyClass;
+          try {
+            stored = step(m);
+          } catch {
+            continue;
+          }
+          expect(() => stored.negate().round().multiply(1)).not.toThrow();
+        }
+      }
     });
 
     it('still allows the largest and most precise inputs', () => {

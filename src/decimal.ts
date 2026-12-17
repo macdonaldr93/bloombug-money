@@ -19,8 +19,9 @@ import {
  * - There is no negative zero: bigint has only one 0n, so -0, -0.00 and
  *   0 × -1 all have coefficient 0n and sign 0.
  * - Parsed values have |scale| ≤ MAX_SCALE and at most MAX_DIGITS digits;
- *   results that callers keep are checked against twice those limits with
- *   assertWithinLimits(), so repeated operations can't grow without bound.
+ *   values that callers keep (every Money, as stored) are checked against
+ *   twice those limits with assertWithinLimits(), so repeated operations
+ *   can't grow without bound.
  *
  * Only this module knows the representation. Everything else treats Decimal
  * as opaque and goes through the functions below.
@@ -448,12 +449,15 @@ function stripZerosTo(
  * The one representation of `value` at `places` decimals: scale exactly
  * `places`, or above it with no trailing zeros. Equal values give equal
  * pairs, so deep equality on them compares amounts. `value` itself is
- * returned when it is already in that form.
+ * returned when it is already in that form. Padding adds digits, so a
+ * padded result is checked with assertWithinLimits().
  */
 export function normaliseTo(value: Decimal, places: number): Decimal {
   const x = parts(value);
   if (x.scale === places) return value;
-  if (x.scale < places) return decimal(coefficientAt(x, places), places);
+  if (x.scale < places) {
+    return assertWithinLimits(decimal(coefficientAt(x, places), places));
+  }
   if (x.coefficient % 10n !== 0n) return value;
   return stripZerosTo(x.coefficient, x.scale, places);
 }
