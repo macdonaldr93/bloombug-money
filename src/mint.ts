@@ -34,7 +34,7 @@ export interface MintConfig {
   currencies: Record<string, Currency>;
   /** Currency for Money(), fromMinor() and zero() when none is given. */
   defaultCurrency?: Currency | string;
-  /** Locale for format() when none is given. Default 'en-US'. */
+  /** Locale tag for format() when none is given, stored canonical. Default 'en-US'. */
   defaultLocale?: string;
   /** Significant digits used by divide() and ratio(). Default 34. */
   precision?: number;
@@ -110,9 +110,13 @@ export class Mint {
       );
     }
     checkRoundingMode(roundingMode);
+    if (typeof defaultLocale !== 'string') {
+      throw new TypeError('Expected defaultLocale to be a locale tag string');
+    }
 
     this.currencies = Object.freeze(registry);
-    this.defaultLocale = defaultLocale;
+    // Canonical, and RangeError for an invalid tag, as Intl would throw later.
+    this.defaultLocale = Intl.getCanonicalLocales(defaultLocale)[0];
     this.precision = precision;
     this.roundingMode = roundingMode;
     mathContexts.set(this, mathContext(precision, roundingMode));

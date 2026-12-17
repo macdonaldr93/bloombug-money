@@ -100,6 +100,28 @@ describe('Mint', () => {
       expect(mint.defaultCurrency).toBe(CAD);
     });
 
+    it.each([42, null, ['en-US'], {}])(
+      'throws TypeError for a defaultLocale that is not a string (%j)',
+      (defaultLocale) => {
+        expect(
+          () => new Mint({ currencies, defaultLocale: defaultLocale as never })
+        ).toThrow(TypeError);
+      }
+    );
+
+    it('throws RangeError for an invalid defaultLocale tag', () => {
+      expect(() => new Mint({ currencies, defaultLocale: 'x y' })).toThrow(
+        RangeError
+      );
+    });
+
+    it('stores the canonical defaultLocale tag', () => {
+      expect(
+        new Mint({ currencies, defaultLocale: 'EN-gb' }).defaultLocale
+      ).toBe('en-GB');
+      expect(new Mint({ currencies }).defaultLocale).toBe('en-US');
+    });
+
     it('is frozen', () => {
       expect(Object.isFrozen(new Mint({ currencies }))).toBe(true);
     });

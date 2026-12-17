@@ -3,9 +3,10 @@
  * Programming errors throw native errors instead, as Intl does:
  * - TypeError: a non-Money operand (or Money where a number is expected),
  *   constructing Money directly, coercing Money to a number, an empty
- *   min()/max(), a rate table that isn't an object, or format() options
- *   passed in place of locales.
- * - RangeError: a Mint precision that isn't an integer from 1 to 1000.
+ *   min()/max(), a rate table that isn't an object, a Mint defaultLocale
+ *   that isn't a string, or format() options passed in place of locales.
+ * - RangeError: a Mint precision that isn't an integer from 1 to 1000, or a
+ *   locale tag Intl rejects.
  */
 export class MoneyError extends Error {
   constructor(message: string) {

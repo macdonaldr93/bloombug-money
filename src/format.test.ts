@@ -700,8 +700,6 @@ describe('Mint#formatter', () => {
     expect(() =>
       mint.formatter('en-US', { currencyDisplay: 'bogus' } as never)
     ).toThrow(RangeError);
-    const bad = new Mint({ currencies: { USD }, defaultLocale: 'x y' });
-    expect(() => bad.formatter()).toThrow(RangeError);
   });
 
   it('throws TypeError for anything but Money', () => {
