@@ -9,7 +9,6 @@ const INTERNAL_NAMES = [
   'describeInput',
   'formatterCacheSize',
   'localeTagMemoSize',
-  'mathContextOf',
   'parseScalar',
   'registeredCurrency',
 ];

@@ -1,11 +1,9 @@
 import type { Currency } from './currency';
 import { minorUnitBase } from './currency';
 import {
-  type DecimalContext,
   fromMinorUnits,
   isDecimalFriendlyBase,
   isInteger,
-  mathContext,
   type RoundingMode,
   type Scalar,
   checkRoundingMode,
@@ -49,20 +47,6 @@ export interface MoneyV2 {
 }
 
 const MAX_PRECISION = 1000;
-
-// A WeakMap rather than a #private field read through a static block: a static
-// block is a side effect, so bundlers would keep Mint in every import.
-const mathContexts = /*#__PURE__*/ new WeakMap<Mint, DecimalContext>();
-
-/**
- * The precision and rounding mode used by divide() and ratio().
- * @internal Not exported from the package.
- */
-export function mathContextOf(mint: Mint): DecimalContext {
-  const context = mathContexts.get(mint);
-  if (context === undefined) throw new TypeError('Expected a Mint');
-  return context;
-}
 
 /** For values from JavaScript callers, which the types can't vouch for. */
 function isObject(value: unknown): value is object {
@@ -119,7 +103,6 @@ export class Mint {
     this.defaultLocale = Intl.getCanonicalLocales(defaultLocale)[0];
     this.precision = precision;
     this.roundingMode = roundingMode;
-    mathContexts.set(this, mathContext(precision, roundingMode));
     if (defaultCurrency !== undefined) {
       this.defaultCurrency = this.toCurrency(defaultCurrency);
     }

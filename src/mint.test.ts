@@ -20,16 +20,10 @@ function thrown(fn: () => unknown): unknown {
   }
   throw new Error('expected a throw');
 }
-import { Mint, mathContextOf } from './mint';
+import { Mint } from './mint';
 
 const currencies = { USD, CAD, JPY, BHD };
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
-
-describe('mathContextOf', () => {
-  it('throws for anything that is not a Mint', () => {
-    expect(() => mathContextOf(Object.create(null) as Mint)).toThrow(TypeError);
-  });
-});
 
 describe('Mint', () => {
   describe('constructor', () => {
@@ -124,10 +118,6 @@ describe('Mint', () => {
 
     it('is frozen', () => {
       expect(Object.isFrozen(new Mint({ currencies }))).toBe(true);
-    });
-
-    it('keeps its decimal context private', () => {
-      expect('mathContext' in new Mint({ currencies })).toBe(false);
     });
   });
 

@@ -53,10 +53,13 @@ export type Scalar = string | number | bigint;
 export type RoundingMode =
   'up' | 'down' | 'ceiling' | 'floor' | 'halfUp' | 'halfDown' | 'halfEven';
 
-/** Significant digits and rounding mode for divisions that may not terminate. */
+/**
+ * Significant digits and rounding mode for divisions that may not terminate.
+ * A Mint satisfies it.
+ */
 export interface DecimalContext {
   readonly precision: number;
-  readonly mode: RoundingMode;
+  readonly roundingMode: RoundingMode;
 }
 
 /** Inputs longer than this are rejected before parsing. */
@@ -88,13 +91,6 @@ export function checkRoundingMode(mode: RoundingMode): RoundingMode {
     throw new InvalidRoundingModeError(mode);
   }
   return mode;
-}
-
-export function mathContext(
-  precision: number,
-  mode: RoundingMode
-): DecimalContext {
-  return { precision, mode: checkRoundingMode(mode) };
 }
 
 // ── powers of ten
@@ -346,7 +342,7 @@ export function div(a: Decimal, b: Decimal, context: DecimalContext): Decimal {
   const preferredScale = x.scale - y.scale;
   if (x.coefficient === 0n) return decimal(0n, preferredScale);
 
-  const { precision, mode } = context;
+  const { precision, roundingMode: mode } = context;
   let scale =
     precision +
     preferredScale -

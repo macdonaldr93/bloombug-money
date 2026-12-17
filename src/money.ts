@@ -39,7 +39,7 @@ import {
   prepareFormat,
   withDefaults,
 } from './format';
-import { type Mint, mathContextOf, type MoneyV2 } from './mint';
+import type { Mint, MoneyV2 } from './mint';
 
 export type { AllocationStrategy } from './allocate';
 export type { CurrencyFormatOptions } from './format';
@@ -154,14 +154,14 @@ export class Money {
   divide(divisor: Scalar): Money {
     const d = parseScalar(divisor);
     if (isZero(d)) throw new DivisionByZeroError();
-    return this.#with(div(this.#value, d, mathContextOf(this.#mint)));
+    return this.#with(div(this.#value, d, this.#mint));
   }
   /** Ratio of two same-currency amounts as a plain decimal string. */
   ratio(other: Money): string {
     this.#assertSameCurrency(other);
     if (isZero(other.#value)) throw new DivisionByZeroError();
     return toCanonical(
-      guardResult(div(this.#value, other.#value, mathContextOf(this.#mint))),
+      guardResult(div(this.#value, other.#value, this.#mint)),
       0
     );
   }

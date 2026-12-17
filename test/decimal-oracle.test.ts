@@ -314,7 +314,10 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
         fc.pre(oracle.parse(y).signum() !== 0);
         sameDecimal(
           () =>
-            D.div(D.parseDecimal(x), D.parseDecimal(y), D.mathContext(p, m)),
+            D.div(D.parseDecimal(x), D.parseDecimal(y), {
+              precision: p,
+              roundingMode: m,
+            }),
           () =>
             oracle
               .parse(x)
@@ -342,7 +345,10 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
       MODES.map((m) => [
         outcome(
           () =>
-            D.div(D.parseDecimal(x), D.parseDecimal(y), D.mathContext(p, m)),
+            D.div(D.parseDecimal(x), D.parseDecimal(y), {
+              precision: p,
+              roundingMode: m,
+            }),
           D.decimalParts
         ),
         outcome(
@@ -512,7 +518,8 @@ describe(
         fc.property(raw, raw, limitPrecision, mode, (a, b, p, m) => {
           fc.pre(b[0] !== 0n);
           sameDecimal(
-            () => D.div(fromRaw(a), fromRaw(b), D.mathContext(p, m)),
+            () =>
+              D.div(fromRaw(a), fromRaw(b), { precision: p, roundingMode: m }),
             () =>
               bigOf(a).divideWithMathContext(
                 bigOf(b),

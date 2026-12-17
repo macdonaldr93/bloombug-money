@@ -8,7 +8,6 @@ import {
   fromMinorUnits,
   guardResult,
   isDecimalFriendlyBase,
-  mathContext,
   mul,
   negate,
   parseDecimal,
@@ -415,7 +414,10 @@ describe('no negative zero', () => {
     ['1.5 - 1.5', () => sub(d('1.5'), d('1.50'))],
     ['-0.4 rounded', () => roundToScale(d('-0.4'), 0, 'halfUp')],
     ['-0.4 ceiling', () => roundToScale(d('-0.4'), 0, 'ceiling')],
-    ['-0 / 7', () => div(d('-0'), d('7'), mathContext(34, 'floor'))],
+    [
+      '-0 / 7',
+      () => div(d('-0'), d('7'), { precision: 34, roundingMode: 'floor' }),
+    ],
     ['-0.001 to minor', () => toMinorUnits(d('-0.001'), 10, 2, 'halfUp')],
   ])('%s is plain zero', (_label, make) => {
     const value = make();
@@ -431,7 +433,7 @@ describe('div', () => {
     b: string,
     precision = 34,
     mode: RoundingMode = 'halfUp'
-  ) => toPlainString(div(d(a), d(b), mathContext(precision, mode)));
+  ) => toPlainString(div(d(a), d(b), { precision, roundingMode: mode }));
 
   it.each([
     ['1', '4', '0.25'],
@@ -447,7 +449,9 @@ describe('div', () => {
 
   it('keeps an exact quotient that needs more digits than the preferred scale', () => {
     expect(
-      decimalParts(div(d('1'), d('1024'), mathContext(34, 'halfUp')))
+      decimalParts(
+        div(d('1'), d('1024'), { precision: 34, roundingMode: 'halfUp' })
+      )
     ).toEqual({
       coefficient: 9765625n,
       scale: 10,
@@ -462,7 +466,9 @@ describe('div', () => {
     expect(quotient('-2', '3', 5, 'ceiling')).toBe('-0.66666');
     expect(quotient('100', '3', 1)).toBe('30');
     expect(
-      decimalParts(div(d('100'), d('3'), mathContext(1, 'halfUp')))
+      decimalParts(
+        div(d('100'), d('3'), { precision: 1, roundingMode: 'halfUp' })
+      )
     ).toEqual({
       coefficient: 3n,
       scale: -1,
@@ -492,7 +498,7 @@ describe('div', () => {
     'gives %d digits at precision %d',
     (precision) => {
       const { coefficient } = decimalParts(
-        div(d('1'), d('7'), mathContext(precision, 'halfEven'))
+        div(d('1'), d('7'), { precision, roundingMode: 'halfEven' })
       );
       expect(coefficient.toString()).toHaveLength(precision);
     }
@@ -500,7 +506,7 @@ describe('div', () => {
 
   it('is exact at precision 1000', () => {
     const third = toPlainString(
-      div(d('2'), d('3'), mathContext(1000, 'halfUp'))
+      div(d('2'), d('3'), { precision: 1000, roundingMode: 'halfUp' })
     );
     expect(third).toBe(`0.${'6'.repeat(999)}7`);
   });
