@@ -7,7 +7,6 @@ import {
   exactMinorUnits,
   fromMinorUnits,
   guardResult,
-  isDecimalFriendlyBase,
   mul,
   negate,
   parseDecimal,
@@ -114,16 +113,6 @@ describe('fromMinorUnits', () => {
 
   it('converts non-base-10', () => {
     expect(toPlainString(fromMinorUnits(3n, 5, 1))).toBe('0.6');
-  });
-});
-
-describe('isDecimalFriendlyBase', () => {
-  it.each([2, 5, 10, 20, 100])('%d is friendly', (base) => {
-    expect(isDecimalFriendlyBase(base)).toBe(true);
-  });
-
-  it.each([3, 6, 12])('%d is not friendly', (base) => {
-    expect(isDecimalFriendlyBase(base)).toBe(false);
   });
 });
 

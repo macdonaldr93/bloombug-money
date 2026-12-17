@@ -488,14 +488,6 @@ export function fromMinorUnits(
   );
 }
 
-/** True when 1/base terminates in decimal, so minor-unit division is always exact. */
-export function isDecimalFriendlyBase(base: number): boolean {
-  let b = base;
-  while (b % 2 === 0) b /= 2;
-  while (b % 5 === 0) b /= 5;
-  return b === 1;
-}
-
 // ── size guards
 
 function exceeds(value: Decimal, maxScale: number, maxDigits: number): boolean {

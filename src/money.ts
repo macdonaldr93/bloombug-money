@@ -1,6 +1,11 @@
 import { type AllocationStrategy, allocateMinor } from './allocate';
-import type { Currency } from './currency';
-import { decimalPlaces, minorUnitBase } from './currency';
+import {
+  assertSameCurrency,
+  type Currency,
+  decimalPlaces,
+  minorUnitBase,
+  sameCurrency,
+} from './currency';
 import {
   abs,
   add,
@@ -23,11 +28,9 @@ import {
   toMinorUnits,
 } from './decimal';
 import {
-  CurrencyMismatchError,
   DivisionByZeroError,
   InvalidAllocationError,
   InvalidAmountError,
-  unitsDetail,
 } from './errors';
 import {
   amountFormatter,
@@ -459,30 +462,6 @@ export function createMoney(
     mint: Mint
   ) => Money;
   return new Ctor(TOKEN, value, currency, mint);
-}
-
-function assertSameCurrency(a: Currency, b: Currency): void {
-  if (!sameCurrency(a, b)) {
-    throw new CurrencyMismatchError(
-      a.isoCode,
-      b.isoCode,
-      a.isoCode === b.isoCode ? unitsDetail(units(a), units(b)) : undefined
-    );
-  }
-}
-
-/** Same code, exponent and minor-unit base: Mints can register different definitions under one code. */
-function sameCurrency(a: Currency, b: Currency): boolean {
-  return (
-    a === b ||
-    (a.isoCode === b.isoCode &&
-      a.exponent === b.exponent &&
-      minorUnitBase(a) === minorUnitBase(b))
-  );
-}
-
-function units(c: Currency) {
-  return { exponent: c.exponent, base: minorUnitBase(c) };
 }
 
 /**

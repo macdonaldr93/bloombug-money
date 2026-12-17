@@ -1,21 +1,22 @@
-import type { Currency } from './currency';
-import { minorUnitBase } from './currency';
+import {
+  assertSameUnits,
+  type Currency,
+  minorUnitBase,
+  validateCurrency,
+} from './currency';
 import {
   fromMinorUnits,
-  isDecimalFriendlyBase,
   isInteger,
   type RoundingMode,
   type Scalar,
   checkRoundingMode,
 } from './decimal';
 import {
-  CurrencyMismatchError,
   describeInput,
   InvalidAmountError,
   InvalidCurrencyError,
   MissingCurrencyError,
   UnknownCurrencyError,
-  unitsDetail,
 } from './errors';
 import type { CurrencyFormatOptions } from './format';
 import {
@@ -82,7 +83,7 @@ export class Mint {
     }
     const registry: Record<string, Currency> = {};
     for (const [key, currency] of Object.entries(currencies)) {
-      registry[key] = copyCurrency(key, currency);
+      registry[key] = validateCurrency(key, currency);
     }
     if (
       !Number.isInteger(precision) ||
@@ -266,78 +267,4 @@ export class Mint {
     }
     return this.toCurrency(currency);
   }
-}
-
-const CURRENCY_KEYS = new Set(['isoCode', 'exponent', 'base']);
-
-/**
- * Reads each field once, validates the values read, and returns a frozen copy.
- * A currency that is already frozen and holds only plain data fields (like the
- * exported constants) is returned as-is, so `money.currency === USD` holds.
- */
-function copyCurrency(key: string, c: Currency): Currency {
-  if (!isObject(c)) invalid(key, 'must be an object');
-  const { isoCode, exponent, base } = c;
-  if (typeof isoCode !== 'string' || !/^[A-Za-z0-9_]{1,16}$/.test(isoCode)) {
-    invalid(key, 'isoCode must be 1-16 letters, digits or underscores');
-  }
-  if (isoCode !== key) invalid(key, 'isoCode must equal its key');
-  if (!Number.isInteger(exponent) || exponent < 0 || exponent > 18) {
-    invalid(key, 'exponent must be an integer between 0 and 18');
-  }
-  if (
-    base !== undefined &&
-    !(
-      Number.isInteger(base) &&
-      base >= 2 &&
-      base <= 1000 &&
-      isDecimalFriendlyBase(base)
-    )
-  ) {
-    invalid(
-      key,
-      'base must be an integer between 2 and 1000 whose minor units are finite decimals'
-    );
-  }
-  if (isFrozenData(c)) return c;
-  return Object.freeze(
-    base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
-  );
-}
-
-/** True if `c` is a frozen plain object whose own properties are all known data fields. */
-function isFrozenData(c: Currency): boolean {
-  if (!Object.isFrozen(c)) return false;
-  // A custom prototype could supply a missing `base` through a getter.
-  const proto: unknown = Object.getPrototypeOf(c);
-  if (proto !== Object.prototype && proto !== null) return false;
-  const descriptors = Object.getOwnPropertyDescriptors(c);
-  return Reflect.ownKeys(descriptors).every(
-    (name) =>
-      typeof name === 'string' &&
-      CURRENCY_KEYS.has(name) &&
-      'value' in descriptors[name]
-  );
-}
-
-/**
- * Throws unless `given` has the registered currency's exponent and base.
- * Reads each field of `given` once and never stringifies non-numbers.
- */
-function assertSameUnits(registered: Currency, given: Currency): void {
-  const { exponent, base = 10 } = given;
-  const registeredBase = minorUnitBase(registered);
-  if (exponent === registered.exponent && base === registeredBase) return;
-  throw new CurrencyMismatchError(
-    registered.isoCode,
-    registered.isoCode,
-    unitsDetail(
-      { exponent: registered.exponent, base: registeredBase },
-      { exponent, base }
-    )
-  );
-}
-
-function invalid(key: string, reason: string): never {
-  throw new InvalidCurrencyError(key, reason);
 }

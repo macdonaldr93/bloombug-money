@@ -46,7 +46,7 @@ export class InvalidCurrencyError extends MoneyError {
     currency: unknown,
     readonly reason: string
   ) {
-    const plain = typeof currency === 'string' && PLAIN_CODE.test(currency);
+    const plain = typeof currency === 'string' && CODE_PATTERN.test(currency);
     super(
       currency === undefined
         ? `Invalid Mint config: ${reason}`
@@ -66,7 +66,8 @@ export class InvalidRoundingModeError extends MoneyError {
     const text = typeof mode === 'string' ? describeInput(mode) : typeof mode;
     super(`Unknown rounding mode ${text}`);
     this.name = 'InvalidRoundingModeError';
-    this.mode = typeof mode === 'string' && PLAIN_CODE.test(mode) ? mode : text;
+    this.mode =
+      typeof mode === 'string' && CODE_PATTERN.test(mode) ? mode : text;
   }
 }
 
@@ -96,7 +97,7 @@ export class UnknownCurrencyError extends MoneyError {
   constructor(code: unknown) {
     super(
       `Unknown currency ${
-        typeof code === 'string' && PLAIN_CODE.test(code)
+        typeof code === 'string' && CODE_PATTERN.test(code)
           ? `'${code}'`
           : describeInput(code)
       }`
@@ -150,7 +151,8 @@ export class InvalidAllocationError extends MoneyError {
   }
 }
 
-const PLAIN_CODE = /^[A-Za-z0-9_]{1,16}$/;
+/** Currency codes and registry keys: 1-16 letters, digits or underscores. */
+export const CODE_PATTERN = /^[A-Za-z0-9_]{1,16}$/;
 const MAX_DESCRIPTION = 64;
 /** 10^40: larger bigints are described without being printed. */
 const MAX_SHOWN_BIGINT =

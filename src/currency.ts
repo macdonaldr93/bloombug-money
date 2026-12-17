@@ -1,3 +1,10 @@
+import {
+  CODE_PATTERN,
+  CurrencyMismatchError,
+  InvalidCurrencyError,
+  unitsDetail,
+} from './errors';
+
 /** A currency: its ISO code and minor unit. */
 export interface Currency {
   /** ISO 4217 alphabetic code, e.g. 'USD'. */
@@ -31,4 +38,110 @@ export function decimalPlaces(currency: Currency): number {
     places.set(currency, result);
   }
   return result;
+}
+
+/** True when 1/base terminates in decimal, so minor-unit division is always exact. */
+export function isTerminatingDecimalBase(base: number): boolean {
+  let b = base;
+  while (b % 2 === 0) b /= 2;
+  while (b % 5 === 0) b /= 5;
+  return b === 1;
+}
+
+const CURRENCY_KEYS = new Set(['isoCode', 'exponent', 'base']);
+
+/**
+ * Validates a currency registered under `key` and returns a frozen copy,
+ * reading each field once. A currency that is already frozen and holds only
+ * plain data fields (like the exported constants) is returned as-is, so
+ * `money.currency === USD` holds. Throws InvalidCurrencyError.
+ */
+export function validateCurrency(key: string, c: Currency): Currency {
+  // Checked as unknown: JavaScript callers can pass anything here.
+  const value: unknown = c;
+  if (typeof value !== 'object' || value === null) {
+    invalid(key, 'must be an object');
+  }
+  const { isoCode, exponent, base } = c;
+  if (typeof isoCode !== 'string' || !CODE_PATTERN.test(isoCode)) {
+    invalid(key, 'isoCode must be 1-16 letters, digits or underscores');
+  }
+  if (isoCode !== key) invalid(key, 'isoCode must equal its key');
+  if (!Number.isInteger(exponent) || exponent < 0 || exponent > 18) {
+    invalid(key, 'exponent must be an integer between 0 and 18');
+  }
+  if (
+    base !== undefined &&
+    !(
+      Number.isInteger(base) &&
+      base >= 2 &&
+      base <= 1000 &&
+      isTerminatingDecimalBase(base)
+    )
+  ) {
+    invalid(
+      key,
+      'base must be an integer between 2 and 1000 whose minor units are finite decimals'
+    );
+  }
+  if (isFrozenData(c)) return c;
+  return Object.freeze(
+    base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
+  );
+}
+
+/** True if `c` is a frozen plain object whose own properties are all known data fields. */
+function isFrozenData(c: Currency): boolean {
+  if (!Object.isFrozen(c)) return false;
+  // A custom prototype could supply a missing `base` through a getter.
+  const proto: unknown = Object.getPrototypeOf(c);
+  if (proto !== Object.prototype && proto !== null) return false;
+  const descriptors = Object.getOwnPropertyDescriptors(c);
+  return Reflect.ownKeys(descriptors).every(
+    (name) =>
+      typeof name === 'string' &&
+      CURRENCY_KEYS.has(name) &&
+      'value' in descriptors[name]
+  );
+}
+
+function invalid(key: string, reason: string): never {
+  throw new InvalidCurrencyError(key, reason);
+}
+
+/** Same code, exponent and minor-unit base: Mints can register different definitions under one code. */
+export function sameCurrency(a: Currency, b: Currency): boolean {
+  return (
+    a === b ||
+    (a.isoCode === b.isoCode &&
+      a.exponent === b.exponent &&
+      minorUnitBase(a) === minorUnitBase(b))
+  );
+}
+
+/** Throws CurrencyMismatchError unless `a` and `b` are the same currency. */
+export function assertSameCurrency(a: Currency, b: Currency): void {
+  if (a === b) return;
+  if (a.isoCode !== b.isoCode) {
+    throw new CurrencyMismatchError(a.isoCode, b.isoCode);
+  }
+  assertSameUnits(a, b);
+}
+
+/**
+ * Throws CurrencyMismatchError unless `given` has `registered`'s exponent and
+ * base. Reads each field of `given`, which may be caller input, only once.
+ */
+export function assertSameUnits(registered: Currency, given: Currency): void {
+  const { exponent, base = 10 } = given;
+  const registeredBase = minorUnitBase(registered);
+  if (exponent === registered.exponent && base === registeredBase) return;
+  throw new CurrencyMismatchError(
+    registered.isoCode,
+    registered.isoCode,
+    unitsDetail(
+      { exponent: registered.exponent, base: registeredBase },
+      { exponent, base }
+    )
+  );
 }
