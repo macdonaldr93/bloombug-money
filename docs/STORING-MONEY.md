@@ -236,9 +236,8 @@ Display rounds, but the value doesn't change, so the browser still has
 ### Pass MoneyV2 across the server/client boundary
 
 Money's state is private, so copying a Money instance doesn't copy a Money.
-`structuredClone` (used by `postMessage` and some frameworks) copies only own
-properties, so you get a plain object with no methods, no `amount` (it's a
-getter) and no `currencyCode`:
+`structuredClone` (used by `postMessage` and some frameworks) gives you a
+plain object with no methods and no `currencyCode`:
 
 ```js
 import { isMoney, Mint, USD } from '@bloombug/money';
@@ -250,8 +249,7 @@ const { Money, fromJSON } = new Mint({
 const copy = structuredClone(Money('19.99'));
 
 isMoney(copy); // => false
-Object.keys(copy); // => ['currency']
-fromJSON(copy); // throws InvalidAmountError
+fromJSON(copy); // throws MissingCurrencyError
 fromJSON(structuredClone(Money('19.99').toJSON())).format(); // => '$19.99'
 ```
 

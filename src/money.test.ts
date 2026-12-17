@@ -1,3 +1,5 @@
+import assert from 'node:assert/strict';
+
 import { BHD, CAD, CLF, JPY, USD } from './currencies';
 import type { Currency } from './currency';
 import { parseDecimal, type RoundingMode } from './decimal';
@@ -42,16 +44,6 @@ describe('Money', () => {
       ['29.999', 'USD', '29.999'],
     ])('Money(%s, %s) is %s', (input, code, expected) => {
       expect(Money(input, code).amount).toBe(expected);
-    });
-
-    it('is a getter on the prototype, so it is not an own key', () => {
-      const m = Money('19.99', 'USD');
-      expect('amount' in m).toBe(true);
-      expect(Object.keys(m)).toEqual(['currency']);
-      expect(Object.hasOwn(m, 'amount')).toBe(false);
-      // eslint-disable-next-line @typescript-eslint/no-misused-spread -- testing what spread copies
-      expect({ ...m }).toEqual({ currency: USD });
-      expect(m.toJSON()).toEqual({ amount: '19.99', currencyCode: 'USD' });
     });
 
     it('requires an amount', () => {
@@ -592,16 +584,24 @@ describe('Money', () => {
       expect(inspect([[m]], { depth: 0 })).toBe('[ [Array] ]');
       expect(inspect([m], { depth: 0 })).toBe('[ [Money] ]');
       expect(m).toBe(m);
-      expect(m.toJSON()).toEqual(Money('19.99', 'USD').toJSON());
-      expect(m.toJSON()).not.toEqual(Money('20', 'USD').toJSON());
+      expect(m).toEqual(Money('19.99', 'USD'));
+      expect(m).not.toEqual(Money('20', 'USD'));
       expect([m]).toContain(m);
     });
 
-    it('is not told apart by deep equality, which only reads own properties', () => {
-      // amount is a prototype getter, so toEqual compares currency alone:
-      // the docs say to compare with equals() or toJSON() instead.
-      expect(m).toEqual(Money('20', 'USD'));
-      expect(m).not.toEqual(Money('19.99', 'CAD'));
+    it('is told apart by deep equality, because amount is an own property', () => {
+      const ten = Money('10', 'USD');
+      expect(Object.keys(ten)).toEqual(['amount', 'currency']);
+      expect(Object.isFrozen(ten)).toBe(true);
+      expect(ten).toEqual(Money('10', 'USD'));
+      expect(ten).toStrictEqual(Money('10.00', 'USD'));
+      expect(ten).not.toEqual(Money('20', 'USD'));
+      expect(ten).not.toEqual(Money('10', 'CAD'));
+      assert.deepStrictEqual(ten, Money('10', 'USD'));
+      assert.notDeepStrictEqual(ten, Money('20', 'USD'));
+      expect(() => {
+        assert.deepStrictEqual(ten, Money('20', 'USD'));
+      }).toThrow();
     });
   });
 

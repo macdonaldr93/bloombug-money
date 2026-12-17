@@ -68,9 +68,8 @@ const INSPECT = Symbol.for('nodejs.util.inspect.custom');
 type Inspect = (value: unknown, options?: object) => string;
 
 export class Money {
+  readonly amount: string;
   readonly currency: Currency;
-  // Not readonly: the canonical string is built on first read of `amount`.
-  #amount: string | undefined;
   readonly #value: Decimal;
   readonly #mint: Mint;
 
@@ -88,20 +87,8 @@ export class Money {
     this.#value = value;
     this.#mint = mint;
     this.currency = currency;
+    this.amount = toCanonical(value, decimalPlaces(currency));
     Object.freeze(this);
-  }
-
-  /**
-   * The exact amount as a canonical decimal string, at least the currency's
-   * decimal places: '19.99', '10.00', '29.999'. Built on first read and cached,
-   * so intermediate results of a calculation never pay for it. It is a getter,
-   * so spread, Object.keys() and structuredClone() don't include it: use toJSON().
-   */
-  get amount(): string {
-    return (this.#amount ??= toCanonical(
-      this.#value,
-      decimalPlaces(this.currency)
-    ));
   }
 
   /** Same as the exported isMoney(). */
