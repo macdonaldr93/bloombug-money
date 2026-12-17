@@ -1,14 +1,17 @@
 {
   "name": "@bloombug/money",
   "version": "4.1.1",
-  "description": "Money and currency for JavaScript, modelled on Shopify's MoneyV2",
+  "description": "Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals",
   "keywords": [
     "money",
     "currency",
     "iso-4217",
     "shopify",
     "decimal",
-    "typescript"
+    "typescript",
+    "moneyv2",
+    "stripe",
+    "javascript"
   ],
   "homepage": "https://macdonaldr93.github.io/bloombug-money/",
   "bugs": "https://github.com/macdonaldr93/bloombug-money/issues",
