@@ -31,7 +31,7 @@ import {
 } from './money';
 
 export interface MintConfig {
-  /** Currencies this Mint accepts, keyed by ISO code. At least one. */
+  /** Currencies this Mint accepts, keyed by their isoCode. At least one. */
   currencies: Record<string, Currency>;
   /** Currency for Money(), fromMinor() and zero() when none is given. */
   defaultCurrency?: Currency | string;

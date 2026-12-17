@@ -5,11 +5,17 @@ import {
   describeUnitsDifference,
 } from './errors';
 
-/** A currency: its ISO code and minor unit. */
+/** A currency: its code and minor unit. */
 export interface Currency {
-  /** ISO 4217 alphabetic code, e.g. 'USD'. */
+  /**
+   * The code, e.g. 'USD': an ISO 4217 code for the built-in currencies, or
+   * 1-16 letters, digits or underscores for a custom one, such as 'POINTS'.
+   */
   readonly isoCode: string;
-  /** Number of minor-unit digits, e.g. 2 for USD, 0 for JPY. */
+  /**
+   * One major unit is `base ** exponent` minor units, e.g. 2 for USD and 0
+   * for JPY. With the default base of 10, the number of decimal places.
+   */
   readonly exponent: number;
   /** Radix of the minor unit. Defaults to 10. */
   readonly base?: number;

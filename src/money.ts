@@ -129,6 +129,11 @@ export class Money {
   }
 
   // ── comparison
+  /**
+   * True when `other` is Money with the same currency and amount, so
+   * Money('10') equals Money('10.00'). Never throws: anything else, including
+   * another currency, is false.
+   */
   equals(other: Money): boolean {
     return (
       isMoney(other) &&
@@ -172,27 +177,43 @@ export class Money {
   }
 
   // ── arithmetic
+  /**
+   * The exact sum. `other` must be Money in the same currency
+   * (CurrencyMismatchError), from a Mint with the same settings
+   * (MintMismatchError).
+   */
   add(other: Money): Money {
     this.#assertCombinable(other);
     return this.#withValue(add(this[VALUE], other[VALUE]));
   }
 
+  /** The exact difference; same rules as add(). */
   subtract(other: Money): Money {
     this.#assertCombinable(other);
     return this.#withValue(subtract(this[VALUE], other[VALUE]));
   }
 
+  /** The exact product with a number, string or bigint; never rounds. */
   multiply(factor: Scalar): Money {
     return this.#withValue(multiply(this[VALUE], parseScalar(factor)));
   }
 
+  /**
+   * The quotient by a number, string or bigint, kept to the Mint's
+   * divisionPrecision significant digits and rounded past that with its
+   * roundingMode. DivisionByZeroError for zero.
+   */
   divide(divisor: Scalar): Money {
     const d = parseScalar(divisor);
     if (isZero(d)) throw new DivisionByZeroError();
     return this.#withValue(divide(this[VALUE], d, this.#mint));
   }
 
-  /** Ratio of two same-currency amounts as a plain decimal string. */
+  /**
+   * Ratio of two same-currency amounts as a plain decimal string, rounded
+   * like divide(). Same rules as add(); DivisionByZeroError when `other` is
+   * zero.
+   */
   ratio(other: Money): string {
     this.#assertCombinable(other);
     if (isZero(other[VALUE])) throw new DivisionByZeroError();
@@ -206,6 +227,7 @@ export class Money {
     return this.#withValue(negate(this[VALUE]));
   }
 
+  /** The absolute value; a non-negative amount returns this Money. */
   abs(): Money {
     return sign(this[VALUE]) < 0 ? this.#withValue(negate(this[VALUE])) : this;
   }
@@ -574,9 +596,9 @@ function amountForDisplay(
  * True for Money created by this copy of the library. It is a brand check,
  * so neither an object that only inherits from Money nor Money from a
  * duplicate install of the package is accepted here or anywhere else.
- * Bound once so calls reach the check directly; marked pure so bundlers can
- * still drop Money when nothing uses it.
  */
+// Bound once so calls reach the check directly; marked pure so bundlers can
+// still drop Money when nothing uses it.
 export const isMoney: (value: unknown) => value is Money =
   /* @__PURE__ */ (() => Money[IS_MONEY])();
 

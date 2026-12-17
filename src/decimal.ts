@@ -50,6 +50,11 @@ function parts(value: Decimal): DecimalValue {
   return value as unknown as DecimalValue;
 }
 
+/**
+ * An amount, factor or rate: a decimal string such as '19.99' or '1e3', a
+ * number (read through String(n); a whole number must be a safe integer) or
+ * a bigint.
+ */
 export type Scalar = string | number | bigint;
 /** Every RoundingMode, in Intl.NumberFormat's order. */
 const ROUNDING_MODES = [

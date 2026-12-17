@@ -30,16 +30,18 @@ dollar can't be split three ways without someone getting the extra cent.
 
 - **Human-friendly.** You read and write `'19.99'`, not `1999` cents and an
   exponent to keep track of.
-- **API-friendly.** Amounts are decimal strings in major units, the shape
-  Shopify's `MoneyV2` uses and a `NUMERIC` database column returns, so values
-  go from your API to your database to the browser untouched.
+- **API-friendly.** Amounts are decimal strings in major units (dollars, not
+  cents; cents are the minor unit), the shape Shopify's `MoneyV2` uses and a
+  `NUMERIC` database column returns, so values go from your API to your
+  database to the browser untouched.
 - **Exact.** `'0.10'` plus `'0.20'` is `'0.30'`, always.
 - **Currency-safe.** Mixing currencies throws. Converting is something you ask
   for, with a rate.
 - **No hidden rounding.** Amounts round only when you call `round()`, or when
-  `divide()` or `ratio()` needs more than 34 significant digits. Display
-  rounds without changing the value. `toMinor()`, `allocate()` and `split()`
-  need whole minor units and throw rather than round for you.
+  `divide()` or `ratio()` needs more significant digits than the Mint's
+  `divisionPrecision` (34 by default). Display rounds without changing the
+  value. `toMinor()`, `allocate()` and `split()` need whole minor units and
+  throw rather than round for you.
 
 ### Why not just numbers and Intl?
 
@@ -72,8 +74,8 @@ Money('9007199254740993').amount; // => '9007199254740993.00'
 ```
 
 On top of exact arithmetic you get the parts numbers don't have: a currency
-on every value, one rounding mode used everywhere, minor units per currency
-(0 for JPY, 3 for BHD, 4 for CLF), and strict parsing that rejects `'$5'` or
+on every value, one default rounding mode per Mint, decimal places per
+currency (0 for JPY, 3 for BHD, 4 for CLF), and strict parsing that rejects `'$5'` or
 `'1,000'` instead of guessing.
 
 There are three pieces:
@@ -751,7 +753,7 @@ Money('150', 'POINTS').format(); // => '150 POINTS'
 Money('150', POINTS).add(Money('25', 'POINTS')).amount; // => '175'
 ```
 
-`base` is for currencies whose minor unit isn't a tenth or hundredth. With
+`base` is for currencies whose minor unit isn't a power of ten. With
 `base: 5, exponent: 1`, one minor unit is a fifth of the major unit. The base
 can only have 2 and 5 as prime factors (2, 4, 5, 20, …) so that minor units are
 always exact decimals, and a minor unit may need at most 100 decimal places
@@ -814,7 +816,7 @@ JSON-quoted and cut to 64 characters, so a message can't carry hostile text.
 | `InvalidAmountError`       | An amount, rate or `MoneyV2` object can't be read, or `toMinor()`, `split()` or `allocate()` met fractions of a minor unit: call `round()` first.                                      |
 | `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `code` is the key, quoted if it isn't a plain code.                                                                   |
 | `InvalidRoundingModeError` | A rounding mode, for the Mint, `round()` or format options, isn't one of the nine listed above. `mode` is the mode given, quoted if it isn't a plain code; for a non-string, its type. |
-| `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                                                                                                                          |
+| `InvalidAllocationError`   | `allocate()` got ratios that aren't an array, or are negative, all zero, empty or more than 100,000; `split()` got an unusable number of parts; or the `strategy` is unknown.          |
 | `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.                                                                                                  |
 | `MintMismatchError`        | Money from Mints with different settings was combined. `setting` names the first that differs; `left` and `right` are its values.                                                      |
 | `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`, or a `MoneyV2` object has no `currencyCode`.                                                                              |

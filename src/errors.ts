@@ -21,7 +21,7 @@ export class MoneyError extends Error {
 }
 
 /**
- * Two currencies can't be combined. `left` and `right` are ISO codes; when
+ * Two currencies can't be combined. `left` and `right` are their codes; when
  * they are equal, the two values use different definitions of that code and
  * `detail` says how they differ, e.g. 'exponent 2 vs 6'.
  */
@@ -42,9 +42,9 @@ export class CurrencyMismatchError extends MoneyError {
 
 /**
  * A currency definition is invalid, or the Mint has no currencies. `code`
- * is the registry key involved: as given if it is a plain code (see
- * CODE_PATTERN), else quoted and truncated as in the message; '' when the
- * Mint has no currencies.
+ * is the registry key involved: as given if it is a plain code (1-16
+ * letters, digits or underscores), else quoted and truncated as in the
+ * message; '' when the Mint has no currencies.
  */
 export class InvalidCurrencyError extends MoneyError {
   readonly code: string;
@@ -144,8 +144,10 @@ export class UnknownRateError extends MoneyError {
 }
 
 /**
- * An amount, rate or MoneyV2 object can't be read. A missing amount
- * (undefined or null, with no more specific reason) reads 'amount is required'.
+ * An amount, rate or MoneyV2 object can't be read, or toMinor(), split() or
+ * allocate() met an amount with fractions of a minor unit (call round()
+ * first). A missing amount (undefined or null, with no more specific reason)
+ * reads 'amount is required'.
  */
 export class InvalidAmountError extends MoneyError {
   constructor(input: unknown, reason?: string) {

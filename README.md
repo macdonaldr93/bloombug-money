@@ -10,7 +10,8 @@ Exact, immutable money for JavaScript and TypeScript, with human- and API-friend
 - **Exact decimals.** `'0.1'` plus `'0.2'` is exactly `'0.30'`, never
   `0.30000000000000004`.
 - **No hidden rounding.** Amounts round only when you call `round()`, or when
-  a division needs more than 34 significant digits.
+  a division needs more significant digits than the Mint keeps (34 by
+  default).
 - **Currency-safe.** Mixing currencies throws instead of returning a wrong
   total.
 - **Exact splits.** `split` and `allocate` always add back up to the
