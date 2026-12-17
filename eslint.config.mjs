@@ -38,25 +38,6 @@ export default defineConfig(
     },
   },
   {
-    // All decimal arithmetic goes through src/decimal.ts, which is native.
-    // bigdecimal.js is still installed for the v4 benchmark, so keep it out.
-    files: ['src/**/*.ts', 'test/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: 'bigdecimal.js',
-              message:
-                'bigdecimal.js is only here for the v4 benchmark; use src/decimal.ts.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
     files: ['scripts/**/*.mjs', '*.config.*'],
     languageOptions: { globals: globals.node },
   },

@@ -76,7 +76,6 @@
     "eslint-config-prettier": "10.2.0",
     "fast-check": "4.11.0",
     "globals": "17.15.0",
-    "money-v4": "npm:@bloombug/money@4.1.0",
     "prettier": "3.10.3",
     "publint": "0.3.25",
     "size-limit": "14.3.0",

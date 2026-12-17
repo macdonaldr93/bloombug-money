@@ -3,7 +3,6 @@ import currency from 'currency.js';
 import * as dn from 'dinero.js';
 import * as db from 'dinero.js/bigint';
 import { USD as USD_BIGINT } from 'dinero.js/bigint/currencies';
-import * as v4 from 'money-v4';
 import type * as V5 from '../src/index';
 import {
   AMOUNTS,
@@ -168,86 +167,6 @@ function current(): Library {
         'formatter()': op(each(values, formatter('de-DE', de)), (l) => l),
       },
       cart: { 'formatter()': op(cart(formatter()), (list) => list) },
-    },
-  };
-}
-
-function previous(): Library {
-  const mint = new v4.Mint({
-    currencies: { USD: v4.USD },
-    defaultCurrency: v4.USD,
-  });
-  // v4 keeps amounts in minor units. A string with a '.' is read as major
-  // units; a number or BigDecimal argument to multiply() is a plain factor.
-  const markup = v4.Big(MARKUP);
-  const taxRate = v4.Big(TAX_RATE);
-  const Money = (amount: string) => mint.Money(amount, 'USD');
-  // v4 has no round(); toMinorUnit() rounds with the Mint's rounding mode.
-  const cents = (m: v4.Money) => mint.Money(m.toMinorUnit(), 'USD');
-  const decimal = (m: v4.Money) =>
-    m.amount.movePointLeft(2).setScale(2).toPlainString();
-  const decimals = (list: readonly v4.Money[]) => list.map(decimal);
-  const values = AMOUNTS.map(Money);
-  const de = { currencyDisplay: 'code' } as const;
-  return {
-    name: '@bloombug/money 4.1.0',
-    scenarios: {
-      parse: op(each(AMOUNTS, Money), decimals),
-      add: op(
-        () => {
-          let total = values[0];
-          for (let i = 1; i < SIZE; i++) total = total.add(values[i]);
-          return total;
-        },
-        (m) => [decimal(m)]
-      ),
-      multiply: op(
-        each(values, (m) => cents(m.multiply(markup))),
-        decimals
-      ),
-      divide: op(
-        each(values, (m) => cents(m.divide(3))),
-        decimals
-      ),
-      compare: op(
-        each(values, (m, i) => m.compareTo(values[mirror(i)])),
-        strings
-      ),
-      toMinor: op(
-        each(values, (m) => m.toMinorUnit()),
-        strings
-      ),
-      format: op(
-        each(values, (m) => m.format()),
-        (list) => list
-      ),
-      formatLocale: op(
-        each(values, (m) => m.format('de-DE', de)),
-        (list) => list
-      ),
-      json: op(
-        () =>
-          (
-            JSON.parse(JSON.stringify(values)) as {
-              amount: number;
-              currency: string;
-            }[]
-          ).map((json) => mint.Money(json.amount, json.currency)),
-        decimals
-      ),
-      cart: op(
-        () => {
-          const lines = CART.map((line) =>
-            Money(line.price).multiply(line.quantity)
-          );
-          const subtotal = lines.reduce((total, line) => total.add(line));
-          const tax = cents(subtotal.multiply(taxRate));
-          return [...lines, subtotal, tax, subtotal.add(tax)].map((m) =>
-            m.format()
-          );
-        },
-        (list) => list
-      ),
     },
   };
 }
@@ -630,7 +549,6 @@ function plainNumber(): Library {
 /** The first library is the reference answer for the cross-check. */
 export const LIBRARIES: readonly Library[] = [
   current(),
-  previous(),
   dineroNumber(),
   dineroBigint(),
   currencyJs(),

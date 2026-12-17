@@ -1,7 +1,7 @@
 # Benchmarks
 
-Speed and memory benchmarks for `@bloombug/money`, next to the previous major
-version and a few other ways of handling money in JavaScript. Results and
+Speed and memory benchmarks for `@bloombug/money`, next to a few other ways of
+handling money in JavaScript. Results and
 notes are in [docs/PERFORMANCE.md](../docs/PERFORMANCE.md).
 
 These don't run in CI. The `bench` workflow can be started by hand from the
@@ -52,16 +52,14 @@ The libraries:
 
 - `@bloombug/money` 5, from `dist/`, plus rows for `mint.sum()` and
   `mint.formatter()`.
-- `@bloombug/money` 4.1.0, installed under the alias `money-v4`, with its own
-  `bigdecimal.js` dependency.
 - `dinero.js` 2.0.2 with its number calculator and with its bigint one.
 - `currency.js` 2.0.4.
 - `big.js` 7.0.1, with `Intl.NumberFormat` for formatting.
 - plain `number` with `Intl.NumberFormat`: a floor for speed, not a correct
   way to handle money.
 
-Libraries without an operation get no row: v4 has no split, dinero.js has no
-divide, and currency.js formats with its own patterns rather than locales.
+Libraries without an operation get no row: dinero.js has no divide, and
+currency.js formats with its own patterns rather than locales.
 
 ### Cross-check
 

@@ -9,7 +9,6 @@ import currency from 'currency.js';
 import * as dn from 'dinero.js';
 import * as db from 'dinero.js/bigint';
 import { USD as USD_BIGINT } from 'dinero.js/bigint/currencies';
-import * as v4 from 'money-v4';
 import type * as V5 from '../src/index';
 
 const v5 = (await import(
@@ -52,10 +51,6 @@ const mint = new v5.Mint({
   currencies: { USD: v5.USD },
   defaultCurrency: v5.USD,
 });
-const mint4 = new v4.Mint({
-  currencies: { USD: v4.USD },
-  defaultCurrency: v4.USD,
-});
 const one = mint.Money('1.01');
 
 const rows: [string, number][] = [
@@ -70,7 +65,6 @@ const rows: [string, number][] = [
   ],
   ['@bloombug/money 5, result of add()', retained(() => one.add(one))],
   ['@bloombug/money 5, fromMinor()', retained((i) => mint.fromMinor(i))],
-  ['@bloombug/money 4.1.0', retained((i) => mint4.Money(amounts[i], 'USD'))],
   [
     'dinero.js 2.0.2 (number)',
     retained((i) => dn.dinero({ amount: Number(cents[i]), currency: dn.USD })),
