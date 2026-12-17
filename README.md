@@ -1,7 +1,9 @@
 # @bloombug/money
 
-![NPM](https://img.shields.io/npm/l/@bloombug/money)
-![npm bundle size (scoped)](https://img.shields.io/bundlephobia/minzip/@bloombug/money)
+[![npm](https://img.shields.io/npm/v/@bloombug/money)](https://www.npmjs.com/package/@bloombug/money)
+[![CI](https://img.shields.io/github/actions/workflow/status/macdonaldr93/bloombug-money/main.yml?branch=main&label=CI)](https://github.com/macdonaldr93/bloombug-money/actions/workflows/main.yml)
+[![Node](https://img.shields.io/node/v/@bloombug/money)](https://nodejs.org/)
+[![License](https://img.shields.io/npm/l/@bloombug/money)](./LICENSE)
 
 Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals.
 
