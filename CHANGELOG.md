@@ -109,7 +109,7 @@ once 5.0.0 is published.
   one `instanceof MoneyError` check catches them with the other errors about
   bad values or config.
 - No runtime dependencies: decimal arithmetic runs on native `BigInt` instead
-  of bigdecimal.js. `Mint` and `Money` together are about 6.4 kB minified and
+  of bigdecimal.js. `Mint` and `Money` together are about 6.7 kB minified and
   brotlied, down from 14.3 kB.
 - `require()` loads the ESM build on Node 22.12+ and in bundlers that read the
   `module` condition, so `require` and `import` share one copy of the library.
