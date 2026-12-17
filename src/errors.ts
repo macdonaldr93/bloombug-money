@@ -82,9 +82,11 @@ export class InvalidRoundingModeError extends MoneyError {
 }
 
 /**
- * Two Money values from Mints whose settings differ were combined, so the
- * result would depend on which came first. `setting` is the first that
- * differs; `left` and `right` are its values.
+ * Two Money values from Mints that differ in a setting that changes
+ * arithmetic, rounding or formatting were added, subtracted or divided.
+ * Mints that agree on these settings mix; the result keeps the left
+ * operand's Mint, whose currencies resolve later lookups. `setting` is the
+ * first that differs; `left` and `right` are its values.
  */
 export class MintMismatchError extends MoneyError {
   constructor(

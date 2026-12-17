@@ -233,8 +233,9 @@ Money('30').divide(Money('2')); // throws TypeError
 Money from two Mints used the left operand's Mint in v4, so `a.add(b)` and
 `b.add(a)` could round, divide and format differently. In v5, `add`,
 `subtract` and `ratio` throw `MintMismatchError` when the Mints differ in
-`roundingMode`, `divisionPrecision` or `defaultLocale`; Mints with the same
-settings mix as before, and `equals()` and `compare()` work across any Mints.
+`roundingMode`, `divisionPrecision` or `defaultLocale`. Mints with the same
+settings mix as before, and the result still keeps the left operand's Mint
+and its currencies. `equals()` and `compare()` work across any Mints.
 
 New in v5: `abs()`, `round()`, `isPositive()`, `isNegative()`, `allocate()`,
 `split()` and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.

@@ -216,6 +216,17 @@ describe('Money', () => {
       expect(y.ratio(x)).toBe('0.995024875621890547263681592039801');
     });
 
+    it("keeps the left operand's Mint, whose currencies resolve later lookups", () => {
+      const x = Money('1', 'USD');
+      const y = twin.Money('1', 'USD');
+
+      expect(x.add(y)).toEqual(y.add(x));
+      expect(x.add(y).convert('JPY', '150').amount).toBe('300');
+      expect(() => y.add(x).convert('JPY', '150')).toThrow(
+        UnknownCurrencyError
+      );
+    });
+
     it('still compares and tests equality', () => {
       expect(a.equals(b)).toBe(false);
       expect(b.equals(local.Money('1', 'USD'))).toBe(true);

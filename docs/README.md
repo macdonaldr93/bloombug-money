@@ -169,10 +169,11 @@ rejects the file (error TS2440).
 
 Money keeps the Mint that created it. Adding, subtracting or taking the
 `ratio()` of Money from two Mints works when they share `roundingMode`,
-`divisionPrecision` and `defaultLocale`, whatever their currencies and
-`defaultCurrency`; otherwise it throws `MintMismatchError`, since the result
-would depend on which came first. `equals()` and `compare()` work across any
-Mints.
+`divisionPrecision` and `defaultLocale`, the settings that change arithmetic,
+rounding and formatting; otherwise it throws `MintMismatchError`. The result
+keeps the left operand's Mint, and that Mint's currencies resolve later
+lookups such as `convert()`, so `a.add(b)` can convert to a currency that
+`b.add(a)` can't. `equals()` and `compare()` work across any Mints.
 
 ```js
 import { Mint, USD } from '@bloombug/money';
