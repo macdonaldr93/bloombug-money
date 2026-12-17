@@ -43,9 +43,11 @@ once 5.0.0 is published.
 - `mint.toCurrency()` is now `mint.getCurrency()`.
 - `Money` is exported as a type only: create Money through a Mint and check
   for it with `isMoney()` instead of `instanceof`.
-- `fromMinor()` rejects a number that isn't a safe integer with
-  `InvalidAmountError`, since it may already have lost units; pass larger
-  amounts as a bigint or string.
+- `Money()`, `fromMinor()` and other amount and factor arguments reject a
+  whole number past `Number.MAX_SAFE_INTEGER` with `InvalidAmountError`, since
+  it may already have lost units; pass larger amounts as a bigint or string.
+- `fromJSON()` requires `amount` to be a string, as in `MoneyV2`; a number
+  throws `InvalidAmountError`.
 - `new Mint()` checks `defaultLocale`: a non-string throws `TypeError` and an
   invalid tag throws `RangeError`. The tag is stored canonical, so
   `mint.defaultLocale` may differ in case from what was passed.

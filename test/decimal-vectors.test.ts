@@ -83,6 +83,12 @@ function decodeInput(input: Input): unknown {
   return { null: null, undefined, true: true, array: [], object: {} }[input.v];
 }
 
+/** A number input that is an integer past Number.MAX_SAFE_INTEGER. */
+function isUnsafeInteger([input]: [Input, Recorded]): boolean {
+  const value = decodeInput(input);
+  return Number.isInteger(value) && !Number.isSafeInteger(value);
+}
+
 /** What a recorded result means, in the form `outcome` reports. */
 function expected(recorded: Recorded, input?: unknown): unknown {
   if (Array.isArray(recorded)) {
@@ -156,9 +162,15 @@ function fromRaw([coefficient, scale]: Raw): D.Decimal {
  * Checks every case at once, so a failure lists each case that differs.
  * `check` returns [actual, expected] for one case.
  */
-function expectVectors<T>(cases: T[], check: (c: T) => [unknown, unknown]) {
+function expectVectors<T>(
+  cases: T[],
+  check: (c: T) => [unknown, unknown],
+  skip: (c: T) => boolean = () => false
+) {
   expect(cases.length).toBeGreaterThan(0);
-  const results = cases.map((c) => ({ c, both: check(c) }));
+  const results = cases
+    .filter((c) => !skip(c))
+    .map((c) => ({ c, both: check(c) }));
   expect(results.map(({ c, both }) => ({ c, value: both[0] }))).toEqual(
     results.map(({ c, both }) => ({ c, value: both[1] }))
   );
@@ -180,10 +192,30 @@ function inEveryMode(
 
 describe('decimal.ts matches the recorded vectors', () => {
   it('parse', () => {
-    expectVectors(vectors.parse, ([input, result]) => {
-      const value = decodeInput(input);
-      return [outcome(() => D.parseDecimal(value)), expected(result, value)];
-    });
+    expectVectors(
+      vectors.parse,
+      ([input, result]) => {
+        const value = decodeInput(input);
+        return [outcome(() => D.parseDecimal(value)), expected(result, value)];
+      },
+      isUnsafeInteger
+    );
+  });
+
+  // The reference reads every number; this library rejects integers past
+  // 2^53, which may already be off by a few units, and reads their string.
+  it('parse rejects unsafe integer numbers and reads their strings', () => {
+    const unsafe = vectors.parse.filter(isUnsafeInteger);
+    expect(unsafe.length).toBeGreaterThan(0);
+    for (const [input, result] of unsafe) {
+      const value = decodeInput(input) as number;
+      expect(() => D.parseDecimal(value)).toThrow(
+        'is not a safe integer; pass amounts this large as a string or bigint'
+      );
+      expect(outcome(() => D.parseDecimal(String(value)))).toEqual(
+        expected(result, String(value))
+      );
+    }
   });
 
   it('canonical form', () => {

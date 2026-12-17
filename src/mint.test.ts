@@ -455,6 +455,19 @@ describe('Mint', () => {
       expect(Money('1', 'USD').amount).toBe('1.00');
     });
 
+    it('rejects a number that may already have lost precision', () => {
+      const mint = new Mint({ currencies, defaultCurrency: USD });
+      expect(() => mint.Money(2 ** 53 + 1)).toThrow(InvalidAmountError);
+      expect(() => mint.Money(1e21)).toThrow(/string or bigint/);
+      expect(() => mint.Money('1').multiply(1e21)).toThrow(InvalidAmountError);
+      expect(mint.Money(Number.MAX_SAFE_INTEGER).amount).toBe(
+        '9007199254740991.00'
+      );
+      expect(mint.Money(0.1).amount).toBe('0.10');
+      expect(mint.Money('9007199254740993').amount).toBe('9007199254740993.00');
+      expect(mint.Money(9007199254740993n).amount).toBe('9007199254740993.00');
+    });
+
     it('throws TypeError for Money passed as the amount', () => {
       const mint = new Mint({ currencies, defaultCurrency: USD });
       const money = mint.Money('1');
@@ -497,6 +510,12 @@ describe('Mint', () => {
         expect(() => mint.fromMinor(minor, 'USD')).toThrow(/safe integer/);
       }
     );
+
+    it('names minor units in the unsafe integer message', () => {
+      expect(() => mint.fromMinor(2 ** 53, 'USD')).toThrow(
+        'pass minor units this large as a bigint or string'
+      );
+    });
 
     it('accepts large minor units as a bigint or string', () => {
       expect(mint.fromMinor(2n ** 53n, 'USD').amount).toBe('90071992547409.92');
@@ -555,11 +574,16 @@ describe('Mint', () => {
       ).toThrow(InvalidAmountError);
     });
 
-    it('accepts a numeric amount', () => {
-      expect(
-        mint.fromJSON({ amount: 5, currencyCode: 'USD' } as never).amount
-      ).toBe('5.00');
-    });
+    it.each([5, 2 ** 53 + 2, 5n])(
+      'rejects the non-string amount %s',
+      (amount) => {
+        const input = { amount, currencyCode: 'USD' } as never;
+        expect(() => mint.fromJSON(input)).toThrow(InvalidAmountError);
+        expect(() => mint.fromJSON(input)).toThrow(
+          "is not a MoneyV2 amount: amounts are decimal strings, such as '19.99'"
+        );
+      }
+    );
 
     it('needs a currencyCode even when the Mint has a default currency', () => {
       const withDefault = new Mint({ currencies, defaultCurrency: 'CAD' });

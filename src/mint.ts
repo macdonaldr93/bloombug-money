@@ -130,7 +130,10 @@ export class Mint {
     Object.freeze(this);
   }
 
-  /** Creates money from an amount in major units, e.g. Money('19.99', 'USD'). */
+  /**
+   * Creates money from an amount in major units, e.g. Money('19.99', 'USD').
+   * A whole number must be a safe integer; pass larger amounts as a string or bigint.
+   */
   readonly Money = (amount: Scalar, currency?: Currency | string): Money =>
     createMoney(parseScalar(amount), this.#resolveCurrency(currency), this);
 
@@ -140,18 +143,22 @@ export class Mint {
    */
   readonly fromMinor = (minor: Scalar, currency?: Currency | string): Money => {
     const resolved = this.#resolveCurrency(currency);
+    if (
+      typeof minor === 'number' &&
+      Number.isInteger(minor) &&
+      !Number.isSafeInteger(minor)
+    ) {
+      // Past 2^53 a number may already be off by a few units.
+      throw new InvalidAmountError(
+        minor,
+        'is not a safe integer; pass minor units this large as a bigint or string'
+      );
+    }
     const value = parseScalar(minor);
     if (!isInteger(value)) {
       throw new InvalidAmountError(
         minor,
         'is not a whole number of minor units'
-      );
-    }
-    if (typeof minor === 'number' && !Number.isSafeInteger(minor)) {
-      // Past 2^53 a number may already be off by a few units.
-      throw new InvalidAmountError(
-        minor,
-        'is not a safe integer; pass minor units this large as a bigint or string'
       );
     }
     return createMoney(
@@ -164,6 +171,7 @@ export class Mint {
 
   /**
    * Creates money from Shopify's MoneyV2 shape, which is what Money#toJSON() returns.
+   * `amount` must be a decimal string: a number may already have been rounded.
    * Both fields are required: a stored or sent payload must say its currency,
    * so a missing currencyCode is a MissingCurrencyError even when the Mint has a
    * defaultCurrency (use Money(amount) for that fallback).
@@ -177,8 +185,11 @@ export class Mint {
       currencyCode: unknown;
     };
     if (amount == null) throw new InvalidAmountError(amount);
-    if (typeof amount !== 'string' && typeof amount !== 'number') {
-      throw new InvalidAmountError(amount, 'is not a MoneyV2 amount');
+    if (typeof amount !== 'string') {
+      throw new InvalidAmountError(
+        amount,
+        "is not a MoneyV2 amount: amounts are decimal strings, such as '19.99'"
+      );
     }
     if (currencyCode === undefined) {
       const hint = Object.hasOwn(input, 'currency_code')

@@ -280,7 +280,9 @@ mint.Money('19.99').toJSON(); // => { amount: '19.99', currencyCode: 'USD' }
 mint.fromJSON({ amount: '19.99', currencyCode: 'USD' }).format(); // => '$19.99'
 ```
 
-v4's `amount` was a number in v4 minor units. Read stored v4 JSON with
+`fromJSON` only reads `MoneyV2`: its `amount` must be a string, and a number
+throws `InvalidAmountError`. So v4 JSON, whose `amount` was a number in v4
+minor units, can't go through it. Read stored v4 JSON with
 `mint.fromMinor(json.amount, json.currency)`, except in two cases:
 
 - `MGA` and `MRU` had minor units of one fifth in v4 and have hundredths in
@@ -306,6 +308,12 @@ mint.fromMinor(3.3333333333333335, 'USD'); // throws InvalidAmountError
 mint.Money(3.3333333333333335, 'USD').divide(100).amount; // => '0.033333333333333335'
 mint.Money(3.3333333333333335, 'USD').divide(100).round().amount; // => '0.03'
 ```
+
+A whole number past `Number.MAX_SAFE_INTEGER` (2^53 - 1) may already have lost
+units by the time it reaches the library, so `Money()`, `fromMinor()` and the
+other methods that take a number reject it with `InvalidAmountError`. Store
+and send large amounts as strings, and read them with
+`fromMinor('9007199254740993')` or `Money('90071992547409.93')`.
 
 ## Currencies
 

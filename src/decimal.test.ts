@@ -311,21 +311,29 @@ describe('parseDecimal edge cases', () => {
     );
   });
 
-  it('takes safe and unsafe integers, and floats, from numbers', () => {
+  it('takes safe integers and fractions from numbers', () => {
     expect(decimalParts(parseDecimal(-0))).toEqual({
       coefficient: 0n,
       scale: 0,
     });
-    expect(decimalParts(parseDecimal(2 ** 60))).toEqual({
-      coefficient: 1152921504606847000n, // String(2 ** 60), not 2^60 exactly
+    expect(decimalParts(parseDecimal(Number.MAX_SAFE_INTEGER))).toEqual({
+      coefficient: 9007199254740991n,
       scale: 0,
     });
-    expect(decimalParts(parseDecimal(1e21))).toEqual({
-      coefficient: 1n,
-      scale: -21,
-    });
+    expect(toPlainString(parseDecimal(0.1))).toBe('0.1');
+    expect(toPlainString(parseDecimal(1e-7))).toBe('0.0000001');
     expect(toPlainString(parseDecimal(5e-324))).toBe(`0.${'0'.repeat(323)}5`);
   });
+
+  it.each([2 ** 53, -(2 ** 53), 2 ** 60, 1e21, Number.MAX_VALUE])(
+    'rejects the unsafe integer number %s',
+    (input) => {
+      expect(() => parseDecimal(input)).toThrow(InvalidAmountError);
+      expect(() => parseDecimal(input)).toThrow(
+        'is not a safe integer; pass amounts this large as a string or bigint'
+      );
+    }
+  );
 });
 
 describe('roundToScale', () => {

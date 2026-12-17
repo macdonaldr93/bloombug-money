@@ -149,6 +149,7 @@ Money(10n, JPY).amount; // => '10'
 fromMinor(1999).amount; // => '19.99'
 fromMinor(1999, 'JPY').amount; // => '1999'
 fromMinor(2 ** 53); // throws InvalidAmountError
+Money(2 ** 53); // throws InvalidAmountError
 fromMinor('9007199254740993').amount; // => '90071992547409.93'
 
 // Shopify's MoneyV2, which is what toJSON() returns
@@ -162,11 +163,14 @@ Currency codes are matched case-insensitively, so `'usd'` and `'USD'` find the
 same registered currency, and `money.currency`, `toJSON()` and `format()` use
 the spelling it was registered with.
 
-A number passed to `fromMinor` must be a safe integer: past
-`Number.MAX_SAFE_INTEGER` it may already be off by a few units, so pass larger
-amounts as a bigint or string.
+A whole number passed as a `number` must be a safe integer, for `Money`,
+`fromMinor` and every other amount or factor: past `Number.MAX_SAFE_INTEGER`
+it may already be off by a few units, so pass larger amounts as a bigint or
+string. Fractional numbers are read as they print (see below).
 
-`fromJSON` needs both fields, even when the Mint has a default currency: a
+`fromJSON` takes MoneyV2, so `amount` must be a decimal string; a number throws
+`InvalidAmountError`, because `JSON.parse` may already have rounded it. It
+needs both fields, even when the Mint has a default currency: a
 payload you stored or received has to say what currency it's in, so a missing
 `currencyCode` throws `MissingCurrencyError` rather than quietly becoming the
 default. A snake_case `currency_code` gets a hint in the message. Map other

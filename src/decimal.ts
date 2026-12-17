@@ -164,6 +164,14 @@ export function parseDecimal(input: unknown): Decimal {
     if (Number.isSafeInteger(input)) {
       return guard(decimal(BigInt(input), 0), input);
     }
+    // Past 2^53 a number may already be off by a few units. Every other
+    // number is a fraction and reads as String(input).
+    if (Number.isInteger(input)) {
+      throw new InvalidAmountError(
+        input,
+        'is not a safe integer; pass amounts this large as a string or bigint'
+      );
+    }
     return parseString(String(input), input);
   }
   if (typeof input === 'string') {
