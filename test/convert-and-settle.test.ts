@@ -6,10 +6,10 @@ import {
   InvalidAmountError,
   JPY,
   Mint,
-  type Money,
   StaticRateProvider,
   USD,
 } from '../src';
+import { amounts } from './helpers';
 
 const { Money: money, sum } = new Mint({
   currencies: { USD, JPY, BHD, CLF },
@@ -19,7 +19,6 @@ const exchange = new Exchange(
     USD: { JPY: '151.20', BHD: '0.376', CLF: '0.0263' },
   })
 );
-const amounts = (list: Money[]) => list.map((m) => m.amount);
 
 describe('converting a USD total and settling it', () => {
   const total = money('199.99', 'USD');

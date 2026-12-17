@@ -24,6 +24,7 @@ import {
   priceMetered,
   refunds,
 } from './fixtures/stripe';
+import { thrown } from './helpers';
 
 const mint = new Mint({ currencies, defaultLocale: 'en-US' });
 
@@ -43,15 +44,6 @@ function toStripe(money: Money): StripeAmount {
     throw new RangeError(`${money.amount} is too large to send as a number`);
   }
   return { amount, currency: money.currency.isoCode.toLowerCase() };
-}
-
-function thrown(fn: () => unknown): unknown {
-  try {
-    fn();
-  } catch (error) {
-    return error;
-  }
-  throw new Error('expected a throw');
 }
 
 /** Stripe's exchange_rate maps minor units to minor units; convert() takes whole units. */

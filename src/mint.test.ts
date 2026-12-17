@@ -10,17 +10,8 @@ import {
   ResultTooLargeError,
   UnknownCurrencyError,
 } from './errors';
-
-/** The error `fn` throws. */
-function thrown(fn: () => unknown): unknown {
-  try {
-    fn();
-  } catch (error) {
-    return error;
-  }
-  throw new Error('expected a throw');
-}
 import { Mint } from './mint';
+import { thrown } from '../test/helpers';
 
 const currencies = { USD, CAD, JPY, BHD };
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };

@@ -15,18 +15,10 @@ import {
 } from './errors';
 import { Mint, type MintConfig, type MoneyV2 } from './mint';
 import { isMoney, Money as MoneyClass } from './money';
+import { amounts, thrown } from '../test/helpers';
 
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
 
-/** The error `fn` throws. */
-function thrown(fn: () => unknown): unknown {
-  try {
-    fn();
-  } catch (error) {
-    return error;
-  }
-  throw new Error('expected a throw');
-}
 const mint = new Mint({
   currencies: { USD, CAD, JPY, BHD, CLF, XB5 },
   defaultCurrency: USD,
@@ -842,8 +834,6 @@ describe('Money', () => {
   });
 
   describe('allocate and split', () => {
-    const amounts = (parts: MoneyClass[]) => parts.map((m) => m.amount);
-
     it('splits evenly, leftover cents first', () => {
       expect(amounts(Money('100', 'USD').split(3))).toEqual([
         '33.34',

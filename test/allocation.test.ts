@@ -1,4 +1,5 @@
 import { type AllocationStrategy, BHD, CLF, Mint, type Money } from '../src';
+import { amounts } from './helpers';
 
 const { Money: money, sum } = new Mint({ currencies: { BHD, CLF } });
 
@@ -94,7 +95,7 @@ describe.each(cases)(
 
     it.each(strategies)('with %s', (strategy) => {
       const shares = run(total, strategy);
-      expect(shares.map((share) => share.amount)).toEqual(expected[strategy]);
+      expect(amounts(shares)).toEqual(expected[strategy]);
       expect(shares.every((share) => share.currency === total.currency)).toBe(
         true
       );

@@ -1,12 +1,5 @@
-import {
-  BHD,
-  CLF,
-  InvalidAmountError,
-  JPY,
-  Mint,
-  type Money,
-  USD,
-} from '../src';
+import { BHD, CLF, InvalidAmountError, JPY, Mint, USD } from '../src';
+import { amounts } from './helpers';
 
 const { Money: money, sum } = new Mint({
   currencies: { USD, JPY, BHD, CLF },
@@ -30,8 +23,6 @@ interface Checkout {
     formatted: string;
   };
 }
-
-const amounts = (list: Money[]) => list.map((m) => m.amount);
 
 // Non-breaking space: en-US puts one between a currency code and the number.
 const checkouts: Checkout[] = [

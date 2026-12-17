@@ -19,20 +19,12 @@ import {
   UnknownRateError,
   USD,
 } from '../src';
+import { thrown } from './helpers';
 
 const { Money, fromJSON } = new Mint({
   currencies: { USD, JPY, BHD },
   defaultCurrency: USD,
 });
-
-function thrown(fn: () => unknown): unknown {
-  try {
-    fn();
-  } catch (error) {
-    return error;
-  }
-  throw new Error('expected a throw');
-}
 
 interface Case {
   error: abstract new (...args: never[]) => MoneyError;
