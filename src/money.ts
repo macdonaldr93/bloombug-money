@@ -66,6 +66,9 @@ const NOT_A_NUMBER =
  */
 const VALUE: unique symbol = Symbol('value');
 
+/** Keys a Money's currency, an enumerable own property for the same reason as VALUE. Never exported. */
+const CURRENCY: unique symbol = Symbol('currency');
+
 /** Resolves a currency through a Money's Mint from module code; never exported. */
 const RESOLVE: unique symbol = Symbol('resolve');
 
@@ -85,7 +88,8 @@ type Inspect = (value: unknown, options?: object) => string;
 export class Money {
   /** @internal The exact value, normalised by normaliseTo(). */
   declare readonly [VALUE]: Decimal;
-  readonly currency: Currency;
+  /** @internal */
+  declare readonly [CURRENCY]: Currency;
   readonly #mint: Mint;
   /** The amount string, built on first read. */
   #amount: string | undefined;
@@ -103,16 +107,19 @@ export class Money {
     }
     this.#mint = mint;
     this[VALUE] = normaliseTo(value, decimalPlaces(currency));
-    this.currency = currency;
-    Object.freeze(this);
+    this[CURRENCY] = currency;
   }
 
   /** Exact decimal string with at least the currency's decimal places, e.g. '19.90'. */
   get amount(): string {
     return (this.#amount ??= toDecimalString(
       this[VALUE],
-      decimalPlaces(this.currency)
+      decimalPlaces(this[CURRENCY])
     ));
+  }
+
+  get currency(): Currency {
+    return this[CURRENCY];
   }
 
   /** Same as the exported isMoney(). */

@@ -25,7 +25,7 @@ strings. Mixing currencies throws. Conversion is something you ask for.
 | `money.amount` (BigDecimal, minor units)       | `money.amount` (string, major units)                                 |
 | `toNumber()`, `toDecimal()`, `toFractional()`  | `money.amount`                                                       |
 | `toMinorUnit()`, `toBigInt()`                  | `round().toMinor()` (a `bigint`; `toMinor()` never rounds)           |
-| `clone()`                                      | Not needed: Money is frozen                                          |
+| `clone()`                                      | Not needed: Money is immutable                                       |
 | `compareTo(other)`                             | `compare(other)`, which returns `-1`, `0` or `1`                     |
 | `a < b`, `a == b`, `a + 0`                     | `a.lt(b)`, `a.equals(b)`; arithmetic methods                         |
 | `'Total: ' + money`                            | `` `Total: ${money}` `` or `'Total: ' + money.toString()`            |
@@ -129,7 +129,12 @@ money.round('down').toMinor(); // => 2999n
 Number(money.amount); // => 29.999
 ```
 
-`clone()` is gone because Money is frozen and can be shared freely.
+`clone()` is gone because Money is immutable and can be shared freely.
+
+`amount` and `currency` are read-only getters, not own properties, so
+`Object.keys()`, spread (`{ ...money }`) and `structuredClone` don't copy
+them. Use `toJSON()` when you need plain data. Test runners' deep equality
+(`toEqual`, `assert.deepStrictEqual`) still compares the amount and currency.
 
 ## Comparison and coercion
 

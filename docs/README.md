@@ -549,6 +549,11 @@ const parsed = JSON.parse('{"amount":"19.99","currencyCode":"USD"}');
 mint.fromJSON(parsed).equals(price); // => true
 ```
 
+`amount` and `currency` are read-only getters, so `Object.keys()` and spread
+(`{ ...price }`) don't include them; use `toJSON()` for plain data. Deep
+equality in tests (`toEqual`, `assert.deepStrictEqual`) compares amount and
+currency, as `equals()` does.
+
 For Stripe, Shopify, database columns and passing Money from server to
 client, see [Integrations](INTEGRATIONS.md).
 

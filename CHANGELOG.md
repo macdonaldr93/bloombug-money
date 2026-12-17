@@ -25,6 +25,9 @@ once 5.0.0 is published.
   by money. Money passed where an amount or factor belongs, as in
   `Money(money)`, `fromMinor(money)` or `multiply(money)`, throws `TypeError`.
 - Coercing Money to a number (`a < b`, `'' + money`) throws `TypeError`.
+- `amount` and `currency` are read-only getters, so `Object.keys()`, spread
+  and `structuredClone` don't copy them; use `toJSON()` for plain data.
+  Assigning to them throws `TypeError` in strict mode.
 - Nothing rounds to minor units implicitly. `toMinor()`, `split()` and
   `allocate()` throw `InvalidAmountError` when the amount has fractions of a
   minor unit; call `round()` first. Only display formatting rounds on its own.
@@ -77,7 +80,7 @@ once 5.0.0 is published.
 ### Removed
 
 - `toNumber()`, `toDecimal()`, `toFractional()`, `toMinorUnit()`, `toBigInt()`
-  and `clone()`. Use `amount` and `toMinor()`; Money is frozen, so it never
+  and `clone()`. Use `amount` and `toMinor()`; Money is immutable, so it never
   needs copying.
 - `mint.exchange`, `ExchangeStore`, `InMemoryExchangeStore`, `Rate`,
   `addRate` and `refreshRates`.

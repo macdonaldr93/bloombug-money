@@ -68,8 +68,17 @@ describe('Money', () => {
   });
 
   describe('immutability', () => {
-    it('is frozen', () => {
-      expect(Object.isFrozen(Money('1'))).toBe(true);
+    it('has no setters or writable properties', () => {
+      const m = Money('1');
+      for (const key of ['amount', 'currency'] as const) {
+        const own = Object.getOwnPropertyDescriptor(m, key);
+        const inherited = Object.getOwnPropertyDescriptor(
+          MoneyClass.prototype,
+          key
+        );
+        expect(own).toBeUndefined();
+        expect(inherited).toHaveProperty('set', undefined);
+      }
     });
 
     it.each(['amount', 'currency'])('throws on assigning %s', (key) => {
@@ -81,11 +90,11 @@ describe('Money', () => {
       expect(m.currency).toBe(USD);
     });
 
-    it('keeps amount out of Object.keys() and spread', () => {
+    it('keeps amount and currency out of Object.keys() and spread', () => {
       const m = Money('1');
-      expect(Object.keys(m)).toEqual(['currency']);
+      expect(Object.keys(m)).toEqual([]);
       // eslint-disable-next-line @typescript-eslint/no-misused-spread -- testing what spread copies
-      expect(Object.keys({ ...m })).toEqual(['currency']);
+      expect(Object.keys({ ...m })).toEqual([]);
       expect(m.toJSON()).toEqual({ amount: '1.00', currencyCode: 'USD' });
     });
   });
