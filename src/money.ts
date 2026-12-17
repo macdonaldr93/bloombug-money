@@ -280,7 +280,7 @@ export class Money {
 
   /** Converts with an explicit rate: units of `to` per one unit of this currency. */
   convert(to: Currency | string, rate: Scalar): Money {
-    const target = this.#mint.toCurrency(to);
+    const target = this.#mint.getCurrency(to);
     const r = parseRate(rejectMoney(rate));
     if (target.isoCode === this.currency.isoCode) return this;
     return this.#withValue(multiply(this[VALUE], r), target);
@@ -373,7 +373,7 @@ export class Money {
 
   /** @internal This Money's Mint's currency for `to`, for registeredCurrency(). */
   [RESOLVE](to: Currency | string): Currency {
-    return this.#mint.toCurrency(to);
+    return this.#mint.getCurrency(to);
   }
 
   #withValue(value: Decimal, currency: Currency = this.currency): Money {
@@ -401,7 +401,7 @@ export function sumMoney(
   let total: Decimal | undefined;
   for (const item of list) {
     if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
-    target ??= mint.toCurrency(item.currency);
+    target ??= mint.getCurrency(item.currency);
     assertSameCurrency(target, item.currency);
     total = assertWithinLimits(
       total === undefined ? item[VALUE] : add(total, item[VALUE])

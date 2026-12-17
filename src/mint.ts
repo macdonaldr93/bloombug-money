@@ -120,7 +120,7 @@ export class Mint {
     this.precision = precision;
     this.roundingMode = roundingMode;
     if (defaultCurrency !== undefined) {
-      this.defaultCurrency = this.toCurrency(defaultCurrency);
+      this.defaultCurrency = this.getCurrency(defaultCurrency);
     }
     Object.freeze(this);
   }
@@ -214,7 +214,7 @@ export class Mint {
   readonly sum = (list: Iterable<Money>, currency?: Currency | string): Money =>
     sumMoney(
       list,
-      currency == null ? undefined : this.toCurrency(currency),
+      currency == null ? undefined : this.getCurrency(currency),
       this
     );
 
@@ -257,7 +257,7 @@ export class Mint {
    * matches in any case ('usd' finds USD); an object must have the registered
    * isoCode exactly and match its exponent and base, else CurrencyMismatchError.
    */
-  readonly toCurrency = (currency: Currency | string): Currency => {
+  readonly getCurrency = (currency: Currency | string): Currency => {
     const code =
       typeof currency === 'string'
         ? currency
@@ -285,6 +285,6 @@ export class Mint {
       if (!this.defaultCurrency) throw new MissingCurrencyError();
       return this.defaultCurrency;
     }
-    return this.toCurrency(currency);
+    return this.getCurrency(currency);
   }
 }

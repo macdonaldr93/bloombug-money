@@ -182,7 +182,7 @@ describe('Mint', () => {
       const mint = new Mint({ currencies, defaultCurrency: USD });
 
       expect(mint.Money('1', 'USD').currency).toBe(USD);
-      expect(mint.toCurrency('CAD')).toBe(CAD);
+      expect(mint.getCurrency('CAD')).toBe(CAD);
       expect(mint.defaultCurrency).toBe(USD);
     });
 
@@ -194,7 +194,7 @@ describe('Mint', () => {
         },
       });
       const mint = new Mint({ currencies: { USD: tricky } });
-      const stored = mint.toCurrency('USD');
+      const stored = mint.getCurrency('USD');
 
       expect(stored).not.toBe(tricky);
       expect(stored).toEqual({ isoCode: 'USD', exponent: 2 });
@@ -207,8 +207,8 @@ describe('Mint', () => {
       const extra = Object.freeze({ isoCode: 'USD', exponent: 2, symbol: '$' });
       const mint = new Mint({ currencies: { USD: extra } });
 
-      expect(mint.toCurrency('USD')).not.toBe(extra);
-      expect(mint.toCurrency('USD')).toEqual({ isoCode: 'USD', exponent: 2 });
+      expect(mint.getCurrency('USD')).not.toBe(extra);
+      expect(mint.getCurrency('USD')).toEqual({ isoCode: 'USD', exponent: 2 });
     });
 
     it('copies a frozen currency with a custom prototype', () => {
@@ -226,8 +226,8 @@ describe('Mint', () => {
       );
       const mint = new Mint({ currencies: { USD: sneaky } });
 
-      expect(mint.toCurrency('USD')).not.toBe(sneaky);
-      expect(mint.toCurrency('USD').base).toBeUndefined();
+      expect(mint.getCurrency('USD')).not.toBe(sneaky);
+      expect(mint.getCurrency('USD').base).toBeUndefined();
     });
 
     it('still validates a frozen currency', () => {
@@ -251,19 +251,19 @@ describe('Mint', () => {
         defaultCurrency: 'USD',
       });
 
-      expect(Object.isFrozen(mint.toCurrency('USD'))).toBe(true);
+      expect(Object.isFrozen(mint.getCurrency('USD'))).toBe(true);
       expect(Object.isFrozen(mint.defaultCurrency)).toBe(true);
       expect(Object.isFrozen(mint.Money(1, 'XB5').currency)).toBe(true);
-      expect(mint.toCurrency('XB5')).toEqual(XB5);
+      expect(mint.getCurrency('XB5')).toEqual(XB5);
     });
   });
 
-  describe('toCurrency', () => {
+  describe('getCurrency', () => {
     const mint = new Mint({ currencies });
 
     it('accepts an equal definition of a registered currency', () => {
-      expect(mint.toCurrency({ isoCode: 'USD', exponent: 2 })).toBe(USD);
-      expect(mint.toCurrency({ isoCode: 'USD', exponent: 2, base: 10 })).toBe(
+      expect(mint.getCurrency({ isoCode: 'USD', exponent: 2 })).toBe(USD);
+      expect(mint.getCurrency({ isoCode: 'USD', exponent: 2, base: 10 })).toBe(
         USD
       );
       expect(mint.Money('1', { isoCode: 'JPY', exponent: 0 }).currency).toBe(
@@ -272,18 +272,18 @@ describe('Mint', () => {
     });
 
     it('rejects a currency object that disagrees with the registry', () => {
-      expect(() => mint.toCurrency({ isoCode: 'USD', exponent: 3 })).toThrow(
+      expect(() => mint.getCurrency({ isoCode: 'USD', exponent: 3 })).toThrow(
         CurrencyMismatchError
       );
       expect(() =>
-        mint.toCurrency({ isoCode: 'USD', exponent: 2, base: 5 })
+        mint.getCurrency({ isoCode: 'USD', exponent: 2, base: 5 })
       ).toThrow(CurrencyMismatchError);
       expect(
-        thrown(() => mint.toCurrency({ isoCode: 'USD', exponent: 2, base: 5 }))
+        thrown(() => mint.getCurrency({ isoCode: 'USD', exponent: 2, base: 5 }))
       ).toMatchObject({ left: 'USD', right: 'USD', detail: 'base 10 vs 5' });
       expect(
         thrown(() =>
-          mint.toCurrency({ isoCode: 'USD', exponent: '\u202e' as never })
+          mint.getCurrency({ isoCode: 'USD', exponent: '\u202e' as never })
         )
       ).toMatchObject({ detail: 'exponent 2 vs "\\u202e"' });
       expect(() => mint.Money('1', { isoCode: 'JPY', exponent: 2 })).toThrow(
@@ -308,10 +308,10 @@ describe('Mint', () => {
       const toString = vi.fn(() => '\u001b[31mUSD');
       const isoCode = { toString };
 
-      expect(() => mint.toCurrency({ isoCode } as never)).toThrow(
+      expect(() => mint.getCurrency({ isoCode } as never)).toThrow(
         new UnknownCurrencyError(isoCode)
       );
-      expect(() => mint.toCurrency({ isoCode } as never)).toThrow(
+      expect(() => mint.getCurrency({ isoCode } as never)).toThrow(
         'Unknown currency object'
       );
       expect(toString).not.toHaveBeenCalled();
@@ -320,7 +320,7 @@ describe('Mint', () => {
     it('keeps the message short for a huge code', () => {
       let message = '';
       try {
-        mint.toCurrency('A'.repeat(1_400_000));
+        mint.getCurrency('A'.repeat(1_400_000));
       } catch (error) {
         message = (error as Error).message;
       }
@@ -336,7 +336,7 @@ describe('Mint', () => {
 
     it('matches a registered code in any case', () => {
       for (const code of ['usd', 'Usd', 'uSD', 'USD']) {
-        expect(mint.toCurrency(code)).toBe(USD);
+        expect(mint.getCurrency(code)).toBe(USD);
       }
       expect(mint.Money('1', 'usd').currency).toBe(USD);
       expect(mint.fromMinor(1999, 'usd').amount).toBe('19.99');
@@ -368,10 +368,10 @@ describe('Mint', () => {
 
     it('finds custom codes in any case and keeps their spelling', () => {
       const custom = new Mint({ currencies: { points: POINTS, XpT } });
-      expect(custom.toCurrency('POINTS')).toBe(POINTS);
-      expect(custom.toCurrency('Points')).toBe(POINTS);
-      expect(custom.toCurrency('xpt')).toBe(XpT);
-      expect(custom.toCurrency('XPT')).toBe(XpT);
+      expect(custom.getCurrency('POINTS')).toBe(POINTS);
+      expect(custom.getCurrency('Points')).toBe(POINTS);
+      expect(custom.getCurrency('xpt')).toBe(XpT);
+      expect(custom.getCurrency('XPT')).toBe(XpT);
       expect(custom.Money('3', 'POINTS').toJSON()).toEqual({
         amount: '3',
         currencyCode: 'points',
@@ -403,16 +403,16 @@ describe('Mint', () => {
 
     it('folds only ASCII letters', () => {
       // 'ſ' (long s) uppercases to 'S' and 'ı' (dotless i) to 'I'.
-      expect(() => mint.toCurrency('uſd')).toThrow(UnknownCurrencyError);
+      expect(() => mint.getCurrency('uſd')).toThrow(UnknownCurrencyError);
       const isk = new Mint({
         currencies: { ISK: { isoCode: 'ISK', exponent: 0 } },
       });
-      expect(() => isk.toCurrency('ısk')).toThrow(UnknownCurrencyError);
-      expect(isk.toCurrency('isk').isoCode).toBe('ISK');
+      expect(() => isk.getCurrency('ısk')).toThrow(UnknownCurrencyError);
+      expect(isk.getCurrency('isk').isoCode).toBe('ISK');
     });
 
     it('matches currency objects by exact code, as before', () => {
-      expect(() => mint.toCurrency({ isoCode: 'usd', exponent: 2 })).toThrow(
+      expect(() => mint.getCurrency({ isoCode: 'usd', exponent: 2 })).toThrow(
         UnknownCurrencyError
       );
     });

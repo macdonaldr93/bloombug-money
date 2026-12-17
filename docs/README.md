@@ -620,7 +620,7 @@ Money('1.3', 'FIFTHS').round().toMinor(); // => 7n
 Mints may register different definitions under the same code (say, `USD` with
 four decimal places). Money from two Mints can be combined when the
 definitions match; otherwise you get a `CurrencyMismatchError` whose `detail`
-says how they differ. `mint.toCurrency(code)` returns the registered
+says how they differ. `mint.getCurrency(code)` returns the registered
 definition.
 
 ## Errors
