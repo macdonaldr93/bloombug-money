@@ -72,11 +72,21 @@ describe('Money', () => {
       expect(Object.isFrozen(Money('1'))).toBe(true);
     });
 
-    it('throws on assignment', () => {
+    it.each(['amount', 'currency'])('throws on assigning %s', (key) => {
       const m = Money('1');
       expect(() => {
-        (m as unknown as { amount: string }).amount = '2';
+        (m as unknown as Record<string, unknown>)[key] = '2';
       }).toThrow(TypeError);
+      expect(m.amount).toBe('1.00');
+      expect(m.currency).toBe(USD);
+    });
+
+    it('keeps amount out of Object.keys() and spread', () => {
+      const m = Money('1');
+      expect(Object.keys(m)).toEqual(['currency']);
+      // eslint-disable-next-line @typescript-eslint/no-misused-spread -- testing what spread copies
+      expect(Object.keys({ ...m })).toEqual(['currency']);
+      expect(m.toJSON()).toEqual({ amount: '1.00', currencyCode: 'USD' });
     });
   });
 
@@ -589,10 +599,8 @@ describe('Money', () => {
       expect([m]).toContain(m);
     });
 
-    it('is told apart by deep equality, because amount is an own property', () => {
+    it('is told apart by deep equality, because the value is an own property', () => {
       const ten = Money('10', 'USD');
-      expect(Object.keys(ten)).toEqual(['amount', 'currency']);
-      expect(Object.isFrozen(ten)).toBe(true);
       expect(ten).toEqual(Money('10', 'USD'));
       expect(ten).toStrictEqual(Money('10.00', 'USD'));
       expect(ten).not.toEqual(Money('20', 'USD'));
@@ -602,6 +610,72 @@ describe('Money', () => {
       expect(() => {
         assert.deepStrictEqual(ten, Money('20', 'USD'));
       }).toThrow();
+    });
+  });
+
+  describe('deep equality', () => {
+    it.each<[string, () => MoneyClass, () => MoneyClass]>([
+      [
+        'a product and the same amount',
+        () => Money('10').multiply('1.5'),
+        () => Money('15'),
+      ],
+      ['different scales', () => Money('1.0'), () => Money('1.00')],
+      [
+        'extra places and the same amount',
+        () => Money('2.500'),
+        () => Money('2.5'),
+      ],
+      [
+        'a sum and the same amount',
+        () => Money('0.1').add(Money('0.2')),
+        () => Money('0.3'),
+      ],
+      [
+        'an exponent and the same amount',
+        () => Money('1e3', 'JPY'),
+        () => Money('1000', 'JPY'),
+      ],
+      ['negated zero and zero', () => Money('0').negate(), () => Money('0')],
+    ])('treats %s as equal', (_, left, right) => {
+      expect(left()).toEqual(right());
+      expect(left()).toStrictEqual(right());
+      assert.deepStrictEqual(left(), right());
+    });
+
+    it.each<[string, () => MoneyClass, () => MoneyClass]>([
+      ['different amounts', () => Money('10'), () => Money('20')],
+      ['fractions of a cent', () => Money('29.999'), () => Money('30')],
+      [
+        'different currencies',
+        () => Money('10', 'USD'),
+        () => Money('10', 'CAD'),
+      ],
+    ])('tells apart %s', (_, left, right) => {
+      expect(left()).not.toEqual(right());
+      expect(left()).not.toStrictEqual(right());
+      assert.notDeepStrictEqual(left(), right());
+      assert.notDeepEqual(left(), right());
+    });
+
+    it('treats the same amount from Mints with the same currency as equal, like equals()', () => {
+      const twin = new Mint({ currencies: { USD } });
+      expect(twin.Money('10', 'USD')).toEqual(Money('10', 'USD'));
+      assert.deepStrictEqual(twin.Money('10', 'USD'), Money('10', 'USD'));
+    });
+
+    it('tells apart two definitions of the same code', () => {
+      const other = new Mint({
+        currencies: { USD: { isoCode: 'USD', exponent: 6 } },
+      });
+      expect(other.Money('10', 'USD')).not.toEqual(Money('10', 'USD'));
+    });
+
+    it('does not depend on whether amount has been read', () => {
+      const read = Money('10');
+      expect(read.amount).toBe('10.00');
+      expect(read).toStrictEqual(Money('10'));
+      assert.deepStrictEqual(read, Money('10'));
     });
   });
 

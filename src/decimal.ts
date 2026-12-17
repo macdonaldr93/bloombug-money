@@ -379,6 +379,20 @@ function stripZerosTo(
   return decimal(c, s);
 }
 
+/**
+ * The one representation of `value` at `places` decimals: scale exactly
+ * `places`, or above it with no trailing zeros. Equal values give equal
+ * pairs, so deep equality on them compares amounts. `value` itself is
+ * returned when it is already in that form.
+ */
+export function normaliseTo(value: Decimal, places: number): Decimal {
+  const x = parts(value);
+  if (x.scale === places) return value;
+  if (x.scale < places) return decimal(coefficientAt(x, places), places);
+  if (x.coefficient % 10n !== 0n) return value;
+  return stripZerosTo(x.coefficient, x.scale, places);
+}
+
 // ── comparison
 
 /** -1, 0 or 1 as a is less than, equal to or greater than b, whatever their scales. */

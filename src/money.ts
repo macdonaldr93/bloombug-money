@@ -14,6 +14,7 @@ import {
   divide,
   minorUnitsIfExact,
   fromMinorUnits,
+  normaliseTo,
   assertWithinLimits,
   isZero,
   multiply,
@@ -58,7 +59,11 @@ export interface AllocateOptions {
 const NOT_A_NUMBER =
   'Money cannot be converted to a primitive number; use compare(), gt(), lt() or equals()';
 
-/** Reads a Money's exact value from module code outside the class; never exported. */
+/**
+ * Keys a Money's exact value, normalised to its currency's decimal places so
+ * equal amounts hold equal values. An enumerable own property, so deep
+ * equality (toEqual, assert.deepStrictEqual) compares amounts. Never exported.
+ */
 const VALUE: unique symbol = Symbol('value');
 
 /** Resolves a currency through a Money's Mint from module code; never exported. */
@@ -78,11 +83,12 @@ type Inspect = (value: unknown, options?: object) => string;
  * every operation returns new Money.
  */
 export class Money {
-  /** Exact decimal string with at least the currency's decimal places, e.g. '19.90'. */
-  readonly amount: string;
+  /** @internal The exact value, normalised by normaliseTo(). */
+  declare readonly [VALUE]: Decimal;
   readonly currency: Currency;
-  readonly #value: Decimal;
   readonly #mint: Mint;
+  /** The amount string, built on first read. */
+  #amount: string | undefined;
 
   private constructor(
     token: typeof CREATE_TOKEN,
@@ -95,11 +101,18 @@ export class Money {
         'Money cannot be constructed directly. Use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().'
       );
     }
-    this.#value = value;
     this.#mint = mint;
+    this[VALUE] = normaliseTo(value, decimalPlaces(currency));
     this.currency = currency;
-    this.amount = toDecimalString(value, decimalPlaces(currency));
     Object.freeze(this);
+  }
+
+  /** Exact decimal string with at least the currency's decimal places, e.g. '19.90'. */
+  get amount(): string {
+    return (this.#amount ??= toDecimalString(
+      this[VALUE],
+      decimalPlaces(this.currency)
+    ));
   }
 
   /** Same as the exported isMoney(). */
@@ -112,13 +125,13 @@ export class Money {
     return (
       other instanceof Money &&
       sameCurrency(this.currency, other.currency) &&
-      compare(this.#value, other.#value) === 0
+      compare(this[VALUE], other[VALUE]) === 0
     );
   }
   /** Exactly -1, 0 or 1 (never -0), so it works with `===` and as a sort comparator. */
   compare(other: Money): -1 | 0 | 1 {
     this.#assertSameCurrency(other);
-    return compare(this.#value, other.#value);
+    return compare(this[VALUE], other[VALUE]);
   }
   gt(other: Money) {
     return this.compare(other) > 0;
@@ -133,46 +146,46 @@ export class Money {
     return this.compare(other) <= 0;
   }
   isZero() {
-    return isZero(this.#value);
+    return isZero(this[VALUE]);
   }
   isPositive() {
-    return sign(this.#value) > 0;
+    return sign(this[VALUE]) > 0;
   }
   isNegative() {
-    return sign(this.#value) < 0;
+    return sign(this[VALUE]) < 0;
   }
 
   // ── arithmetic
   add(other: Money): Money {
     this.#assertSameCurrency(other);
-    return this.#withValue(add(this.#value, other.#value));
+    return this.#withValue(add(this[VALUE], other[VALUE]));
   }
   subtract(other: Money): Money {
     this.#assertSameCurrency(other);
-    return this.#withValue(subtract(this.#value, other.#value));
+    return this.#withValue(subtract(this[VALUE], other[VALUE]));
   }
   multiply(factor: Scalar): Money {
-    return this.#withValue(multiply(this.#value, parseScalar(factor)));
+    return this.#withValue(multiply(this[VALUE], parseScalar(factor)));
   }
   divide(divisor: Scalar): Money {
     const d = parseScalar(divisor);
     if (isZero(d)) throw new DivisionByZeroError();
-    return this.#withValue(divide(this.#value, d, this.#mint));
+    return this.#withValue(divide(this[VALUE], d, this.#mint));
   }
   /** Ratio of two same-currency amounts as a plain decimal string. */
   ratio(other: Money): string {
     this.#assertSameCurrency(other);
-    if (isZero(other.#value)) throw new DivisionByZeroError();
+    if (isZero(other[VALUE])) throw new DivisionByZeroError();
     return toDecimalString(
-      assertWithinLimits(divide(this.#value, other.#value, this.#mint)),
+      assertWithinLimits(divide(this[VALUE], other[VALUE], this.#mint)),
       0
     );
   }
   negate(): Money {
-    return this.#withValue(negate(this.#value));
+    return this.#withValue(negate(this[VALUE]));
   }
   abs(): Money {
-    return this.#withValue(abs(this.#value));
+    return this.#withValue(abs(this[VALUE]));
   }
 
   // ── allocation
@@ -212,7 +225,7 @@ export class Money {
   round(mode: RoundingMode = this.#mint.roundingMode): Money {
     const { exponent } = this.currency;
     const base = minorUnitBase(this.currency);
-    const minor = toMinorUnits(this.#value, base, exponent, mode);
+    const minor = toMinorUnits(this[VALUE], base, exponent, mode);
     return this.#withValue(fromMinorUnits(minor, base, exponent));
   }
   /**
@@ -221,7 +234,7 @@ export class Money {
    */
   toMinor(): bigint {
     const minor = minorUnitsIfExact(
-      this.#value,
+      this[VALUE],
       minorUnitBase(this.currency),
       this.currency.exponent
     );
@@ -242,7 +255,7 @@ export class Money {
     const target = this.#mint.toCurrency(to);
     const r = parseRate(rejectMoney(rate));
     if (target.isoCode === this.currency.isoCode) return this;
-    return this.#withValue(multiply(this.#value, r), target);
+    return this.#withValue(multiply(this[VALUE], r), target);
   }
 
   // ── formatting
@@ -316,11 +329,6 @@ export class Money {
       : `Money ${inspect(fields, options)}`;
   }
 
-  /** @internal The exact value, for sumMoney(). */
-  [VALUE](): Decimal {
-    return this.#value;
-  }
-
   /** @internal This Money's Mint's currency for `to`, for registeredCurrency(). */
   [RESOLVE](to: Currency | string): Currency {
     return this.#mint.toCurrency(to);
@@ -354,7 +362,7 @@ export function sumMoney(
     target ??= mint.toCurrency(item.currency);
     assertSameCurrency(target, item.currency);
     total = assertWithinLimits(
-      total === undefined ? item[VALUE]() : add(total, item[VALUE]())
+      total === undefined ? item[VALUE] : add(total, item[VALUE])
     );
   }
   if (total === undefined || target === undefined) return mint.zero(currency);

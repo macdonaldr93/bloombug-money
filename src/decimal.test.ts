@@ -10,6 +10,7 @@ import {
   assertWithinLimits,
   multiply,
   negate,
+  normaliseTo,
   parseDecimal,
   type RoundingMode,
   roundToScale,
@@ -140,6 +141,35 @@ describe('toDecimalString', () => {
     ['1000', 0, '1000'],
   ])('%s with scale %d -> %s', (input, minScale, expected) => {
     expect(toDecimalString(d(input), minScale)).toBe(expected);
+  });
+});
+
+describe('normaliseTo', () => {
+  it.each([
+    ['10', 2, '10.00'],
+    ['1e3', 2, '1000.00'],
+    ['1.5', 2, '1.50'],
+    ['15.000', 2, '15.00'],
+    ['29.9990', 2, '29.999'],
+    ['29.999', 2, '29.999'],
+    ['0.000', 2, '0.00'],
+    ['-12.3400', 2, '-12.34'],
+    ['100', 0, '100'],
+    ['1.10', 0, '1.1'],
+  ])('%s at %d places is %s', (input, places, expected) => {
+    expect(toPlainString(normaliseTo(d(input), places))).toBe(expected);
+  });
+
+  it('gives equal values the same coefficient and scale', () => {
+    const values = ['1.5', '1.50', '1.500', '15e-1'].map((input) =>
+      decimalParts(normaliseTo(d(input), 2))
+    );
+    for (const value of values) expect(value).toEqual(values[0]);
+  });
+
+  it('returns a value already in that form', () => {
+    const value = d('19.99');
+    expect(normaliseTo(value, 2)).toBe(value);
   });
 });
 
