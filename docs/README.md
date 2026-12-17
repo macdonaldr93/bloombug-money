@@ -28,15 +28,52 @@ dollar can't be split three ways without someone getting the extra cent.
 
 **@bloombug/money** handles those rules for you:
 
-- Amounts are exact decimals: 0.10 plus 0.20 is 0.30, always.
-- Amounts are in major units (dollars, not cents), as decimal strings. That's
-  the shape Shopify's `MoneyV2` and most APIs use, so values round-trip
-  through JSON untouched.
-- Money is never converted between currencies behind your back. Mixing
-  currencies throws, and converting is something you ask for with a rate.
-- Rounding only happens when you ask for it with `round()`, plus display.
-  `toMinor()`, `allocate()` and `split()` need whole minor units and throw
-  rather than round for you.
+- **Human-friendly.** You read and write `'19.99'`, not `1999` cents and an
+  exponent to keep track of.
+- **API-friendly.** Amounts are decimal strings in major units, the shape
+  Shopify's `MoneyV2` uses and a `NUMERIC` database column returns, so values
+  go from your API to your database to the browser untouched.
+- **Exact.** `0.10` plus `0.20` is `0.30`, always.
+- **Currency-safe.** Mixing currencies throws. Converting is something you ask
+  for, with a rate.
+- **No hidden rounding.** Only `round()` and display round. `toMinor()`,
+  `allocate()` and `split()` need whole minor units and throw rather than
+  round for you.
+
+### Why not just numbers and Intl?
+
+`Intl.NumberFormat` is very good at display, and this library uses it for
+`format()`. If you only show amounts you received as strings and never
+calculate with them, `Intl` alone is enough.
+
+The trouble starts with arithmetic. Numbers are binary floats, so common money
+operations go wrong in small ways that are easy to miss:
+
+```js
+0.1 + 0.2; // => 0.30000000000000004
+Math.round(1.005 * 100) / 100; // => 1
+Number((10 / 3).toFixed(2)) * 3; // => 9.99
+Number('9007199254740993'); // => 9007199254740992
+```
+
+The same operations with Money:
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+
+Money('0.1').add(Money('0.2')).amount; // => '0.30'
+Money('1.005').round().amount; // => '1.01'
+const shares = Money('10').split(3);
+shares.map((share) => share.amount); // => ['3.34', '3.33', '3.33']
+Money('9007199254740993').amount; // => '9007199254740993.00'
+```
+
+On top of exact arithmetic you get the parts numbers don't have: a currency
+on every value, one rounding mode used everywhere, minor units per currency
+(0 for JPY, 3 for BHD, 4 for CLF), and strict parsing that rejects `'$5'` or
+`'1,000'` instead of guessing. The cost is about 5.8 kB.
 
 There are three pieces:
 
@@ -622,6 +659,6 @@ React components and hooks live in
 
 **@bloombug/money** is inspired by Shopify's
 [money gem](https://github.com/Shopify/money), Ruby's
-[money gem](https://github.com/RubyMoney/money),
+[money gem](https://github.com/RubyMoney/money) and
 [Dinero.js](https://github.com/dinerojs/dinero.js). Its decimal arithmetic
 is tested against [bigdecimal.js](https://github.com/srknzl/bigdecimal.js).
