@@ -87,7 +87,7 @@ amounts.map(parseFloat).reduce((a, b) => a + b); // => 6.6499999999999995
 ```js
 import { Mint, CAD, USD } from '@bloombug/money';
 
-const { fromMoneyV2, sum } = new Mint({
+const { fromJSON, sum } = new Mint({
   currencies: { CAD, USD },
   defaultCurrency: USD,
 });
@@ -99,7 +99,7 @@ const lines = [
   { amount: '0.10', currencyCode: 'USD' },
 ];
 
-sum(lines.map(fromMoneyV2)).amount; // => '6.65'
+sum(lines.map(fromJSON)).amount; // => '6.65'
 ```
 
 Orders carry a `MoneyBag`: the same price in the shop's currency and in the
@@ -109,7 +109,7 @@ of producing a total that's neither:
 ```js
 import { Mint, CAD, USD } from '@bloombug/money';
 
-const { fromMoneyV2 } = new Mint({ currencies: { CAD, USD } });
+const { fromJSON } = new Mint({ currencies: { CAD, USD } });
 
 // order.totalPriceSet from the Admin API
 const totalPriceSet = {
@@ -117,8 +117,8 @@ const totalPriceSet = {
   presentmentMoney: { amount: '34.25', currencyCode: 'CAD' },
 };
 
-const shop = fromMoneyV2(totalPriceSet.shopMoney);
-const customer = fromMoneyV2(totalPriceSet.presentmentMoney);
+const shop = fromJSON(totalPriceSet.shopMoney);
+const customer = fromJSON(totalPriceSet.presentmentMoney);
 
 customer.format('en-CA'); // => '$34.25'
 shop.add(customer); // throws CurrencyMismatchError
@@ -190,7 +190,7 @@ const mint = new Mint({
 });
 
 // 1. In: a MoneyV2 from the Admin or Storefront API
-const price = mint.fromMoneyV2({ amount: '29.999', currencyCode: 'USD' });
+const price = mint.fromJSON({ amount: '29.999', currencyCode: 'USD' });
 
 // 2. Store it with every digit kept (NUMERIC + char(3))
 const row = { amount: price.amount, currency: price.currency.isoCode };

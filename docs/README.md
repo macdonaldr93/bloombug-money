@@ -135,7 +135,7 @@ leaving it out throws `MissingCurrencyError`.
 import { Mint, USD, JPY } from '@bloombug/money';
 
 const mint = new Mint({ currencies: { USD, JPY }, defaultCurrency: USD });
-const { Money, fromMinor, fromMoneyV2 } = mint;
+const { Money, fromMinor, fromJSON } = mint;
 
 // Major units, from a string, number or bigint
 Money('19.99').amount; // => '19.99'
@@ -148,8 +148,8 @@ fromMinor(1999, 'JPY').amount; // => '1999'
 fromMinor(2 ** 53); // throws InvalidAmountError
 fromMinor('9007199254740993').amount; // => '90071992547409.93'
 
-// Shopify's MoneyV2 (also what toJSON() returns)
-fromMoneyV2({ amount: '29.99', currencyCode: 'USD' }).format(); // => '$29.99'
+// Shopify's MoneyV2, which is what toJSON() returns
+fromJSON({ amount: '29.99', currencyCode: 'USD' }).format(); // => '$29.99'
 
 // Codes match in any case; output uses the registered spelling
 Money('19.99', 'usd').toJSON(); // => { amount: '19.99', currencyCode: 'USD' }
@@ -163,22 +163,21 @@ A number passed to `fromMinor` must be a safe integer: past
 `Number.MAX_SAFE_INTEGER` it may already be off by a few units, so pass larger
 amounts as a bigint or string.
 
-`fromMoneyV2` needs both fields, even when the Mint has a default currency: a
+`fromJSON` needs both fields, even when the Mint has a default currency: a
 payload you stored or received has to say what currency it's in, so a missing
 `currencyCode` throws `MissingCurrencyError` rather than quietly becoming the
 default. A snake_case `currency_code` gets a hint in the message. Map other
-shapes to `{ amount, currencyCode }` yourself. `mint.fromJSON` is the same
-function.
+shapes to `{ amount, currencyCode }` yourself.
 
 ```js
 import { Mint, CAD, USD } from '@bloombug/money';
 
-const { fromMoneyV2 } = new Mint({
+const { fromJSON } = new Mint({
   currencies: { CAD, USD },
   defaultCurrency: USD,
 });
 
-fromMoneyV2({ amount: '1', currency_code: 'CAD' }); // throws MissingCurrencyError
+fromJSON({ amount: '1', currency_code: 'CAD' }); // throws MissingCurrencyError
 ```
 
 Strings must be plain decimals: `'1000.50'`, `'-3'` and `'1e3'` are fine, while
@@ -549,7 +548,7 @@ Mint's defaults. Anything that isn't Money throws `TypeError`.
 ## JSON
 
 `toJSON()` returns the `MoneyV2` shape: a decimal string amount and an ISO
-code. `fromJSON` (an alias of `fromMoneyV2`) reads it back.
+code. `fromJSON` reads it back.
 
 ```js
 import { Mint, USD } from '@bloombug/money';

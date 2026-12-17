@@ -103,7 +103,7 @@ export class Money {
   ) {
     if (token !== CREATE_TOKEN) {
       throw new TypeError(
-        'Money cannot be constructed directly. Use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().'
+        'Money cannot be constructed directly. Use mint.Money(), mint.fromMinor() or mint.fromJSON().'
       );
     }
     this.#mint = mint;
@@ -506,7 +506,7 @@ export function isMoney(value: unknown): value is Money {
 
 /**
  * Creates Money from an already-validated value. Only Mint and Money call this.
- * @internal Not exported from the package; use mint.Money(), mint.fromMinor() or mint.fromMoneyV2().
+ * @internal Not exported from the package; use mint.Money(), mint.fromMinor() or mint.fromJSON().
  */
 export function createMoney(
   value: Decimal,

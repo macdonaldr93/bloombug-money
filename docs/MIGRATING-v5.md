@@ -112,7 +112,7 @@ Money(); // throws InvalidAmountError
 
 If your amounts come from cart.js, Liquid or a database column in cents, use
 `fromMinor`. If they come from the Shopify Admin or Storefront API, use
-`fromMoneyV2`.
+`fromJSON`.
 
 ## Reading amounts
 
@@ -259,7 +259,7 @@ reusable function for formatting many amounts.
 
 `toJSON()` now returns Shopify's `MoneyV2` shape, with the amount as a decimal
 string in major units and the code under `currencyCode`. Read it back with
-`fromJSON` or `fromMoneyV2`; both need a `currencyCode` and throw
+`fromJSON`, which needs a `currencyCode` and throws
 `MissingCurrencyError` without one, whatever the Mint's default currency.
 
 ```js

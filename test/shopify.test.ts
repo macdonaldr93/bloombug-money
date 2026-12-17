@@ -13,20 +13,20 @@ const mint = new Mint({ currencies, defaultLocale: 'en-US' });
 
 describe('GraphQL MoneyV2', () => {
   it('parses the amount exactly, keeping extra digits', () => {
-    const money = mint.fromMoneyV2(moneyV2);
+    const money = mint.fromJSON(moneyV2);
     expect(money.amount).toBe('29.999');
     expect(money.currency).toBe(USD);
   });
 
   it('rounds only when asked', () => {
-    const money = mint.fromMoneyV2(moneyV2);
+    const money = mint.fromJSON(moneyV2);
     expect(money.round().amount).toBe('30.00');
     expect(money.round().toMinor()).toBe(3000n);
     expect(() => money.toMinor()).toThrow(InvalidAmountError);
   });
 
   it('round-trips through toJSON', () => {
-    const money = mint.fromMoneyV2(moneyV2);
+    const money = mint.fromJSON(moneyV2);
     expect(money.toJSON()).toEqual(moneyV2);
     expect(
       mint.fromJSON(JSON.parse(JSON.stringify(money)) as MoneyV2).equals(money)
@@ -37,7 +37,7 @@ describe('GraphQL MoneyV2', () => {
 describe('REST Admin Order *_set', () => {
   const { shop_money, presentment_money } = restOrder.total_price_set;
   const shop = mint.Money(shop_money.amount, shop_money.currency_code);
-  const presentment = mint.fromMoneyV2({
+  const presentment = mint.fromJSON({
     amount: presentment_money.amount,
     currencyCode: presentment_money.currency_code,
   });

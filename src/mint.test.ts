@@ -348,7 +348,7 @@ describe('Mint', () => {
     });
 
     it('reads a lowercase MoneyV2 code and writes the registered spelling', () => {
-      const money = mint.fromMoneyV2({ amount: '1', currencyCode: 'usd' });
+      const money = mint.fromJSON({ amount: '1', currencyCode: 'usd' });
       expect(money.currency).toBe(USD);
       expect(money.toJSON()).toEqual({ amount: '1.00', currencyCode: 'USD' });
       expect(mint.fromJSON({ amount: '5', currencyCode: 'jpy' }).currency).toBe(
@@ -515,20 +515,18 @@ describe('Mint', () => {
     });
   });
 
-  describe('fromMoneyV2', () => {
+  describe('fromJSON', () => {
     const mint = new Mint({ currencies });
 
     it('keeps every digit', () => {
       expect(
-        mint.fromMoneyV2({ amount: '29.999', currencyCode: 'USD' }).amount
+        mint.fromJSON({ amount: '29.999', currencyCode: 'USD' }).amount
       ).toBe('29.999');
     });
 
     it('rejects things that are not MoneyV2', () => {
-      expect(() => mint.fromMoneyV2(null as never)).toThrow(InvalidAmountError);
-      expect(() => mint.fromMoneyV2('1.00' as never)).toThrow(
-        InvalidAmountError
-      );
+      expect(() => mint.fromJSON(null as never)).toThrow(InvalidAmountError);
+      expect(() => mint.fromJSON('1.00' as never)).toThrow(InvalidAmountError);
     });
 
     it('says that a missing amount is required', () => {
@@ -536,30 +534,30 @@ describe('Mint', () => {
         { currencyCode: 'USD' },
         { amount: null, currencyCode: 'USD' },
       ]) {
-        expect(() => mint.fromMoneyV2(input as never)).toThrow(
+        expect(() => mint.fromJSON(input as never)).toThrow(
           /^amount is required$/
         );
       }
       expect(() =>
-        mint.fromMoneyV2({ amount: true, currencyCode: 'USD' } as never)
+        mint.fromJSON({ amount: true, currencyCode: 'USD' } as never)
       ).toThrow('true is not a MoneyV2 amount');
     });
 
     it('rejects a missing amount instead of reading it as zero', () => {
-      expect(() => mint.fromMoneyV2({ currencyCode: 'USD' } as never)).toThrow(
+      expect(() => mint.fromJSON({ currencyCode: 'USD' } as never)).toThrow(
         InvalidAmountError
       );
       expect(() =>
-        mint.fromMoneyV2({ amount: null, currencyCode: 'USD' } as never)
+        mint.fromJSON({ amount: null, currencyCode: 'USD' } as never)
       ).toThrow(InvalidAmountError);
       expect(() =>
-        mint.fromMoneyV2({ amount: true, currencyCode: 'USD' } as never)
+        mint.fromJSON({ amount: true, currencyCode: 'USD' } as never)
       ).toThrow(InvalidAmountError);
     });
 
     it('accepts a numeric amount', () => {
       expect(
-        mint.fromMoneyV2({ amount: 5, currencyCode: 'USD' } as never).amount
+        mint.fromJSON({ amount: 5, currencyCode: 'USD' } as never).amount
       ).toBe('5.00');
     });
 
@@ -570,7 +568,7 @@ describe('Mint', () => {
           { amount: '1' },
           { amount: '1', currencyCode: undefined },
         ]) {
-          expect(() => m.fromMoneyV2(input as never)).toThrow(
+          expect(() => m.fromJSON(input as never)).toThrow(
             MissingCurrencyError
           );
           expect(() => m.fromJSON(input as never)).toThrow(
@@ -583,22 +581,18 @@ describe('Mint', () => {
     it('suggests currencyCode for a snake_case payload', () => {
       const withDefault = new Mint({ currencies, defaultCurrency: USD });
       const payload = { amount: '1', currency_code: 'CAD' };
-      expect(() => withDefault.fromMoneyV2(payload as never)).toThrow(
+      expect(() => withDefault.fromJSON(payload as never)).toThrow(
         MissingCurrencyError
       );
-      expect(() => withDefault.fromMoneyV2(payload as never)).toThrow(
+      expect(() => withDefault.fromJSON(payload as never)).toThrow(
         'MoneyV2 object has no currencyCode; did you mean currencyCode instead of currency_code?'
       );
     });
 
     it('rejects a currencyCode that is not a string', () => {
       expect(() =>
-        mint.fromMoneyV2({ amount: '1', currencyCode: 840 } as never)
+        mint.fromJSON({ amount: '1', currencyCode: 840 } as never)
       ).toThrow(InvalidAmountError);
-    });
-
-    it('is the same function as fromJSON', () => {
-      expect(mint.fromJSON).toBe(mint.fromMoneyV2);
     });
   });
 

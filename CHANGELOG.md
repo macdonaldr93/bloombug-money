@@ -17,8 +17,8 @@ once 5.0.0 is published.
 - `money.amount` is an exact decimal string in major units instead of a
   bigdecimal.js object in minor units.
 - `toJSON()` returns Shopify's `MoneyV2` shape,
-  `{ amount: '19.99', currencyCode: 'USD' }`, and `fromJSON()` /
-  `fromMoneyV2()` require both fields.
+  `{ amount: '19.99', currencyCode: 'USD' }`, and `fromJSON()` reads it,
+  requiring both fields.
 - Money in different currencies can't be added, subtracted or compared; it
   throws `CurrencyMismatchError` instead of converting through the Mint.
 - `multiply()` and `divide()` take numbers only; use `ratio()` to divide money
@@ -74,7 +74,7 @@ once 5.0.0 is published.
 - `mint.formatter(locales?, options?)` returns a reusable function that
   formats Money like `format()`, validating the locales and options once.
 - Currency codes match case-insensitively everywhere a code is accepted
-  (`Money('1', 'usd')`, `fromMinor()`, `fromMoneyV2()`, `convert()`,
+  (`Money('1', 'usd')`, `fromMinor()`, `fromJSON()`, `convert()`,
   `defaultCurrency`, `StaticRateProvider` lookups), so Stripe's lowercase
   codes work as-is. Output uses the registered spelling, and registering two
   codes that differ only in case throws `InvalidCurrencyError`.

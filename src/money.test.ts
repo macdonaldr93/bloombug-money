@@ -235,7 +235,7 @@ describe('Money', () => {
       const made = [
         Money('1'),
         mint.fromMinor(100, 'USD'),
-        mint.fromMoneyV2({ amount: '1', currencyCode: 'USD' }),
+        mint.fromJSON({ amount: '1', currencyCode: 'USD' }),
         Money('1').add(Money('2')),
         Money('1').convert('CAD', '1.35'),
         ...Money('1').split(2),
