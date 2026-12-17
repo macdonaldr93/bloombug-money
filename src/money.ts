@@ -265,9 +265,7 @@ export class Money {
     const opts = withDefaults(options, mode);
     const amount = decimal
       ? this.amount
-      : this.round(
-          fromIntlRoundingMode(opts.roundingMode, this.isNegative()) ?? mode
-        ).amount;
+      : roundForDisplay(this, opts.roundingMode, mode);
     return formatMoney(amount, locale, code, places, opts);
   }
   /** Same as format(). */
@@ -412,15 +410,26 @@ export function moneyFormatter(
       if (byCurrency.size >= MAX_FORMATTER_CURRENCIES) byCurrency.clear();
       byCurrency.set(currency, entry);
     }
-    // Same pre-rounding as format() for minor units Intl can't express.
     return entry.format(
-      entry.decimal
-        ? money.amount
-        : money.round(
-            fromIntlRoundingMode(intlMode, money.isNegative()) ?? mode
-          ).amount
+      entry.decimal ? money.amount : roundForDisplay(money, intlMode, mode)
     );
   };
+}
+
+/**
+ * The amount rounded to a whole minor unit with the display's Intl rounding
+ * mode, for currencies whose minor unit Intl can't express (base 5, say).
+ * `fallback` is used for a mode Intl will reject anyway, so Intl's RangeError
+ * is what the caller sees.
+ */
+function roundForDisplay(
+  money: Money,
+  intlMode: CurrencyFormatOptions['roundingMode'],
+  fallback: RoundingMode
+): string {
+  return money.round(
+    fromIntlRoundingMode(intlMode, money.isNegative()) ?? fallback
+  ).amount;
 }
 
 /** Returns the first smallest (`sign` -1) or largest (`sign` 1) Money in `list`. */
