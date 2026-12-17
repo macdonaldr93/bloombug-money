@@ -32,6 +32,7 @@ examples/** linguist-documentation
 .nvmrc           export-ignore
 scripts/         export-ignore
 test/            export-ignore
+bench/           export-ignore
 **/*.test.ts     export-ignore
 docs/            export-ignore
 examples/        export-ignore
