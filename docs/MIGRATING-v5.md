@@ -13,6 +13,11 @@ gone:
 In v5, amounts are always major units, stored exactly and exposed as decimal
 strings. Mixing currencies throws. Conversion is something you ask for.
 
+> **One change is silent.** `Money(1999)` was $19.99 in v4 and is $1,999.00
+> in v5, and nothing throws. Before upgrading, check every `Money(...)` call
+> that passes a number or a string without a decimal point; see
+> [Amounts are major units](#amounts-are-major-units).
+
 ## Quick reference
 
 | v4                                            | v5                                                                                      |
@@ -20,7 +25,7 @@ strings. Mixing currencies throws. Conversion is something you ask for.
 | `new Mint()`                                  | `new Mint({ currencies: { USD }, defaultCurrency: USD })`                               |
 | `defaultPrecision`, `defaultRoundingMode`     | `divisionPrecision`, `roundingMode` (a string such as `'halfExpand'`)                   |
 | `Money()` (zero)                              | `zero()` or `Money(0)`                                                                  |
-| `Money(1999)` (minor units)                   | `fromMinor(1999)` or `Money('19.99')`; for `MGA` and `MRU`, see [JSON](#json)           |
+| `Money(1999)` (minor units)                   | `fromMinor(1999)` or `Money('19.99')`. **Silent:** `Money(1999)` is now $1,999.00       |
 | `Money('19.99')`                              | `Money('19.99')` (unchanged)                                                            |
 | `money.amount` (BigDecimal, minor units)      | `money.amount` (string, major units)                                                    |
 | `toNumber()`, `toDecimal()`, `toFractional()` | `money.amount`                                                                          |
@@ -176,8 +181,9 @@ them. Use `toJSON()` when you need plain data. Test runners' deep equality
 
 ## Comparison and coercion
 
-`compareTo()` is now `compare()`. Comparing money in different currencies
-throws instead of converting.
+`compareTo()` is now `compare()`. Ordering money in different currencies with
+`compare()`, `gt()`, `gte()`, `lt()` or `lte()` throws `CurrencyMismatchError`
+instead of converting; `equals()` returns `false`.
 
 v4 Money coerced to its formatted string, so `a < b` compared text and
 `a - b` gave `NaN` without complaint. In v5, coercing Money to a number throws
@@ -362,9 +368,19 @@ changes a few entries:
 
 Every currency is still a named export and part of `currencies`.
 
-`Currency.base` is now optional and defaults to 10. A custom base can only
-have 2 and 5 as prime factors. Custom currency objects are copied and frozen
-by the Mint, and their `isoCode` must equal the key they're registered under.
+Custom currencies are checked when the Mint is created, and an invalid one
+throws `InvalidCurrencyError`:
+
+- `isoCode` must be 1 to 16 letters, digits or underscores, so a v4 code such
+  as `'BTC-LN'` needs renaming, and it must equal the key it's registered
+  under.
+- `exponent` must be an integer from 0 to 18.
+- `base` is now optional and defaults to 10. A custom base must be an integer
+  from 2 to 1,000 with only 2 and 5 as prime factors.
+- One minor unit may need at most 100 decimal places, the most
+  `Intl.NumberFormat` can show.
+
+The Mint copies and freezes custom currency objects.
 
 ## Errors
 

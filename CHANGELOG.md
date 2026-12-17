@@ -12,15 +12,26 @@ once 5.0.0 is published.
 
 ### Breaking
 
-- Amounts are always major units: `Money(100)` is 100 dollars, not 100 cents.
-  Use `fromMinor()` for minor units.
+- **Silent change:** amounts are always major units, so `Money(1999)` is
+  $1,999.00, not $19.99, and nothing throws. Use `fromMinor()` for minor
+  units, and check every `Money(...)` call that passes a number or a string
+  without a decimal point (see the migration guide).
 - `money.amount` is an exact decimal string in major units instead of a
   bigdecimal.js object in minor units.
 - `toJSON()` returns Shopify's `MoneyV2` shape,
   `{ amount: '19.99', currencyCode: 'USD' }`, and `fromJSON()` reads it,
   requiring both fields.
-- Money in different currencies can't be added, subtracted or compared; it
-  throws `CurrencyMismatchError` instead of converting through the Mint.
+- Money in different currencies can't be added, subtracted or ordered with
+  `compare()`, `gt()`, `gte()`, `lt()` or `lte()`; it throws
+  `CurrencyMismatchError` instead of converting through the Mint. `equals()`
+  returns `false`.
+- `add()`, `subtract()` and `ratio()` throw `MintMismatchError` for Money from
+  Mints with a different `roundingMode`, `divisionPrecision` or
+  `defaultLocale`, the settings that change arithmetic, rounding and
+  formatting. v4 used the left operand's Mint whatever its settings. Mints
+  that agree on these settings mix; the result keeps the left operand's
+  Mint, whose currencies resolve later lookups such as `convert()`.
+  `equals()` and `compare()` work across any Mints.
 - `add()` and `subtract()` take Money only, not plain numbers.
 - `compareTo()` is now `compare()`, which returns exactly `-1`, `0` or `1`.
 - `multiply()` and `divide()` take numbers only; use `ratio()` to divide money
@@ -41,7 +52,9 @@ once 5.0.0 is published.
   `defaultPrecision` and `defaultRoundingMode` are now `divisionPrecision` and
   `roundingMode`. Rounding modes are strings named as in `Intl.NumberFormat`
   (`'halfExpand'`, `'halfEven'`, `'trunc'`, ...), and `'halfCeil'` and
-  `'halfFloor'` are new.
+  `'halfFloor'` are new. `RoundingMode` is now only the TypeScript type of
+  these strings: the bigdecimal.js enum is gone, so `RoundingMode.HALF_UP`
+  no longer compiles.
 - `divisionPrecision` defaults to 34 significant digits instead of 16, so
   `divide()` results that don't terminate keep more digits.
 - `Money()` with no amount throws instead of returning zero.
@@ -61,13 +74,18 @@ once 5.0.0 is published.
 - `MGA` and `MRU` now follow ISO 4217 (exponent 2, base 10). `ANG`, `BGN`,
   `HRK`, `SLL` and `ZWL` moved to the historical group, and `VED` is now the
   current Venezuelan bolívar digital. `XXX` moved to the non-standard group.
-- Custom currencies are checked when the Mint is created: `isoCode` must equal
-  the key it's registered under, `base` is optional (default 10) and may only
-  have 2 and 5 as prime factors, one minor unit may need at most 100 decimal
-  places (the most `Intl.NumberFormat` can show), and the Mint stores each
-  definition frozen, copying it unless it's already a frozen plain object.
-- Requires Node 22.12 or later. The package ships ESM and CommonJS through
-  `exports`; deep imports into `dist` aren't supported.
+- Custom currencies are checked when the Mint is created, and an invalid one
+  throws `InvalidCurrencyError`: `isoCode` must be 1 to 16 letters, digits or
+  underscores (so `'BTC-LN'` is rejected) and equal the key it's registered
+  under, `exponent` must be an integer from 0 to 18, `base` is optional
+  (default 10) and must be an integer from 2 to 1,000 with only 2 and 5 as
+  prime factors, and one minor unit may need at most 100 decimal places (the
+  most `Intl.NumberFormat` can show). The Mint stores each definition frozen,
+  copying it unless it's already a frozen plain object.
+- Requires Node 22.12 or later, or a browser with native `BigInt`, ES2022 and
+  `Intl.NumberFormat` v3: Chrome and Edge 106+, Firefox 116+, Safari 15.4+.
+  The package ships ESM and CommonJS through `exports`; deep imports into
+  `dist` aren't supported.
 
 ### Added
 
@@ -85,12 +103,8 @@ once 5.0.0 is published.
 - `MoneyError` and specific errors: `CurrencyMismatchError`,
   `MissingCurrencyError`, `InvalidAmountError`, `InvalidCurrencyError`,
   `InvalidRoundingModeError`, `InvalidAllocationError`, `DivisionByZeroError`,
-  `ResultTooLargeError` and `MintMismatchError`.
-- `add()`, `subtract()` and `ratio()` throw `MintMismatchError` for Money from
-  Mints with a different `roundingMode`, `divisionPrecision` or
-  `defaultLocale`, where v4 used the left operand's Mint, so the result
-  depended on operand order. Mints with the same settings mix freely, and
-  `equals()` and `compare()` work across any Mints.
+  `ResultTooLargeError` and `MintMismatchError`. A bad rounding mode, also
+  in format options, throws `InvalidRoundingModeError`.
 - The currency list is generated from the official ISO 4217 data, adding
   `XCG`, `SLE`, `ZWG`, `XAD` and the historical `VEF` and `MRO`. Every
   currency is a tree-shakeable named export. Codes ISO 4217 gives no minor
@@ -124,7 +138,8 @@ once 5.0.0 is published.
 - `mint.exchange`, `ExchangeStore`, `InMemoryExchangeStore`, `Rate`,
   `addRate` and `refreshRates`.
 - `initGlobalMint`, `MintMissingError` and `ExchangeMissingError`.
-- The `Big`, `BigDecimal` and `RoundingMode` re-exports from bigdecimal.js.
+- The `Big` and `BigDecimal` re-exports from bigdecimal.js, and the
+  `RoundingMode` enum (see Breaking).
 
 ### Fixed
 
