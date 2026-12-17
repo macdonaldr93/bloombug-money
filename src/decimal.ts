@@ -50,8 +50,17 @@ function parts(value: Decimal): DecimalValue {
 }
 
 export type Scalar = string | number | bigint;
+/** Intl.NumberFormat's rounding mode names, so one value serves round() and format(). */
 export type RoundingMode =
-  'up' | 'down' | 'ceiling' | 'floor' | 'halfUp' | 'halfDown' | 'halfEven';
+  | 'ceil'
+  | 'floor'
+  | 'expand'
+  | 'trunc'
+  | 'halfCeil'
+  | 'halfFloor'
+  | 'halfExpand'
+  | 'halfTrunc'
+  | 'halfEven';
 
 /**
  * Significant digits and rounding mode for divisions that may not terminate.
@@ -76,20 +85,24 @@ export const MAX_DIGITS = 1000;
 const DECIMAL = /^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,9}))?$/;
 
 const ROUNDING_MODES: readonly string[] = [
-  'up',
-  'down',
-  'ceiling',
+  'ceil',
   'floor',
-  'halfUp',
-  'halfDown',
+  'expand',
+  'trunc',
+  'halfCeil',
+  'halfFloor',
+  'halfExpand',
+  'halfTrunc',
   'halfEven',
 ];
 
+export function isRoundingMode(mode: unknown): mode is RoundingMode {
+  return typeof mode === 'string' && ROUNDING_MODES.includes(mode);
+}
+
 /** Returns `mode` if it is a RoundingMode, else throws InvalidRoundingModeError. */
 export function assertRoundingMode(mode: RoundingMode): RoundingMode {
-  if (typeof mode !== 'string' || !ROUNDING_MODES.includes(mode)) {
-    throw new InvalidRoundingModeError(mode);
-  }
+  if (!isRoundingMode(mode)) throw new InvalidRoundingModeError(mode);
   return mode;
 }
 
@@ -299,17 +312,21 @@ function awayFromZero(
   quotient: bigint
 ): boolean {
   switch (mode) {
-    case 'up':
-      return true;
-    case 'down':
-      return false;
-    case 'ceiling':
+    case 'ceil':
       return !negative;
     case 'floor':
       return negative;
-    case 'halfUp':
+    case 'expand':
+      return true;
+    case 'trunc':
+      return false;
+    case 'halfCeil':
+      return half > 0 || (half === 0 && !negative);
+    case 'halfFloor':
+      return half > 0 || (half === 0 && negative);
+    case 'halfExpand':
       return half >= 0;
-    case 'halfDown':
+    case 'halfTrunc':
       return half > 0;
     case 'halfEven':
       return half > 0 || (half === 0 && quotient % 2n !== 0n);

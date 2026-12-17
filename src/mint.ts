@@ -38,7 +38,7 @@ export interface MintConfig {
   defaultLocale?: string;
   /** Significant digits used by divide() and ratio(). Default 34. */
   precision?: number;
-  /** Mode for round(), divide(), ratio() and formatting. Default 'halfUp'. */
+  /** Mode for round(), divide(), ratio() and formatting. Default 'halfExpand'. */
   roundingMode?: RoundingMode;
 }
 
@@ -80,7 +80,7 @@ export class Mint {
     defaultCurrency,
     defaultLocale = 'en-US',
     precision = 34,
-    roundingMode = 'halfUp',
+    roundingMode = 'halfExpand',
   }: MintConfig) {
     if (!isObject(currencies) || Object.keys(currencies).length === 0) {
       throw new InvalidCurrencyError(undefined, 'needs at least one currency');

@@ -198,7 +198,7 @@ describe('errors', () => {
 
     it('describes anything else safely', () => {
       const fn = () => 0;
-      const toString = vi.fn(() => 'halfUp');
+      const toString = vi.fn(() => 'halfExpand');
       fn.toString = toString;
       expect(new InvalidRoundingModeError(fn).mode).toBe('function');
       expect(new InvalidRoundingModeError(fn).message).toBe(

@@ -193,22 +193,10 @@ export function amountFormatter(
     `${plain.format(amount as Intl.StringNumericLiteral)} ${currency}`;
 }
 
-type IntlRoundingMode = NonNullable<Intl.NumberFormatOptions['roundingMode']>;
-
-const INTL_ROUNDING_MODES: Record<RoundingMode, IntlRoundingMode> = {
-  up: 'expand',
-  down: 'trunc',
-  ceiling: 'ceil',
-  floor: 'floor',
-  halfUp: 'halfExpand',
-  halfDown: 'halfTrunc',
-  halfEven: 'halfEven',
-};
-
 /**
- * Fills in the display defaults: the Intl equivalent of `mode`, so displayed
- * digits are rounded the way round() would, and `signDisplay: 'negative'`, so
- * an amount that rounds to zero never shows as "-$0.00". Explicit options win.
+ * Fills in the display defaults: the Mint's rounding mode, so displayed digits
+ * are rounded the way round() would, and `signDisplay: 'negative'`, so an
+ * amount that rounds to zero never shows as "-$0.00". Explicit options win.
  */
 export function withDisplayDefaults(
   options: CurrencyFormatOptions | undefined,
@@ -216,25 +204,9 @@ export function withDisplayDefaults(
 ): CurrencyFormatOptions {
   return {
     ...options,
-    roundingMode: options?.roundingMode ?? INTL_ROUNDING_MODES[mode],
+    roundingMode: options?.roundingMode ?? mode,
     signDisplay: options?.signDisplay ?? 'negative',
   };
-}
-
-/**
- * The round() mode matching an Intl roundingMode, for pre-rounding amounts
- * whose minor unit Intl can't express. halfCeil and halfFloor depend on the
- * sign. Undefined for anything Intl itself would reject.
- */
-export function fromIntlRoundingMode(
-  mode: CurrencyFormatOptions['roundingMode'],
-  negative: boolean
-): RoundingMode | undefined {
-  if (mode === 'halfCeil') return negative ? 'halfDown' : 'halfUp';
-  if (mode === 'halfFloor') return negative ? 'halfUp' : 'halfDown';
-  return (Object.keys(INTL_ROUNDING_MODES) as RoundingMode[]).find(
-    (m) => INTL_ROUNDING_MODES[m] === mode
-  );
 }
 
 /** @internal Number of cached formatters, for tests. */

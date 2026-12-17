@@ -20,6 +20,7 @@ import {
   multiply,
   negate,
   parseDecimal,
+  isRoundingMode,
   parseRate,
   type RoundingMode,
   type Scalar,
@@ -39,7 +40,6 @@ import {
   formatWithoutOptions,
   formatWithOptions,
   formatMoney,
-  fromIntlRoundingMode,
   getFormatter,
   prepareFormat,
   withDisplayDefaults,
@@ -439,7 +439,7 @@ export function moneyFormatter(
 ): (money: Money) => string {
   const mode = mint.roundingMode;
   const prepared = prepareFormat(locales ?? mint.defaultLocale, options, mode);
-  const intlMode = prepared.options.roundingMode;
+  const displayMode = prepared.options.roundingMode;
   const byCurrency = new Map<
     Currency,
     { format: (amount: string) => string; decimal: boolean }
@@ -462,25 +462,23 @@ export function moneyFormatter(
       byCurrency.set(currency, entry);
     }
     return entry.format(
-      entry.decimal ? money.amount : roundForDisplay(money, intlMode, mode)
+      entry.decimal ? money.amount : roundForDisplay(money, displayMode, mode)
     );
   };
 }
 
 /**
- * The amount rounded to a whole minor unit with the display's Intl rounding
- * mode, for currencies whose minor unit Intl can't express (base 5, say).
+ * The amount rounded to a whole minor unit with the display's rounding mode,
+ * for currencies whose minor unit Intl can't express (base 5, say).
  * `fallback` is used for a mode Intl will reject anyway, so Intl's RangeError
  * is what the caller sees.
  */
 function roundForDisplay(
   money: Money,
-  intlMode: CurrencyFormatOptions['roundingMode'],
+  mode: CurrencyFormatOptions['roundingMode'],
   fallback: RoundingMode
 ): string {
-  return money.round(
-    fromIntlRoundingMode(intlMode, money.isNegative()) ?? fallback
-  ).amount;
+  return money.round(isRoundingMode(mode) ? mode : fallback).amount;
 }
 
 /** Returns the first smallest (`sign` -1) or largest (`sign` 1) Money in `list`. */

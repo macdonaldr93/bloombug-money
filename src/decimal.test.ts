@@ -190,7 +190,7 @@ describe('assertRoundingMode', () => {
 
   it('describes non-string modes by type without calling user code', () => {
     const mode = () => 0;
-    const toString = vi.fn(() => 'halfUp');
+    const toString = vi.fn(() => 'halfExpand');
     mode.toString = toString;
 
     expect(() => assertRoundingMode(mode as never)).toThrow(
@@ -329,125 +329,146 @@ describe('parseDecimal edge cases', () => {
 });
 
 describe('roundToScale', () => {
-  // Java's RoundingMode table, with the ±5.5, ±2.5 and ±1.6 ties and near-ties.
+  // Java's RoundingMode table plus halfCeil and halfFloor, with the ±5.5, ±2.5
+  // and ±1.6 ties and near-ties.
   const table: [string, Record<RoundingMode, string>][] = [
     [
       '5.5',
       {
-        up: '6',
-        down: '5',
-        ceiling: '6',
+        expand: '6',
+        trunc: '5',
+        ceil: '6',
         floor: '5',
-        halfUp: '6',
-        halfDown: '5',
+        halfExpand: '6',
+        halfTrunc: '5',
+        halfCeil: '6',
+        halfFloor: '5',
         halfEven: '6',
       },
     ],
     [
       '2.5',
       {
-        up: '3',
-        down: '2',
-        ceiling: '3',
+        expand: '3',
+        trunc: '2',
+        ceil: '3',
         floor: '2',
-        halfUp: '3',
-        halfDown: '2',
+        halfExpand: '3',
+        halfTrunc: '2',
+        halfCeil: '3',
+        halfFloor: '2',
         halfEven: '2',
       },
     ],
     [
       '1.6',
       {
-        up: '2',
-        down: '1',
-        ceiling: '2',
+        expand: '2',
+        trunc: '1',
+        ceil: '2',
         floor: '1',
-        halfUp: '2',
-        halfDown: '2',
+        halfExpand: '2',
+        halfTrunc: '2',
+        halfCeil: '2',
+        halfFloor: '2',
         halfEven: '2',
       },
     ],
     [
       '1.1',
       {
-        up: '2',
-        down: '1',
-        ceiling: '2',
+        expand: '2',
+        trunc: '1',
+        ceil: '2',
         floor: '1',
-        halfUp: '1',
-        halfDown: '1',
+        halfExpand: '1',
+        halfTrunc: '1',
+        halfCeil: '1',
+        halfFloor: '1',
         halfEven: '1',
       },
     ],
     [
       '0.5',
       {
-        up: '1',
-        down: '0',
-        ceiling: '1',
+        expand: '1',
+        trunc: '0',
+        ceil: '1',
         floor: '0',
-        halfUp: '1',
-        halfDown: '0',
+        halfExpand: '1',
+        halfTrunc: '0',
+        halfCeil: '1',
+        halfFloor: '0',
         halfEven: '0',
       },
     ],
     [
       '-0.5',
       {
-        up: '-1',
-        down: '0',
-        ceiling: '0',
+        expand: '-1',
+        trunc: '0',
+        ceil: '0',
         floor: '-1',
-        halfUp: '-1',
-        halfDown: '0',
+        halfExpand: '-1',
+        halfTrunc: '0',
+        halfCeil: '0',
+        halfFloor: '-1',
         halfEven: '0',
       },
     ],
     [
       '-1.1',
       {
-        up: '-2',
-        down: '-1',
-        ceiling: '-1',
+        expand: '-2',
+        trunc: '-1',
+        ceil: '-1',
         floor: '-2',
-        halfUp: '-1',
-        halfDown: '-1',
+        halfExpand: '-1',
+        halfTrunc: '-1',
+        halfCeil: '-1',
+        halfFloor: '-1',
         halfEven: '-1',
       },
     ],
     [
       '-1.6',
       {
-        up: '-2',
-        down: '-1',
-        ceiling: '-1',
+        expand: '-2',
+        trunc: '-1',
+        ceil: '-1',
         floor: '-2',
-        halfUp: '-2',
-        halfDown: '-2',
+        halfExpand: '-2',
+        halfTrunc: '-2',
+        halfCeil: '-2',
+        halfFloor: '-2',
         halfEven: '-2',
       },
     ],
     [
       '-2.5',
       {
-        up: '-3',
-        down: '-2',
-        ceiling: '-2',
+        expand: '-3',
+        trunc: '-2',
+        ceil: '-2',
         floor: '-3',
-        halfUp: '-3',
-        halfDown: '-2',
+        halfExpand: '-3',
+        halfTrunc: '-2',
+        halfCeil: '-2',
+        halfFloor: '-3',
         halfEven: '-2',
       },
     ],
     [
       '-5.5',
       {
-        up: '-6',
-        down: '-5',
-        ceiling: '-5',
+        expand: '-6',
+        trunc: '-5',
+        ceil: '-5',
         floor: '-6',
-        halfUp: '-6',
-        halfDown: '-5',
+        halfExpand: '-6',
+        halfTrunc: '-5',
+        halfCeil: '-5',
+        halfFloor: '-6',
         halfEven: '-6',
       },
     ],
@@ -465,11 +486,13 @@ describe('roundToScale', () => {
       '-0.12'
     );
     expect(toPlainString(roundToScale(d('0.135'), 2, 'halfEven'))).toBe('0.14');
-    expect(toPlainString(roundToScale(d('1250'), -2, 'halfDown'))).toBe('1200');
+    expect(toPlainString(roundToScale(d('1250'), -2, 'halfTrunc'))).toBe(
+      '1200'
+    );
   });
 
   it('pads to a larger scale without rounding', () => {
-    expect(decimalParts(roundToScale(d('1.5'), 3, 'down'))).toEqual({
+    expect(decimalParts(roundToScale(d('1.5'), 3, 'trunc'))).toEqual({
       coefficient: 1500n,
       scale: 3,
     });
@@ -489,13 +512,13 @@ describe('no negative zero', () => {
     ['-1 × 0', () => multiply(d('-1'), d('0'))],
     ['-(0)', () => negate(d('0'))],
     ['1.5 - 1.5', () => subtract(d('1.5'), d('1.50'))],
-    ['-0.4 rounded', () => roundToScale(d('-0.4'), 0, 'halfUp')],
-    ['-0.4 ceiling', () => roundToScale(d('-0.4'), 0, 'ceiling')],
+    ['-0.4 rounded', () => roundToScale(d('-0.4'), 0, 'halfExpand')],
+    ['-0.4 ceiling', () => roundToScale(d('-0.4'), 0, 'ceil')],
     [
       '-0 / 7',
       () => divide(d('-0'), d('7'), { precision: 34, roundingMode: 'floor' }),
     ],
-    ['-0.001 to minor', () => toMinorUnits(d('-0.001'), 10, 2, 'halfUp')],
+    ['-0.001 to minor', () => toMinorUnits(d('-0.001'), 10, 2, 'halfExpand')],
   ])('%s is plain zero', (_label, make) => {
     const value = make();
     expect(sign(value)).toBe(0);
@@ -509,7 +532,7 @@ describe('divide', () => {
     a: string,
     b: string,
     precision = 34,
-    mode: RoundingMode = 'halfUp'
+    mode: RoundingMode = 'halfExpand'
   ) => toPlainString(divide(d(a), d(b), { precision, roundingMode: mode }));
 
   it.each([
@@ -527,7 +550,7 @@ describe('divide', () => {
   it('keeps an exact quotient that needs more digits than the preferred scale', () => {
     expect(
       decimalParts(
-        divide(d('1'), d('1024'), { precision: 34, roundingMode: 'halfUp' })
+        divide(d('1'), d('1024'), { precision: 34, roundingMode: 'halfExpand' })
       )
     ).toEqual({
       coefficient: 9765625n,
@@ -538,13 +561,13 @@ describe('divide', () => {
   it('rounds a non-terminating quotient to exactly precision digits', () => {
     expect(quotient('1', '3')).toBe(`0.${'3'.repeat(34)}`);
     expect(quotient('2', '3', 5)).toBe('0.66667');
-    expect(quotient('2', '3', 5, 'down')).toBe('0.66666');
+    expect(quotient('2', '3', 5, 'trunc')).toBe('0.66666');
     expect(quotient('-2', '3', 5, 'floor')).toBe('-0.66667');
-    expect(quotient('-2', '3', 5, 'ceiling')).toBe('-0.66666');
+    expect(quotient('-2', '3', 5, 'ceil')).toBe('-0.66666');
     expect(quotient('100', '3', 1)).toBe('30');
     expect(
       decimalParts(
-        divide(d('100'), d('3'), { precision: 1, roundingMode: 'halfUp' })
+        divide(d('100'), d('3'), { precision: 1, roundingMode: 'halfExpand' })
       )
     ).toEqual({
       coefficient: 3n,
@@ -555,21 +578,26 @@ describe('divide', () => {
   it('carries 9s into a shorter result', () => {
     expect(quotient('9.95', '1', 2)).toBe('10');
     expect(quotient('-9.95', '1', 2)).toBe('-10');
-    expect(quotient('99999', '1.00001', 3, 'up')).toBe('100000');
+    expect(quotient('99999', '1.00001', 3, 'expand')).toBe('100000');
   });
 
-  it.each(['halfUp', 'halfDown', 'halfEven'] as const)(
-    'breaks exact ties with %s',
-    (mode) => {
-      const expected = {
-        halfUp: ['0.13', '-0.13'],
-        halfDown: ['0.12', '-0.12'],
-        halfEven: ['0.12', '-0.12'],
-      }[mode];
-      expect(quotient('0.25', '2', 2, mode)).toBe(expected[0]);
-      expect(quotient('-0.25', '2', 2, mode)).toBe(expected[1]);
-    }
-  );
+  it.each([
+    'halfExpand',
+    'halfTrunc',
+    'halfCeil',
+    'halfFloor',
+    'halfEven',
+  ] as const)('breaks exact ties with %s', (mode) => {
+    const expected = {
+      halfExpand: ['0.13', '-0.13'],
+      halfTrunc: ['0.12', '-0.12'],
+      halfCeil: ['0.13', '-0.12'],
+      halfFloor: ['0.12', '-0.13'],
+      halfEven: ['0.12', '-0.12'],
+    }[mode];
+    expect(quotient('0.25', '2', 2, mode)).toBe(expected[0]);
+    expect(quotient('-0.25', '2', 2, mode)).toBe(expected[1]);
+  });
 
   it.each([1, 2, 100, 999, 1000])(
     'gives %d digits at precision %d',
@@ -583,7 +611,7 @@ describe('divide', () => {
 
   it('is exact at precision 1000', () => {
     const third = toPlainString(
-      divide(d('2'), d('3'), { precision: 1000, roundingMode: 'halfUp' })
+      divide(d('2'), d('3'), { precision: 1000, roundingMode: 'halfExpand' })
     );
     expect(third).toBe(`0.${'6'.repeat(999)}7`);
   });
@@ -629,8 +657,8 @@ describe('minor units', () => {
   });
 
   it('rounds to whole minor units', () => {
-    expect(toBigInt(toMinorUnits(d('0.13'), 5, 1, 'halfUp'))).toBe(1n);
-    expect(toBigInt(toMinorUnits(d('-0.03'), 20, 1, 'halfUp'))).toBe(-1n);
+    expect(toBigInt(toMinorUnits(d('0.13'), 5, 1, 'halfExpand'))).toBe(1n);
+    expect(toBigInt(toMinorUnits(d('-0.03'), 20, 1, 'halfExpand'))).toBe(-1n);
     expect(toBigInt(toMinorUnits(d('-0.125'), 10, 2, 'halfEven'))).toBe(-12n);
   });
 

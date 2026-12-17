@@ -106,13 +106,13 @@ is safe. A Mint is frozen once created.
 
 ### Mint options
 
-| Option            | Default    | Meaning                                                            |
-| ----------------- | ---------- | ------------------------------------------------------------------ |
-| `currencies`      | (required) | The currencies this Mint knows, keyed by code.                     |
-| `defaultCurrency` | none       | Used when you leave the currency out. Must be one of `currencies`. |
-| `defaultLocale`   | `'en-US'`  | Used by `format()` when you don't pass a locale. A valid tag.      |
-| `roundingMode`    | `'halfUp'` | Used by `round()`, `divide()`, `ratio()` and display.              |
-| `precision`       | `34`       | Significant digits kept by `divide()` and `ratio()` (1 to 1000).   |
+| Option            | Default        | Meaning                                                            |
+| ----------------- | -------------- | ------------------------------------------------------------------ |
+| `currencies`      | (required)     | The currencies this Mint knows, keyed by code.                     |
+| `defaultCurrency` | none           | Used when you leave the currency out. Must be one of `currencies`. |
+| `defaultLocale`   | `'en-US'`      | Used by `format()` when you don't pass a locale. A valid tag.      |
+| `roundingMode`    | `'halfExpand'` | Used by `round()`, `divide()`, `ratio()` and display.              |
+| `precision`       | `34`           | Significant digits kept by `divide()` and `ratio()` (1 to 1000).   |
 
 Pass `currencies` (every built-in currency) if you'd rather not list them:
 
@@ -300,14 +300,16 @@ third.amount; // => '3.333333333333333333333333333333333'
 third.round().amount; // => '3.33'
 Money('1.005').round().amount; // => '1.01'
 Money('1.005').round('halfEven').amount; // => '1.00'
-Money('1.005').round('down').amount; // => '1.00'
+Money('1.005').round('trunc').amount; // => '1.00'
 Money('19.999').toMinor(); // throws InvalidAmountError
 Money('19.999').round().toMinor(); // => 2000n
 ```
 
-Rounding modes are `'halfUp'` (the default), `'halfDown'`, `'halfEven'`,
-`'up'` (away from zero), `'down'` (towards zero), `'ceiling'` and `'floor'`.
-Set the default with the Mint's `roundingMode` option.
+Rounding modes use the names of `Intl.NumberFormat`'s `roundingMode`:
+`'halfExpand'` (the default, ties away from zero), `'halfTrunc'` (ties towards
+zero), `'halfEven'`, `'halfCeil'`, `'halfFloor'`, `'expand'` (away from zero),
+`'trunc'` (towards zero), `'ceil'` and `'floor'`. Set the default with the
+Mint's `roundingMode` option; display formatting uses the same mode.
 
 ### Splitting and allocating
 
@@ -630,7 +632,7 @@ so one `instanceof` check catches them all.
 | -------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `InvalidAmountError`       | An amount, rate or `MoneyV2` object can't be read.                                                        |
 | `InvalidCurrencyError`     | A currency definition is invalid, or the Mint has no currencies. `currency` is the key.                   |
-| `InvalidRoundingModeError` | A rounding mode isn't one of the seven listed above. `mode` is the value given.                           |
+| `InvalidRoundingModeError` | A rounding mode isn't one of the nine listed above. `mode` is the value given.                            |
 | `InvalidAllocationError`   | Ratios or parts passed to `allocate` or `split` are unusable.                                             |
 | `CurrencyMismatchError`    | Two currencies were combined. `left` and `right` are the codes; `detail` is optional.                     |
 | `MissingCurrencyError`     | No currency was given and the Mint has no `defaultCurrency`, or a `MoneyV2` object has no `currencyCode`. |

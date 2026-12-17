@@ -409,7 +409,7 @@ describe('Money', () => {
     it.each<[string, string, string | undefined, string]>([
       ['10.005', 'USD', undefined, '10.01'],
       ['10.005', 'USD', 'halfEven', '10.00'],
-      ['-10.005', 'USD', 'halfUp', '-10.01'],
+      ['-10.005', 'USD', 'halfExpand', '-10.01'],
       ['1.5', 'JPY', undefined, '2'],
       ['1.0005', 'BHD', undefined, '1.001'],
       ['0.3', 'XB5', undefined, '0.4'],
@@ -427,15 +427,26 @@ describe('Money', () => {
     const row = (
       input: string,
       code: string,
-      [up, down, ceiling, floor, halfUp, halfDown, halfEven]: string[]
+      [expand, trunc, ceil, floor, halfExpand, halfTrunc, halfEven]: string[]
     ): Row => [
       input,
       code,
-      { up, down, ceiling, floor, halfUp, halfDown, halfEven },
+      {
+        expand,
+        trunc,
+        ceil,
+        floor,
+        halfExpand,
+        halfTrunc,
+        // Every input is negative: ties go towards zero or away from it.
+        halfCeil: halfTrunc,
+        halfFloor: halfExpand,
+        halfEven,
+      },
     ];
     // prettier-ignore
     const rows: Row[] = [
-      //                    up       down     ceiling  floor    halfUp   halfDown halfEven
+      //                    expand   trunc    ceil     floor    halfExpand halfTrunc halfEven
       row('-1.005', 'USD', ['-1.01', '-1.00', '-1.00', '-1.01', '-1.01', '-1.00', '-1.00']),
       row('-1.015', 'USD', ['-1.02', '-1.01', '-1.01', '-1.02', '-1.02', '-1.01', '-1.02']),
       row('-1.001', 'USD', ['-1.01', '-1.00', '-1.00', '-1.01', '-1.00', '-1.00', '-1.00']),
@@ -469,7 +480,7 @@ describe('Money', () => {
     });
 
     it('never produces negative zero', () => {
-      const zero = Money('-0.001', 'USD').round('down');
+      const zero = Money('-0.001', 'USD').round('trunc');
       expect(zero.amount).toBe('0.00');
       expect(zero.toMinor()).toBe(0n);
       expect(Object.is(Number(zero.toMinor()), -0)).toBe(false);

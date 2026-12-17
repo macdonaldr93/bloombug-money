@@ -33,7 +33,9 @@ once 5.0.0 is published.
   minor unit; call `round()` first. Only display formatting rounds on its own.
 - `new Mint()` needs `currencies`, and there is no implicit USD default.
   `defaultPrecision` and `defaultRoundingMode` are now `precision` and
-  `roundingMode`, and rounding modes are strings such as `'halfEven'`.
+  `roundingMode`. Rounding modes are strings named as in `Intl.NumberFormat`
+  (`'halfExpand'`, `'halfEven'`, `'trunc'`, ...), and `'halfCeil'` and
+  `'halfFloor'` are new.
 - `Money()` with no amount throws instead of returning zero.
 - `fromMinor()` rejects a number that isn't a safe integer with
   `InvalidAmountError`, since it may already have lost units; pass larger

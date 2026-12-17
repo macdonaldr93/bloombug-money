@@ -18,7 +18,7 @@ import { InvalidAmountError } from '../src/errors';
 
 /** [coefficient, scale], or the error thrown. */
 type Recorded = [string, number] | { error: string; tooLarge?: true };
-/** [down, up, ceiling, floor, halfUp, halfDown, halfEven]; see `byMode`. */
+/** [trunc, expand, ceil, floor, halfExpand, halfTrunc, halfEven]; see `byMode`. */
 type PerMode = [Recorded, ...(Recorded | 0 | 1 | -1)[]];
 type Raw = [string, number];
 type Input =
@@ -58,12 +58,12 @@ const vectors = JSON.parse(
 ) as Vectors;
 
 const MODES = [
-  'down',
-  'up',
-  'ceiling',
+  'trunc',
+  'expand',
+  'ceil',
   'floor',
-  'halfUp',
-  'halfDown',
+  'halfExpand',
+  'halfTrunc',
   'halfEven',
 ] as const satisfies readonly D.RoundingMode[];
 

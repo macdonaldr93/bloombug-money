@@ -18,7 +18,7 @@ strings. Mixing currencies throws. Conversion is something you ask for.
 | v4                                             | v5                                                                   |
 | ---------------------------------------------- | -------------------------------------------------------------------- |
 | `new Mint()`                                   | `new Mint({ currencies: { USD }, defaultCurrency: USD })`            |
-| `defaultPrecision`, `defaultRoundingMode`      | `precision`, `roundingMode` (a string such as `'halfEven'`)          |
+| `defaultPrecision`, `defaultRoundingMode`      | `precision`, `roundingMode` (a string such as `'halfExpand'`)        |
 | `Money()` (zero)                               | `zero()` or `Money(0)`                                               |
 | `Money(1999)` (minor units)                    | `fromMinor(1999)` or `Money('19.99')`                                |
 | `Money('19.99')`                               | `Money('19.99')` (unchanged)                                         |
@@ -54,9 +54,20 @@ Money('5').format(); // => '$5.00'
 ```
 
 `defaultPrecision` and `defaultRoundingMode` are now `precision` and
-`roundingMode`. The rounding mode is a string (`'up'`, `'down'`, `'ceiling'`,
-`'floor'`, `'halfUp'`, `'halfDown'` or `'halfEven'`) instead of a bigdecimal.js
-enum. `precision` only affects `divide()` and `ratio()`, and now defaults to
+`roundingMode`. The rounding mode is a string named as in
+`Intl.NumberFormat`'s `roundingMode` instead of a bigdecimal.js enum:
+
+| v4 `RoundingMode` | v5 `roundingMode`        |
+| ----------------- | ------------------------ |
+| `HALF_UP`         | `'halfExpand'` (default) |
+| `HALF_DOWN`       | `'halfTrunc'`            |
+| `HALF_EVEN`       | `'halfEven'`             |
+| `UP`              | `'expand'`               |
+| `DOWN`            | `'trunc'`                |
+| `CEILING`         | `'ceil'`                 |
+| `FLOOR`           | `'floor'`                |
+
+`'halfCeil'` and `'halfFloor'` are new. `precision` only affects `divide()` and `ratio()`, and now defaults to
 34 significant digits instead of 16. Everything else is exact.
 
 ```js
@@ -125,7 +136,7 @@ money.amount; // => '29.999'
 money.round().amount; // => '30.00'
 money.toMinor(); // throws InvalidAmountError
 money.round().toMinor(); // => 3000n
-money.round('down').toMinor(); // => 2999n
+money.round('trunc').toMinor(); // => 2999n
 Number(money.amount); // => 29.999
 ```
 

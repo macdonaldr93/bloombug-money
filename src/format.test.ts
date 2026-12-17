@@ -134,12 +134,14 @@ describe('Money#format', () => {
 
 describe('Money#format rounding', () => {
   const MODES: RoundingMode[] = [
-    'up',
-    'down',
-    'ceiling',
+    'expand',
+    'trunc',
+    'ceil',
     'floor',
-    'halfUp',
-    'halfDown',
+    'halfExpand',
+    'halfTrunc',
+    'halfCeil',
+    'halfFloor',
     'halfEven',
   ];
 
@@ -181,8 +183,8 @@ describe('Money#format rounding', () => {
   });
 
   it('keeps formatters for different rounding modes apart', () => {
-    const up = new Mint({ currencies: { USD }, roundingMode: 'up' });
-    const down = new Mint({ currencies: { USD }, roundingMode: 'down' });
+    const up = new Mint({ currencies: { USD }, roundingMode: 'expand' });
+    const down = new Mint({ currencies: { USD }, roundingMode: 'trunc' });
     expect(up.Money('0.121', 'USD').format()).toBe('$0.13');
     expect(down.Money('0.121', 'USD').format()).toBe('$0.12');
     expect(up.Money('1', 'USD').formatter()).not.toBe(
@@ -199,7 +201,7 @@ describe('Money#format non-decimal minor units', () => {
   const nd = new Mint({
     currencies: { XFV, XB5, XBT },
     defaultLocale: 'en-US',
-    roundingMode: 'halfUp',
+    roundingMode: 'halfExpand',
   });
   /** Just the number: drops the currency code and spacing. */
   const num = (s: string) => s.replace(/XFV|XB5|XBT|[^\d.,-]/g, '');
@@ -223,7 +225,7 @@ describe('Money#format non-decimal minor units', () => {
   });
 
   it("rounds with the Mint's mode, or options.roundingMode", () => {
-    const down = new Mint({ currencies: { XFV }, roundingMode: 'down' });
+    const down = new Mint({ currencies: { XFV }, roundingMode: 'trunc' });
     expect(num(down.Money('0.39', 'XFV').format())).toBe('0.2');
     expect(
       num(down.Money('0.39', 'XFV').format(undefined, { roundingMode: 'ceil' }))
@@ -586,12 +588,14 @@ describe('format() with a reused options object', () => {
 
 describe('format() fast path', () => {
   const MODES: RoundingMode[] = [
-    'up',
-    'down',
-    'ceiling',
+    'expand',
+    'trunc',
+    'ceil',
     'floor',
-    'halfUp',
-    'halfDown',
+    'halfExpand',
+    'halfTrunc',
+    'halfCeil',
+    'halfFloor',
     'halfEven',
   ];
   const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
@@ -689,7 +693,7 @@ describe('format() fast path', () => {
           RangeError
         );
         expect(() =>
-          formatWithoutOptions('1', locale, 'USD', 2, 'halfUp')
+          formatWithoutOptions('1', locale, 'USD', 2, 'halfExpand')
         ).toThrow(RangeError);
       }
     }
@@ -739,12 +743,14 @@ describe('Mint#formatter', () => {
   const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
   const XFV: Currency = { isoCode: 'XFV', exponent: 1, base: 5 };
   const MODES: RoundingMode[] = [
-    'up',
-    'down',
-    'ceiling',
+    'expand',
+    'trunc',
+    'ceil',
     'floor',
-    'halfUp',
-    'halfDown',
+    'halfExpand',
+    'halfTrunc',
+    'halfCeil',
+    'halfFloor',
     'halfEven',
   ];
   const LOCALES = [undefined, 'en-US', 'de-DE', ['fr-FR', 'en-US'], 'ja-JP'];

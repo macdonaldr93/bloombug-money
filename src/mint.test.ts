@@ -673,10 +673,10 @@ describe('Mint', () => {
       });
 
       it('accepts Money from another Mint with the same definition', () => {
-        const other = new Mint({ currencies: { USD }, roundingMode: 'down' });
+        const other = new Mint({ currencies: { USD }, roundingMode: 'trunc' });
         const total = mint.sum([usd('1'), other.Money('2', 'USD')]);
         expect(total.amount).toBe('3.00');
-        // the result belongs to this Mint: it rounds with halfUp
+        // the result belongs to this Mint: it rounds with halfExpand
         expect(
           mint
             .sum([other.Money('0.005', 'USD')])
