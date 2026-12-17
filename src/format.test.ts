@@ -21,6 +21,10 @@ const mint = new Mint({
 });
 const { Money } = mint;
 
+/** The text formatToParts() parts spell. */
+const text = (parts: Intl.NumberFormatPart[]) =>
+  parts.map((part) => part.value).join('');
+
 describe('Money#format', () => {
   it('formats with the Mint default locale', () => {
     expect(Money('19.99', 'USD').format()).toBe('$19.99');
@@ -117,7 +121,7 @@ describe('Money#format', () => {
       const m = Money('1', code);
       expect(() => m.format(options)).toThrow(new TypeError(message));
       expect(() => m.toLocaleString(options)).toThrow(new TypeError(message));
-      expect(() => m.formatter(options)).toThrow(new TypeError(message));
+      expect(() => m.formatToParts(options)).toThrow(new TypeError(message));
     });
 
     it('still accepts arrays, Intl.Locale objects and undefined', () => {
@@ -125,8 +129,8 @@ describe('Money#format', () => {
       expect(m.format(['en-US'])).toBe('$1.00');
       expect(m.format(new Intl.Locale('en-US') as never)).toBe('$1.00');
       expect(m.format(undefined)).toBe('$1.00');
-      expect(m.formatter(new Intl.Locale('en-US') as never)).toBe(
-        m.formatter('en-US')
+      expect(m.formatToParts(new Intl.Locale('en-US') as never)).toEqual(
+        m.formatToParts('en-US')
       );
     });
   });
@@ -165,7 +169,7 @@ describe('Money#format rounding', () => {
           ? `-$${rounded.slice(1)}`
           : `$${rounded}`;
         expect(m.format()).toBe(expected);
-        expect(m.formatter().format(amount as never)).toBe(expected);
+        expect(text(m.formatToParts())).toBe(expected);
       }
     );
 
@@ -187,9 +191,8 @@ describe('Money#format rounding', () => {
     const down = new Mint({ currencies: { USD }, roundingMode: 'trunc' });
     expect(up.Money('0.121', 'USD').format()).toBe('$0.13');
     expect(down.Money('0.121', 'USD').format()).toBe('$0.12');
-    expect(up.Money('1', 'USD').formatter()).not.toBe(
-      down.Money('1', 'USD').formatter()
-    );
+    expect(text(up.Money('0.121', 'USD').formatToParts())).toBe('$0.13');
+    expect(text(down.Money('0.121', 'USD').formatToParts())).toBe('$0.12');
   });
 });
 
@@ -221,7 +224,7 @@ describe('Money#format non-decimal minor units', () => {
     const m = nd.Money(amount, code);
     expect(num(m.format())).toBe(digits);
     expect(m.format()).toBe(m.round().format());
-    expect(m.formatter().format(m.round().amount as never)).toBe(m.format());
+    expect(text(m.formatToParts())).toBe(m.format());
   });
 
   it("rounds with the Mint's mode, or options.roundingMode", () => {
@@ -257,7 +260,7 @@ describe('Money#format negative zero', () => {
   it('never displays a negative zero', () => {
     expect(Money('-0.001', 'USD').format()).toBe('$0.00');
     expect(Money('-0.4', 'JPY').format()).toBe('¥0');
-    expect(Money('-0.001', 'USD').formatter().format('-0.001')).toBe('$0.00');
+    expect(text(Money('-0.001', 'USD').formatToParts())).toBe('$0.00');
     // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- testing template literal coercion
     expect(`${Money('-0.001', 'USD')}`).toBe('$0.00');
   });
@@ -276,7 +279,7 @@ describe('Money#format negative zero', () => {
     const m = Money('-0.001', 'USD');
     expect(m.format('en-US', { signDisplay: 'auto' })).toBe('-$0.00');
     expect(m.format('en-US', { signDisplay: 'auto' })).not.toBe(m.format());
-    expect(m.formatter('en-US', { signDisplay: 'auto' }).format('-0.001')).toBe(
+    expect(text(m.formatToParts('en-US', { signDisplay: 'auto' }))).toBe(
       '-$0.00'
     );
     expect(Money('1', 'USD').format('en-US', { signDisplay: 'always' })).toBe(
@@ -311,13 +314,45 @@ describe('Money#toLocaleString / toString', () => {
   });
 });
 
-describe('Money#formatter', () => {
-  it('returns a cached Intl.NumberFormat', () => {
-    const m = Money('19.99', 'USD');
-    const f = m.formatter();
-    expect(f).toBeInstanceOf(Intl.NumberFormat);
-    expect(f).toBe(m.formatter('en-US'));
-    expect(f.format(m.amount as Intl.StringNumericLiteral)).toBe('$19.99');
+describe('Money#formatToParts', () => {
+  it('returns the Intl parts of format()', () => {
+    const parts = Money('1234.5', 'USD').formatToParts();
+    expect(parts.map((part) => part.type)).toEqual([
+      'currency',
+      'integer',
+      'group',
+      'integer',
+      'decimal',
+      'fraction',
+    ]);
+    expect(text(parts)).toBe('$1,234.50');
+  });
+
+  it('applies locales and options like format()', () => {
+    const m = Money('1234.5', 'USD');
+    const options = { currencyDisplay: 'code' } as const;
+    expect(text(m.formatToParts('de-DE', options))).toBe(
+      m.format('de-DE', options)
+    );
+  });
+
+  it('rounds with the Mint mode, so display matches round()', () => {
+    expect(text(Money('29.999', 'USD').formatToParts())).toBe('$30.00');
+  });
+
+  it('ends with the code as a currency part when Intl cannot format it', () => {
+    const parts = Money('-1', 'POPS').formatToParts();
+    expect(parts.slice(-2)).toEqual([
+      { type: 'literal', value: ' ' },
+      { type: 'currency', value: 'POPS' },
+    ]);
+    expect(text(parts)).toBe('-1.00 POPS');
+  });
+
+  it('throws RangeError for an invalid locale tag', () => {
+    expect(() => Money('1', 'USD').formatToParts('not a locale!')).toThrow(
+      RangeError
+    );
   });
 });
 
@@ -651,6 +686,7 @@ describe('format() fast path', () => {
           // Twice each: the first call fills the caches, the second hits them.
           expect(outcome(() => m.format(locale))).toBe(slow);
           expect(outcome(() => m.format(locale))).toBe(slow);
+          expect(outcome(() => text(m.formatToParts(locale)))).toBe(slow);
         }
       }
     }
@@ -720,7 +756,7 @@ describe('format() fast path', () => {
     const before = localeTagMemoSize();
     const m = Money('1', 'USD');
     m.format(['en-x-arr'], {});
-    m.formatter(new Intl.Locale('en-x-obj') as unknown as string);
+    m.formatToParts(new Intl.Locale('en-x-obj') as unknown as string);
     expect(localeTagMemoSize()).toBe(before);
     m.format('en-x-str', {});
     expect(localeTagMemoSize()).toBe(Math.min(before + 1, 200));

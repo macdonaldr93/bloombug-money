@@ -264,7 +264,9 @@ describe('Money', () => {
       const m = odd.fromMinor(1, 'XBT');
       expect(m.amount).toBe('0.05');
       expect(m.format()).toMatch(/^XBT\s0\.05$/);
-      expect(m.formatter().resolvedOptions().maximumFractionDigits).toBe(2);
+      expect(
+        m.formatToParts().find((part) => part.type === 'fraction')?.value
+      ).toBe('05');
     });
 
     it('leaves base 10 and base 5 unchanged', () => {

@@ -251,7 +251,9 @@ Money('10').format({ currencyDisplay: 'code' }); // throws TypeError
 Formatting is now done from the exact decimal string, so large amounts keep
 every digit. Display rounds with the Mint's rounding mode, never shows
 `-$0.00`, and rounds currencies with a non-decimal `base` to a whole minor
-unit first.
+unit first. New in v5, `formatToParts(locales?, options?)` returns the
+same output as `Intl.NumberFormat` parts, and `mint.formatter()` builds a
+reusable function for formatting many amounts.
 
 ## JSON
 

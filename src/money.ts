@@ -40,7 +40,7 @@ import {
   formatWithoutOptions,
   formatWithOptions,
   formatMoney,
-  getFormatter,
+  formatMoneyToParts,
   prepareFormat,
   withDisplayDefaults,
 } from './format';
@@ -314,10 +314,26 @@ export class Money {
     ) {
       return formatWithOptions(this.amount, locale, code, places, given, opts);
     }
-    const amount = decimal
-      ? this.amount
-      : roundForDisplay(this, opts.roundingMode, mode);
-    return formatMoney(amount, locale, code, places, opts);
+    return formatMoney(this.#displayAmount(opts), locale, code, places, opts);
+  }
+
+  /**
+   * format() as Intl.NumberFormat parts, with the same defaults and rounding.
+   * Joining the parts' values gives format()'s output; for codes Intl can't
+   * format, the code is a final 'currency' part after a space literal.
+   */
+  formatToParts(
+    locales?: string | string[],
+    options?: CurrencyFormatOptions
+  ): Intl.NumberFormatPart[] {
+    const opts = withDisplayDefaults(options, this.#mint.roundingMode);
+    return formatMoneyToParts(
+      this.#displayAmount(opts),
+      locales ?? this.#mint.defaultLocale,
+      this.currency.isoCode,
+      decimalPlaces(this.currency),
+      opts
+    );
   }
 
   /** Same as format(). */
@@ -344,24 +360,6 @@ export class Money {
     throw new TypeError(NOT_A_NUMBER);
   }
 
-  /**
-   * The cached Intl.NumberFormat that format() would use, e.g. for formatToParts().
-   * For currencies whose minor unit isn't a power of ten, pass it round().amount
-   * to get format()'s output; format() does that rounding before calling it.
-   * Throws RangeError for codes Intl can't format.
-   */
-  formatter(
-    locales?: string | string[],
-    options?: CurrencyFormatOptions
-  ): Intl.NumberFormat {
-    return getFormatter(
-      locales ?? this.#mint.defaultLocale,
-      this.currency.isoCode,
-      decimalPlaces(this.currency),
-      withDisplayDefaults(options, this.#mint.roundingMode)
-    );
-  }
-
   /** Shows `Money { amount: '19.99', currencyCode: 'USD' }` in console.log() and util.inspect(). */
   [INSPECT](depth: number, options: object, inspect?: Inspect): string {
     if (depth < 0) return '[Money]';
@@ -374,6 +372,13 @@ export class Money {
   /** @internal This Money's Mint's currency for `to`, for registeredCurrency(). */
   [RESOLVE](to: Currency | string): Currency {
     return this.#mint.getCurrency(to);
+  }
+
+  /** The amount to display: rounded to a whole minor unit when Intl can't express it. */
+  #displayAmount(opts: CurrencyFormatOptions): string {
+    return minorUnitBase(this.currency) === 10
+      ? this.amount
+      : roundForDisplay(this, opts.roundingMode, this.#mint.roundingMode);
   }
 
   #withValue(value: Decimal, currency: Currency = this.currency): Money {

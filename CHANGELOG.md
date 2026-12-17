@@ -61,7 +61,7 @@ once 5.0.0 is published.
 - `allocate()` and `split()` with `roundRobin`, `roundRobinReverse` and
   `nearest` strategies.
 - `abs()`, `round()`, `ratio()`, `toMinor()`, `isPositive()`, `isNegative()`,
-  `formatter()`, and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.
+  `formatToParts()`, and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.
 - `MoneyError` and specific errors: `CurrencyMismatchError`,
   `MissingCurrencyError`, `InvalidAmountError`, `InvalidCurrencyError`,
   `InvalidRoundingModeError`, `InvalidAllocationError`, `DivisionByZeroError`

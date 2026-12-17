@@ -486,7 +486,7 @@ Money('10').format({ currencyDisplay: 'code' }); // throws TypeError
 
 Options always go second: pass `undefined` as the locale to use the Mint's
 default. An options object in the first position throws a `TypeError`, in
-`format()`, `toLocaleString()` and `formatter()` alike.
+`format()`, `toLocaleString()`, `formatToParts()` and `formatter()` alike.
 
 Options are `Intl.NumberFormat` options, minus `style` and `currency`. A few
 things are done for you:
@@ -498,21 +498,23 @@ things are done for you:
 - Negative zero is never shown: `Money('-0.001').format()` is `'$0.00'`, not
   `'-$0.00'`.
 
-`formatter(locales?, options?)` returns the cached `Intl.NumberFormat` that
-`format()` uses, for things like `formatToParts`. Pass it `money.amount`:
+`formatToParts(locales?, options?)` returns the `Intl.NumberFormat` parts of
+what `format()` shows, with the same defaults and rounding, for styling the
+symbol or digits separately:
 
 ```js
 import { Mint, USD } from '@bloombug/money';
 
 const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
 const price = Money('19.99');
-const parts = price.formatter().formatToParts(price.amount);
+const parts = price.formatToParts();
 
 parts.map((part) => part.type); // => ['currency', 'integer', 'decimal', 'fraction']
 ```
 
 Codes Intl can't format (anything that isn't three letters) render as the
-number followed by the code, like `'150 POINTS'`.
+number followed by the code, like `'150 POINTS'`; in `formatToParts()` the
+code is a final `currency` part after a space.
 
 ### Formatting many amounts
 

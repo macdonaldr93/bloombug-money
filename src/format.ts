@@ -71,15 +71,41 @@ export function formatMoney(
   places: number,
   options: CurrencyFormatOptions = {}
 ): string {
-  const tags = canonicalTags(locales);
   const value = amount as Intl.StringNumericLiteral;
-  if (WELL_FORMED_CURRENCY.test(currency)) {
-    return cachedFormatter(tags, currency, places, options, 'currency').format(
-      value
+  const nf = displayFormatter(
+    canonicalTags(locales),
+    currency,
+    places,
+    options
+  );
+  return WELL_FORMED_CURRENCY.test(currency)
+    ? nf.format(value)
+    : `${nf.format(value)} ${currency}`;
+}
+
+/** formatMoney() as Intl parts; the fallback code is a 'currency' part after a space. */
+export function formatMoneyToParts(
+  amount: string,
+  locales: Locales,
+  currency: string,
+  places: number,
+  options: CurrencyFormatOptions = {}
+): Intl.NumberFormatPart[] {
+  const value = amount as Intl.StringNumericLiteral;
+  const nf = displayFormatter(
+    canonicalTags(locales),
+    currency,
+    places,
+    options
+  );
+  const parts = nf.formatToParts(value);
+  if (!WELL_FORMED_CURRENCY.test(currency)) {
+    parts.push(
+      { type: 'literal', value: ' ' },
+      { type: 'currency', value: currency }
     );
   }
-  const plain = cachedFormatter(tags, currency, places, options, 'decimal');
-  return `${plain.format(value)} ${currency}`;
+  return parts;
 }
 
 /**
@@ -184,13 +210,12 @@ export function amountFormatter(
   places: number
 ): (amount: string) => string {
   const { tags, options } = prepared;
+  const nf = displayFormatter(tags, currency, places, options);
   if (WELL_FORMED_CURRENCY.test(currency)) {
-    const nf = cachedFormatter(tags, currency, places, options, 'currency');
     return (amount) => nf.format(amount as Intl.StringNumericLiteral);
   }
-  const plain = cachedFormatter(tags, currency, places, options, 'decimal');
   return (amount) =>
-    `${plain.format(amount as Intl.StringNumericLiteral)} ${currency}`;
+    `${nf.format(amount as Intl.StringNumericLiteral)} ${currency}`;
 }
 
 /**
@@ -256,6 +281,17 @@ function memo<T>(map: Map<string, T>, key: string, make: () => T): T {
     map.set(key, value);
   }
   return value;
+}
+
+/** The currency-style formatter, or a decimal one for codes Intl can't format. */
+function displayFormatter(
+  tags: readonly string[],
+  currency: string,
+  places: number,
+  options: CurrencyFormatOptions
+): Intl.NumberFormat {
+  const style = WELL_FORMED_CURRENCY.test(currency) ? 'currency' : 'decimal';
+  return cachedFormatter(tags, currency, places, options, style);
 }
 
 function cachedFormatter(
