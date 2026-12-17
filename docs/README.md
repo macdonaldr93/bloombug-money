@@ -33,7 +33,7 @@ dollar can't be split three ways without someone getting the extra cent.
 - **API-friendly.** Amounts are decimal strings in major units, the shape
   Shopify's `MoneyV2` uses and a `NUMERIC` database column returns, so values
   go from your API to your database to the browser untouched.
-- **Exact.** `0.10` plus `0.20` is `0.30`, always.
+- **Exact.** `'0.10'` plus `'0.20'` is `'0.30'`, always.
 - **Currency-safe.** Mixing currencies throws. Converting is something you ask
   for, with a rate.
 - **No hidden rounding.** Amounts round only when you call `round()`, or when
