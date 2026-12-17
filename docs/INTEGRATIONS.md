@@ -246,9 +246,11 @@ export default async function Page({ params }) {
   const product = await getProduct(params.id);
   return <Price price={product.price.toJSON()} />;
 }
+```
 
+```tsx no-run
 // app/products/[id]/price.tsx
-('use client');
+'use client';
 
 import type { MoneyV2 } from '@bloombug/money';
 import { mint } from '@/lib/money';
