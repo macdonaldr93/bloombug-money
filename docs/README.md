@@ -87,6 +87,24 @@ There are three pieces:
   Money it's called on. It isn't `Object.freeze`d, which would slow every
   operation, so don't write to its internal properties.
 
+### Compared with other libraries
+
+- **dinero.js** stores an integer amount in minor units with a currency and a
+  scale, so `'19.99'` from an API becomes `1999` at scale 2 on the way in and
+  goes back on the way out. It checks currencies and allocates, and leaves
+  locale formatting to you.
+- **currency.js** works on numbers and rounds every result to a fixed
+  precision, two decimals by default, so `19.99 × 1.13` is `22.59`. Values
+  carry no currency code, and formatting uses its own patterns, not locales.
+- **big.js** gives exact decimals, but has no currencies, allocation or
+  formatting.
+- **Plain numbers and `Intl`** are usually the fastest and need no library,
+  but are inexact, as shown above.
+
+This library keeps exact decimals in major units, so values match the
+strings APIs and databases use, with currencies, allocation and `Intl`
+formatting built in. See [Performance](PERFORMANCE.md) for speed and memory.
+
 ## Getting started
 
 ```js
@@ -538,6 +556,11 @@ Money('10').format(undefined, { currencyDisplay: 'code' }); // => 'USD 10.00'
 Money('10').format('en-US', { minimumFractionDigits: 0 }); // => '$10'
 Money('10').format({ currencyDisplay: 'code' }); // throws TypeError
 ```
+
+The samples show plain spaces, but `Intl` puts a no-break space (U+00A0) or a
+narrow no-break space (U+202F) in some output, such as `fr-FR`, `de-DE` and
+`currencyDisplay: 'code'`. In tests, compare with `format()` output or match
+`\s` rather than typing a space.
 
 Options always go second: pass `undefined` as the locale to use the Mint's
 default. An options object in the first position throws a `TypeError`, in
