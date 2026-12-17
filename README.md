@@ -71,4 +71,6 @@ are faster, and how to rerun the benchmarks.
   server-rendered apps
 - [Performance](./docs/PERFORMANCE.md): benchmarks against other money
   libraries
+- [React](./docs/REACT.md): components and hooks from
+  [@bloombug/react-money](https://github.com/macdonaldr93/bloombug-react-money)
 - [Examples](./examples)
