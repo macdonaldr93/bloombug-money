@@ -102,7 +102,8 @@ export class Mint {
         );
       }
       this.#byFoldedCode.set(folded, valid);
-      registry[key] = valid;
+      // Assignment would set the prototype for a '__proto__' key.
+      Object.defineProperty(registry, key, { value: valid, enumerable: true });
     }
     if (
       !Number.isInteger(divisionPrecision) ||

@@ -190,6 +190,22 @@ describe('untrusted currency codes', () => {
   });
 });
 
+describe('untrusted currency registries', () => {
+  it('registers a __proto__ key from JSON as an own currency', () => {
+    const mint = new Mint({
+      currencies: JSON.parse(
+        '{"__proto__":{"isoCode":"__proto__","exponent":2}}'
+      ) as Record<string, { isoCode: string; exponent: number }>,
+    });
+    expect(Object.keys(mint.currencies)).toEqual(['__proto__']);
+    expect(Object.getPrototypeOf(mint.currencies)).toBe(Object.prototype);
+    expect(mint.Money('1', '__proto__').toJSON()).toEqual({
+      amount: '1.00',
+      currencyCode: '__proto__',
+    });
+  });
+});
+
 describe('untrusted rate tables', () => {
   it('reads a __proto__ key from JSON as data, without polluting objects', () => {
     const table = JSON.parse(
