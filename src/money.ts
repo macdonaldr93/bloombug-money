@@ -135,29 +135,37 @@ export class Money {
       compare(this[VALUE], other[VALUE]) === 0
     );
   }
+
   /** Exactly -1, 0 or 1 (never -0), so it works with `===` and as a sort comparator. */
   compare(other: Money): -1 | 0 | 1 {
     this.#assertSameCurrency(other);
     return compare(this[VALUE], other[VALUE]);
   }
+
   gt(other: Money) {
     return this.compare(other) > 0;
   }
+
   gte(other: Money) {
     return this.compare(other) >= 0;
   }
+
   lt(other: Money) {
     return this.compare(other) < 0;
   }
+
   lte(other: Money) {
     return this.compare(other) <= 0;
   }
+
   isZero() {
     return isZero(this[VALUE]);
   }
+
   isPositive() {
     return sign(this[VALUE]) > 0;
   }
+
   isNegative() {
     return sign(this[VALUE]) < 0;
   }
@@ -167,18 +175,22 @@ export class Money {
     this.#assertSameCurrency(other);
     return this.#withValue(add(this[VALUE], other[VALUE]));
   }
+
   subtract(other: Money): Money {
     this.#assertSameCurrency(other);
     return this.#withValue(subtract(this[VALUE], other[VALUE]));
   }
+
   multiply(factor: Scalar): Money {
     return this.#withValue(multiply(this[VALUE], parseScalar(factor)));
   }
+
   divide(divisor: Scalar): Money {
     const d = parseScalar(divisor);
     if (isZero(d)) throw new DivisionByZeroError();
     return this.#withValue(divide(this[VALUE], d, this.#mint));
   }
+
   /** Ratio of two same-currency amounts as a plain decimal string. */
   ratio(other: Money): string {
     this.#assertSameCurrency(other);
@@ -188,9 +200,11 @@ export class Money {
       0
     );
   }
+
   negate(): Money {
     return this.#withValue(negate(this[VALUE]));
   }
+
   abs(): Money {
     return this.#withValue(abs(this[VALUE]));
   }
@@ -214,6 +228,7 @@ export class Money {
         this.#withValue(fromMinorUnits(minor, base, this.currency.exponent))
     );
   }
+
   /** Splits into `parts` equal shares, losing no minor units. Same rules as allocate(). */
   split(parts: number, options: AllocateOptions = {}): Money[] {
     if (!Number.isInteger(parts) || parts < 1 || parts > MAX_PARTS) {
@@ -235,6 +250,7 @@ export class Money {
     const minor = toMinorUnits(this[VALUE], base, exponent, mode);
     return this.#withValue(fromMinorUnits(minor, base, exponent));
   }
+
   /**
    * Integer minor units (cart.js / Liquid shape). Throws InvalidAmountError when the
    * amount has fractions of a minor unit: call round() first so the rounding is visible.
@@ -253,10 +269,12 @@ export class Money {
     }
     return minor;
   }
+
   /** The MoneyV2 shape, `{ amount, currencyCode }`; read it back with mint.fromJSON(). */
   toJSON(): MoneyV2 {
     return { amount: this.amount, currencyCode: this.currency.isoCode };
   }
+
   /** Converts with an explicit rate: units of `to` per one unit of this currency. */
   convert(to: Currency | string, rate: Scalar): Money {
     const target = this.#mint.toCurrency(to);
@@ -289,6 +307,7 @@ export class Money {
       : roundForDisplay(this, opts.roundingMode, mode);
     return formatMoney(amount, locale, code, places, opts);
   }
+
   /** Same as format(). */
   toLocaleString(
     locales?: string | string[],
@@ -296,19 +315,23 @@ export class Money {
   ): string {
     return this.format(locales, options);
   }
+
   /** format() with the Mint's defaultLocale, so String(money) and template literals read well. */
   toString(): string {
     return this.format();
   }
+
   /** Always throws: compare with compare(), gt(), lt() or equals() instead of `<`, `>` or `==`. */
   valueOf(): never {
     throw new TypeError(NOT_A_NUMBER);
   }
+
   /** Template literals and String() get toString(); numeric and default coercion throw like valueOf(). */
   [Symbol.toPrimitive](hint: 'string' | 'number' | 'default'): string {
     if (hint === 'string') return this.toString();
     throw new TypeError(NOT_A_NUMBER);
   }
+
   /**
    * The cached Intl.NumberFormat that format() would use, e.g. for formatToParts().
    * For currencies whose minor unit isn't a power of ten, pass it round().amount
