@@ -28,7 +28,7 @@ strings. Mixing currencies throws. Conversion is something you ask for.
 | `clone()`                                      | Not needed: Money is immutable                                                          |
 | `compareTo(other)`                             | `compare(other)`, which returns `-1`, `0` or `1`                                        |
 | `a < b`, `a == b`, `a + 0`                     | `a.lt(b)`, `a.equals(b)`; arithmetic methods                                            |
-| `'Total: ' + money`                            | `` `Total: ${money}` `` or `'Total: ' + money.toString()`                               |
+| `'Total: ' + money`, `` `${money}` ``          | `` `Total: ${money.format()}` ``; `toString()` is now `'19.99 USD'`                     |
 | `toJSON()` → `{ amount: 1999, currency }`      | `toJSON()` → `{ amount: '19.99', currencyCode: 'USD' }`                                 |
 | `a.add(moneyInOtherCurrency)`                  | Throws `CurrencyMismatchError`; convert first                                           |
 | `a.multiply(money)`, `a.divide(money)`         | `a.ratio(money)` for money ÷ money; `multiply`/`divide` take numbers                    |
@@ -165,7 +165,7 @@ a `TypeError`, so these fail loudly. Replace them with methods:
 | `a <= b`, `a >= b`  | `a.lte(b)`, `a.gte(b)` |
 | `a == b`, `a === b` | `a.equals(b)`          |
 | `a - b` in a sort   | `a.compare(b)`         |
-| `'' + money`        | `` `${money}` ``       |
+| `'' + money`        | `money.format()`       |
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -174,13 +174,17 @@ const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
 const prices = [Money('5'), Money('1.50'), Money('3')];
 
 prices.sort((a, b) => a.compare(b)).map((m) => m.amount); // => ['1.50', '3.00', '5.00']
-`Cheapest: ${prices[0]}`; // => 'Cheapest: $1.50'
+`Cheapest: ${prices[0].format()}`; // => 'Cheapest: $1.50'
+`Cheapest: ${prices[0]}`; // => 'Cheapest: 1.50 USD'
 prices[0] < prices[1]; // throws TypeError
 'Cheapest: ' + prices[0]; // throws TypeError
 ```
 
-Template literals and `String(money)` still work: they call `toString()`. The
-`+` operator doesn't, because it asks for a number first.
+v4's `toString()` returned `format()` in the Mint's default locale, such as
+`'$1.50'`. In v5 it returns the exact amount and code, `'1.50 USD'`, the same
+in every locale and never rounded. Template literals and `String(money)` call
+`toString()`, so call `format()` wherever text is shown to people. The `+`
+operator throws, because it asks for a number first.
 
 ## Arithmetic
 

@@ -248,14 +248,19 @@ coercing it to a number throws a `TypeError`. Use `compare`, `gt`, `gte`, `lt`,
 `String(money)` call `toString()`), but `'' + money` throws, because `+` asks
 for a number first.
 
+`toString()` is the exact amount and the currency code, the same in every
+locale and never rounded, so it suits logs and map keys. Use `format()` to show
+money to people.
+
 ```js
 import { Mint, USD } from '@bloombug/money';
 
 const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
 const total = Money('42');
 
-`Total: ${total}`; // => 'Total: $42.00'
-String(total); // => '$42.00'
+`Total: ${total}`; // => 'Total: 42.00 USD'
+String(Money('29.999')); // => '29.999 USD'
+total.format(); // => '$42.00'
 total > Money('1'); // throws TypeError
 'Total: ' + total; // throws TypeError
 ```
@@ -474,7 +479,8 @@ The target currency must be registered with the money's Mint.
 
 `format(locales?, options?)` uses `Intl.NumberFormat` and formats the exact
 decimal, so large amounts never lose digits to floats. `toLocaleString` is the
-same method, and `toString()` is `format()` with the Mint's default locale.
+same method. `toString()` isn't for display: it's the exact amount and code,
+such as `'42.00 USD'`.
 
 ```js
 import { Mint, CAD, EUR, USD } from '@bloombug/money';

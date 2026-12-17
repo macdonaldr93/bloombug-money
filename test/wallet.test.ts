@@ -25,31 +25,31 @@ describe('wallet', () => {
 
   it('adds and spends money across currencies', () => {
     let wallet = Money(0);
-    expect(wallet.toString()).toBe('$0.00');
+    expect(wallet.format()).toBe('$0.00');
 
     const payment1 = Money('10');
-    expect(payment1.toString()).toBe('$10.00');
+    expect(payment1.format()).toBe('$10.00');
 
     wallet = wallet.add(payment1);
-    expect(wallet.toString()).toBe('$10.00');
+    expect(wallet.format()).toBe('$10.00');
 
     const payment2 = Money('20', CAD);
-    expect(payment2.toString()).toBe('CA$20.00');
+    expect(payment2.format()).toBe('CA$20.00');
     const payment2InUsd = exchange.convert(payment2, USD);
     expect(payment2InUsd.amount).toBe('14.842');
-    expect(payment2InUsd.toString()).toBe('$14.84');
+    expect(payment2InUsd.format()).toBe('$14.84');
 
     wallet = wallet.add(payment2InUsd);
-    expect(wallet.toString()).toBe('$24.84');
+    expect(wallet.format()).toBe('$24.84');
 
     const spending = Money('1000', ISK);
-    expect(spending.toString()).toBe('ISK\u00a01,000');
+    expect(spending.format()).toBe('ISK\u00a01,000');
     const spendingInUsd = exchange.convert(spending, USD);
-    expect(spendingInUsd.toString()).toBe('$7.30');
+    expect(spendingInUsd.format()).toBe('$7.30');
 
     wallet = wallet.subtract(spendingInUsd);
     expect(wallet.amount).toBe('17.542');
-    expect(wallet.toString()).toBe('$17.54');
+    expect(wallet.format()).toBe('$17.54');
     expect(wallet.round().amount).toBe('17.54');
   });
 

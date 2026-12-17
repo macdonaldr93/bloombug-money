@@ -631,9 +631,9 @@ describe('Money', () => {
 
     it('converts to a string through template literals and String()', () => {
       // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- testing template literal coercion
-      expect(`${m}`).toBe('$19.99');
-      expect(String(m)).toBe('$19.99');
-      expect(m.toString()).toBe('$19.99');
+      expect(`${m}`).toBe('19.99 USD');
+      expect(String(m)).toBe('19.99 USD');
+      expect(m.toString()).toBe('19.99 USD');
     });
 
     it('still serialises, inspects and compares in tests', async () => {

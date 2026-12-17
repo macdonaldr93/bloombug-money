@@ -357,9 +357,12 @@ export class Money {
     return this.format(locales, options);
   }
 
-  /** format() with the Mint's defaultLocale, so String(money) and template literals read well. */
+  /**
+   * The exact amount and currency code, e.g. '1234.50 USD', for logs and
+   * keys: the same in every locale, never rounded. Use format() for display.
+   */
   toString(): string {
-    return this.format();
+    return `${this.amount} ${this.currency.isoCode}`;
   }
 
   /** Always throws: compare with compare(), gt(), lt() or equals() instead of `<`, `>` or `==`. */

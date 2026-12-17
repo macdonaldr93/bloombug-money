@@ -258,7 +258,6 @@ describe('Money#format rounding', () => {
     const m = even.Money('0.125', 'USD');
     expect(m.format()).toBe('$0.12');
     expect(m.format()).toBe(m.round().format());
-    expect(m.toString()).toBe('$0.12');
   });
 
   describe.each(MODES)('%s', (mode) => {
@@ -365,8 +364,6 @@ describe('Money#format negative zero', () => {
     expect(Money('-0.001', 'USD').format()).toBe('$0.00');
     expect(Money('-0.4', 'JPY').format()).toBe('¥0');
     expect(text(Money('-0.001', 'USD').formatToParts())).toBe('$0.00');
-    // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- testing template literal coercion
-    expect(`${Money('-0.001', 'USD')}`).toBe('$0.00');
   });
 
   it('still displays negative amounts', () => {
@@ -404,17 +401,34 @@ describe('Money#toLocaleString / toString', () => {
     expect(m.toLocaleString()).toBe('$19.99');
   });
 
+  it('toString is the exact amount and code, whatever the locale', () => {
+    const de = new Mint({ currencies: { USD }, defaultLocale: 'de-DE' });
+    expect(Money('1234.5', 'USD').toString()).toBe('1234.50 USD');
+    expect(de.Money('1234.5', 'USD').toString()).toBe('1234.50 USD');
+    expect(Money('29.999', 'USD').toString()).toBe('29.999 USD');
+    expect(Money('-0.001', 'USD').toString()).toBe('-0.001 USD');
+    expect(Money('1e25', 'USD').toString()).toBe(
+      '10000000000000000000000000.00 USD'
+    );
+  });
+
   it('String() and template literals use toString', () => {
     const m = Money('19.99', 'USD');
-    expect(m.toString()).toBe('$19.99');
-    expect(String(m)).toBe('$19.99');
+    expect(String(m)).toBe('19.99 USD');
     // eslint-disable-next-line @typescript-eslint/restrict-template-expressions -- testing template literal coercion
-    expect(`${m}`).toBe('$19.99');
+    expect(`${m}`).toBe('19.99 USD');
+  });
+
+  it('reads back through the amount and code it shows', () => {
+    for (const m of [Money('1234.5'), Money('1', 'POPS'), Money('-7', 'JPY')]) {
+      const [amount, code] = m.toString().split(' ');
+      expect(Money(amount, code).equals(m)).toBe(true);
+    }
   });
 
   it('never throws for a registered currency', () => {
     expect(String(Money('1', 'POPS'))).toBe('1.00 POPS');
-    expect(String(Money('1', 'BYR'))).toMatch(/^BYR\s1$/);
+    expect(String(Money('1', 'BYR'))).toBe('1 BYR');
   });
 });
 

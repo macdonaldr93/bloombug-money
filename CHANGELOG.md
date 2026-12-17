@@ -25,6 +25,9 @@ once 5.0.0 is published.
   by money. Money passed where an amount or factor belongs, as in
   `Money(money)`, `fromMinor(money)` or `multiply(money)`, throws `TypeError`.
 - Coercing Money to a number (`a < b`, `'' + money`) throws `TypeError`.
+- `toString()`, and so template literals and `String(money)`, return the exact
+  amount and code, such as `'1234.50 USD'`, instead of locale-formatted text.
+  Use `format()` for display.
 - `amount` and `currency` are read-only getters, so `Object.keys()`, spread
   and `structuredClone` don't copy them; use `toJSON()` for plain data.
   Assigning to them throws `TypeError` in strict mode.
