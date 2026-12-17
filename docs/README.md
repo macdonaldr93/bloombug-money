@@ -488,7 +488,12 @@ import { Mint, EUR, USD } from '@bloombug/money';
 const { Money } = new Mint({ currencies: { EUR, USD }, defaultCurrency: USD });
 
 Money('100').convert('EUR', '0.92').amount; // => '92.00'
+Money('100').convert('USD', '0.92').amount; // => '100.00'
 ```
+
+Converting to the money's own currency returns it unchanged and ignores the
+rate, so code that converts whatever currency it's given needs no special
+case. The rate must still be valid.
 
 To look rates up, use an `Exchange` with a `RateProvider`.
 `StaticRateProvider` is an in-memory table of `{ from: { to: rate } }`. Rates
@@ -521,7 +526,8 @@ exchange.convert(Money('5', 'CAD'), 'USD'); // throws UnknownRateError
 ```
 
 The converted amount isn't rounded; call `round()` when you need it settled.
-Converting to the same currency returns the money unchanged. Rates aren't
+Converting to the same currency returns the money unchanged without asking
+the provider for a rate. Rates aren't
 inverted for you: list both directions if you need both.
 
 ```js

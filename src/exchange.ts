@@ -73,7 +73,8 @@ export class Exchange {
   /**
    * Converts `money` to `to`, which `money`'s Mint must register
    * (UnknownCurrencyError or CurrencyMismatchError, before any rate lookup).
-   * Same-currency returns `money`; a missing rate throws UnknownRateError.
+   * Converting to `money`'s own currency returns it without asking the
+   * provider; a missing rate throws UnknownRateError.
    */
   convert(money: Money, to: Currency | string): Money {
     const target = registeredCurrency(money, to);

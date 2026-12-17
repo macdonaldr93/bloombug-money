@@ -278,7 +278,11 @@ export class Money {
     return { amount: this.amount, currencyCode: this.currency.isoCode };
   }
 
-  /** Converts with an explicit rate: units of `to` per one unit of this currency. */
+  /**
+   * Converts with an explicit rate: units of `to` per one unit of this
+   * currency. Converting to this Money's own currency returns it unchanged
+   * and ignores the rate, which must still be a valid rate.
+   */
   convert(to: Currency | string, rate: Scalar): Money {
     const target = this.#mint.getCurrency(to);
     const r = parseRate(rejectMoney(rate));
