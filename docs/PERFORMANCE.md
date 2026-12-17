@@ -212,7 +212,7 @@ collections. Three runs gave identical numbers.
 | big.js 7.0.1                                |        240 |
 | `number`                                    |         16 |
 | plain `{ amount, currencyCode }` object     |         40 |
-| a `Mint` with all ISO 4217 currencies       |     13,184 |
+| a `Mint` with all ISO 4217 currencies       |      9,477 |
 
 The input strings were allocated before measuring. A v5 `Money` builds its
 `amount` string the first time it's read and keeps it, which adds 24 bytes
