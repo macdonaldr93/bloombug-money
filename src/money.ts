@@ -1,4 +1,4 @@
-import { type AllocationStrategy, allocateMinor } from './allocate';
+import { type AllocationStrategy, allocateMinor, splitMinor } from './allocate';
 import {
   assertSameCurrency,
   type Currency,
@@ -236,9 +236,10 @@ export class Money {
         `parts must be an integer between 1 and ${MAX_PARTS}`
       );
     }
-    return this.allocate(
-      Array.from({ length: parts }, () => 1),
-      options
+    const currency = this[CURRENCY];
+    const base = minorUnitBase(currency);
+    return splitMinor(this.toMinor(), parts, options.strategy).map((minor) =>
+      this.#withValue(fromMinorUnits(minor, base, currency.exponent))
     );
   }
 

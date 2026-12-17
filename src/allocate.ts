@@ -61,6 +61,31 @@ export function allocateMinor(
   return negative ? shares.map((s) => -s) : shares;
 }
 
+/**
+ * allocateMinor() with `parts` equal weights, without the weights. Every
+ * share has the same remainder, so 'nearest' breaks the tie by index and
+ * matches 'roundRobin': the first `total % parts` shares get one more unit.
+ */
+export function splitMinor(
+  total: bigint,
+  parts: number,
+  strategy: AllocationStrategy = 'roundRobin'
+): bigint[] {
+  distributionOrder([], [], strategy); // throws for an unknown strategy
+  const negative = total < 0n;
+  const absTotal = negative ? -total : total;
+  const count = BigInt(parts);
+  const share = negative ? -(absTotal / count) : absTotal / count;
+  const bigger = negative ? share - 1n : share + 1n;
+  const leftover = Number(absTotal % count);
+  const first = strategy === 'roundRobinReverse' ? parts - leftover : 0;
+  const shares = new Array<bigint>(parts);
+  for (let i = 0; i < parts; i++) {
+    shares[i] = i >= first && i < first + leftover ? bigger : share;
+  }
+  return shares;
+}
+
 function distributionOrder(
   eligible: number[],
   remainders: bigint[],

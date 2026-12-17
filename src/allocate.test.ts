@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { type AllocationStrategy, allocateMinor } from './allocate';
+import fc from 'fast-check';
+import { type AllocationStrategy, allocateMinor, splitMinor } from './allocate';
 import { parseDecimal } from './decimal';
 import { InvalidAllocationError } from './errors';
 
@@ -131,5 +132,51 @@ describe('allocateMinor matches the plain decimal computation', () => {
         ),
       }))
     ).toEqual(cases);
+  });
+});
+
+describe('splitMinor', () => {
+  it.each(strategies)(
+    'matches allocateMinor with equal weights (%s)',
+    (strategy) => {
+      fc.assert(
+        fc.property(
+          fc.oneof(
+            fc.bigInt({ min: -1000n, max: 1000n }),
+            fc.bigInt({ min: -(10n ** 1000n), max: 10n ** 1000n })
+          ),
+          fc.integer({ min: 1, max: 40 }),
+          (total, parts) => {
+            expect(splitMinor(total, parts, strategy)).toEqual(
+              allocateMinor(total, w(...Array<number>(parts).fill(1)), strategy)
+            );
+          }
+        ),
+        { numRuns: 500 }
+      );
+    }
+  );
+
+  it.each<[bigint, number, AllocationStrategy | undefined, bigint[]]>([
+    [10000n, 3, undefined, [3334n, 3333n, 3333n]],
+    [10000n, 3, 'roundRobinReverse', [3333n, 3333n, 3334n]],
+    [10000n, 3, 'nearest', [3334n, 3333n, 3333n]],
+    [-10000n, 3, undefined, [-3334n, -3333n, -3333n]],
+    [-10000n, 3, 'roundRobinReverse', [-3333n, -3333n, -3334n]],
+    [-1n, 3, undefined, [-1n, 0n, 0n]],
+    [2n, 3, 'roundRobinReverse', [0n, 1n, 1n]],
+    [0n, 2, undefined, [0n, 0n]],
+    [7n, 1, undefined, [7n]],
+  ])('splits %s into %d (%s)', (total, parts, strategy, expected) => {
+    expect(splitMinor(total, parts, strategy)).toEqual(expected);
+  });
+
+  it('rejects an unknown strategy, even with nothing left over', () => {
+    expect(() => splitMinor(9n, 3, 'bogus' as never)).toThrow(
+      'Invalid allocation: unknown strategy "bogus"'
+    );
+    expect(() => splitMinor(9n, 3, null as never)).toThrow(
+      InvalidAllocationError
+    );
   });
 });

@@ -872,6 +872,33 @@ describe('Money', () => {
       ).toThrow(InvalidAllocationError);
     });
 
+    it('checks the amount before the strategy, as allocate() does', () => {
+      const options = { strategy: 'bogus' as never };
+      for (const split of [
+        () => Money('10.005', 'USD').split(3, options),
+        () => Money('10.005', 'USD').allocate([1, 1, 1], options),
+      ]) {
+        expect(split).toThrow(InvalidAmountError);
+      }
+    });
+
+    it.each<[string, string, number, string[]]>([
+      ['-100', 'USD', 3, ['-33.34', '-33.33', '-33.33']],
+      ['0.0005', 'CLF', 2, ['0.0003', '0.0002']],
+      ['-1', 'JPY', 2, ['-1', '0']],
+      ['1.4', 'XB5', 2, ['0.8', '0.6']],
+      ['19.99', 'USD', 1, ['19.99']],
+    ])(
+      'splits %s %s into %d like allocate()',
+      (input, code, parts, expected) => {
+        const m = Money(input, code);
+        expect(amounts(m.split(parts))).toEqual(expected);
+        expect(m.split(parts)).toEqual(
+          m.allocate(Array<number>(parts).fill(1))
+        );
+      }
+    );
+
     it('rejects invalid and Money ratios', () => {
       expect(() => Money('1', 'USD').allocate(['abc'])).toThrow(
         InvalidAmountError
