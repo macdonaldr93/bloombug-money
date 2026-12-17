@@ -329,6 +329,95 @@ describe('Mint', () => {
     });
   });
 
+  describe('currency code case', () => {
+    const mint = new Mint({ currencies });
+    const POINTS: Currency = Object.freeze({ isoCode: 'points', exponent: 0 });
+    const XpT: Currency = Object.freeze({ isoCode: 'XpT', exponent: 1 });
+
+    it('matches a registered code in any case', () => {
+      for (const code of ['usd', 'Usd', 'uSD', 'USD']) {
+        expect(mint.toCurrency(code)).toBe(USD);
+      }
+      expect(mint.Money('1', 'usd').currency).toBe(USD);
+      expect(mint.fromMinor(1999, 'usd').amount).toBe('19.99');
+      expect(mint.zero('cad').currency).toBe(CAD);
+      expect(mint.sum([], 'jpy').currency).toBe(JPY);
+      expect(mint.sum([mint.Money('1', 'USD')], 'usd').amount).toBe('1.00');
+    });
+
+    it('reads a lowercase MoneyV2 code and writes the registered spelling', () => {
+      const money = mint.fromMoneyV2({ amount: '1', currencyCode: 'usd' });
+      expect(money.currency).toBe(USD);
+      expect(money.toJSON()).toEqual({ amount: '1.00', currencyCode: 'USD' });
+      expect(mint.fromJSON({ amount: '5', currencyCode: 'jpy' }).currency).toBe(
+        JPY
+      );
+    });
+
+    it('accepts a defaultCurrency in any case', () => {
+      const m = new Mint({ currencies, defaultCurrency: 'usd' });
+      expect(m.defaultCurrency).toBe(USD);
+      expect(m.Money('1').currency).toBe(USD);
+    });
+
+    it('converts to a code in any case', () => {
+      const converted = mint.Money('2', 'USD').convert('cad', '1.5');
+      expect(converted.currency).toBe(CAD);
+      expect(converted.amount).toBe('3.00');
+    });
+
+    it('finds custom codes in any case and keeps their spelling', () => {
+      const custom = new Mint({ currencies: { points: POINTS, XpT } });
+      expect(custom.toCurrency('POINTS')).toBe(POINTS);
+      expect(custom.toCurrency('Points')).toBe(POINTS);
+      expect(custom.toCurrency('xpt')).toBe(XpT);
+      expect(custom.toCurrency('XPT')).toBe(XpT);
+      expect(custom.Money('3', 'POINTS').toJSON()).toEqual({
+        amount: '3',
+        currencyCode: 'points',
+      });
+    });
+
+    it('rejects codes that differ only in case', () => {
+      const error = thrown(
+        () =>
+          new Mint({
+            currencies: {
+              points: POINTS,
+              POINTS: { isoCode: 'POINTS', exponent: 2 },
+            },
+          })
+      );
+      expect(error).toBeInstanceOf(InvalidCurrencyError);
+      expect(error).toMatchObject({
+        currency: 'POINTS',
+        reason: "isoCode differs only in case from 'points'",
+      });
+    });
+
+    it('keeps the code as given in UnknownCurrencyError', () => {
+      const error = thrown(() => mint.Money('1', 'eur'));
+      expect(error).toBeInstanceOf(UnknownCurrencyError);
+      expect((error as UnknownCurrencyError).code).toBe('eur');
+    });
+
+    it('folds only ASCII letters', () => {
+      // 'ſ' (long s) uppercases to 'S' and 'ı' (dotless i) to 'I'.
+      expect(() => mint.toCurrency('uſd')).toThrow(UnknownCurrencyError);
+      const isk = new Mint({
+        currencies: { ISK: { isoCode: 'ISK', exponent: 0 } },
+      });
+      expect(() => isk.toCurrency('ısk')).toThrow(UnknownCurrencyError);
+      expect(isk.toCurrency('isk').isoCode).toBe('ISK');
+    });
+
+    it('matches currency objects by exact code, as before', () => {
+      expect(() => mint.toCurrency({ isoCode: 'usd', exponent: 2 })).toThrow(
+        UnknownCurrencyError
+      );
+    });
+  });
+
   describe('Money', () => {
     it('says that a missing amount is required', () => {
       const mint = new Mint({ currencies, defaultCurrency: USD });

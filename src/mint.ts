@@ -12,6 +12,7 @@ import {
   assertRoundingMode,
 } from './decimal';
 import {
+  CODE_PATTERN,
   describeInput,
   InvalidAmountError,
   InvalidCurrencyError,
@@ -71,6 +72,9 @@ export class Mint {
   readonly precision: number;
   readonly roundingMode: RoundingMode;
 
+  /** Registered currencies by uppercased isoCode, for codes given in another case. */
+  readonly #byFoldedCode = new Map<string, Currency>();
+
   constructor({
     currencies,
     defaultCurrency,
@@ -83,7 +87,18 @@ export class Mint {
     }
     const registry: Record<string, Currency> = {};
     for (const [key, currency] of Object.entries(currencies)) {
-      registry[key] = validateCurrency(key, currency);
+      const valid = validateCurrency(key, currency);
+      // isoCode matches CODE_PATTERN, so this uppercases ASCII letters only.
+      const folded = key.toUpperCase();
+      const clash = this.#byFoldedCode.get(folded);
+      if (clash) {
+        throw new InvalidCurrencyError(
+          key,
+          `isoCode differs only in case from '${clash.isoCode}'`
+        );
+      }
+      this.#byFoldedCode.set(folded, valid);
+      registry[key] = valid;
     }
     if (
       !Number.isInteger(precision) ||
@@ -238,8 +253,9 @@ export class Mint {
   ): ((money: Money) => string) => moneyFormatter(this, locales, options);
 
   /**
-   * Returns the registered currency for a code or currency object. An object
-   * must match the registered exponent and base, else CurrencyMismatchError.
+   * Returns the registered currency for a code or currency object. A code
+   * matches in any case ('usd' finds USD); an object must have the registered
+   * isoCode exactly and match its exponent and base, else CurrencyMismatchError.
    */
   readonly toCurrency = (currency: Currency | string): Currency => {
     const code =
@@ -248,11 +264,15 @@ export class Mint {
         : isObject(currency)
           ? currency.isoCode
           : undefined;
-    const found =
+    let found =
       typeof code === 'string' &&
       Object.prototype.hasOwnProperty.call(this.currencies, code)
         ? this.currencies[code]
         : undefined;
+    // Only plain codes fold: toUpperCase() maps some non-ASCII letters to ASCII.
+    if (!found && typeof currency === 'string' && CODE_PATTERN.test(currency)) {
+      found = this.#byFoldedCode.get(currency.toUpperCase());
+    }
     if (!found) throw new UnknownCurrencyError(code);
     if (typeof currency === 'object' && currency !== found) {
       assertSameUnits(found, currency);

@@ -81,6 +81,16 @@ describe('Money#format', () => {
     expect(Money('1234.5', 'POPS').format('de-DE')).toBe('1.234,50 POPS');
   });
 
+  it('formats a code given in another case with the registered spelling', () => {
+    expect(Money('19.99', 'usd').format()).toBe('$19.99');
+    expect(Money('1', 'pops').format()).toBe('1.00 POPS');
+    const points = new Mint({
+      currencies: { points: { isoCode: 'points', exponent: 0 } },
+    });
+    expect(points.Money('3', 'POINTS').format()).toBe('3 points');
+    expect(points.formatter()(points.Money('4', 'Points'))).toBe('4 points');
+  });
+
   it('formats historical codes Intl does not know', () => {
     expect(Money('100', 'BYR').format()).toMatch(/^BYR\s100$/);
   });

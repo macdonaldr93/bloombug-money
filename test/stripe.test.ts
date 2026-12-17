@@ -33,7 +33,7 @@ interface StripeAmount {
 }
 
 function fromStripe({ amount, currency }: StripeAmount): Money {
-  return mint.fromMinor(amount, currency.toUpperCase());
+  return mint.fromMinor(amount, currency);
 }
 
 /** Same as the toStripe() helper in docs/INTEGRATIONS.md. */
@@ -75,12 +75,20 @@ describe('reading Stripe amounts', () => {
     expect(jpy.format()).toBe('¥500');
   });
 
-  it('rejects the lowercase code Stripe sends unless it is uppercased', () => {
-    const error = thrown(() =>
-      mint.fromMinor(paymentIntentUsd.amount, paymentIntentUsd.currency)
+  it('reads the lowercase code Stripe sends as the registered currency', () => {
+    const money = mint.fromMinor(
+      paymentIntentUsd.amount,
+      paymentIntentUsd.currency
     );
+    expect(paymentIntentUsd.currency).toBe('usd');
+    expect(money.currency).toBe(USD);
+    expect(money.toJSON()).toEqual({ amount: '19.99', currencyCode: 'USD' });
+  });
+
+  it('reports an unregistered code as Stripe sent it', () => {
+    const error = thrown(() => fromStripe({ amount: 100, currency: 'xyz' }));
     expect(error).toBeInstanceOf(UnknownCurrencyError);
-    expect((error as UnknownCurrencyError).code).toBe('usd');
+    expect((error as UnknownCurrencyError).code).toBe('xyz');
   });
 
   it('reads the PaymentIntent inside a webhook event', () => {
@@ -285,7 +293,7 @@ describe('ISK, which Stripe writes with two decimals', () => {
 
     const kronur = mint.fromMinor(
       BigInt(paymentIntentIsk.amount) / 100n,
-      paymentIntentIsk.currency.toUpperCase()
+      paymentIntentIsk.currency
     );
     expect(kronur.currency).toBe(ISK);
     expect(kronur.amount).toBe('500');
