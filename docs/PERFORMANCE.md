@@ -7,18 +7,18 @@ and anyone can rerun them.
 
 ## Summary
 
-- **Formatting keeps up with `Intl.NumberFormat`.** A reusable
+- **A reusable formatter keeps up with `Intl.NumberFormat`.**
   `mint.formatter()` comes within 5% of a cached `Intl.NumberFormat` on a
-  plain number. `format()` matches big.js and is 1.6× faster than dinero.js
-  in en-US, and 2.1× faster than dinero.js in de-DE.
+  plain number. `format()` runs at about two-thirds of that speed in en-US; it
+  matches big.js and is 1.6× faster than dinero.js there, and 2.1× faster
+  than dinero.js in de-DE.
 - **A 50-line cart** (line totals, subtotal, tax, total, everything
   formatted) runs about 47,000 times a second, or 21 µs per cart: 1.1×
-  faster than big.js, 1.9× faster than dinero.js and 2.6× faster than
+  faster than big.js, 1.8–1.9× faster than dinero.js and 2.6× faster than
   currency.js. `formatter()` makes it 1.3× faster again.
-- **Parsing, `toMinor()` and `split()` beat dinero.js.** Parsing decimal
-  strings is 1.3× faster than dinero.js and 2.2× faster than big.js,
-  `toMinor()` matches dinero.js, and `split()` is 6× faster than dinero.js's
-  `allocate`.
+- **Parsing and `split()` beat dinero.js; `toMinor()` matches it.**
+  Parsing decimal strings is 1.3× faster than dinero.js and 2.2× faster than
+  big.js, and `split()` is 6× faster than dinero.js's `allocate`.
 - **`add()` and `multiply` beat the other libraries.** `add()` is 2.4× faster
   than big.js and about 6× faster than dinero.js, and `sum()` adds 1,000
   amounts in about 9 µs, 2.2× faster than chaining `add()`. `multiply` is
@@ -30,9 +30,9 @@ and anyone can rerun them.
 - **Each `Money` retains 128 bytes**, or 152 once its `amount` string has
   been read, against 230–270 for dinero.js, currency.js and big.js.
 
-Plain numbers with `Intl.NumberFormat` beat every library in almost every
-scenario, often by an order of magnitude, and got 9 of 1,000 roundings wrong
-in the multiply scenario.
+Plain numbers with `Intl.NumberFormat` are faster than v5 in every scenario
+but `split`, by 1.1× to 54×, and got 9 of 1,000 roundings wrong in the
+multiply scenario.
 
 ## Method
 
@@ -41,7 +41,7 @@ in the multiply scenario.
   `import`, not Vite's module runner, so library calls carry no extra
   wrapping.
 - **What ships:** `@bloombug/money` 5 is loaded from the built
-  `dist/index.js`, at commit `c34e461`.
+  `dist/index.js`, measured on the 5.0 release candidate.
 - **Inputs:** 1,000 fixed decimal strings from `0.00` to `99999.99`, and a
   fixed 50-line cart with quantities from 1 to 5. Most scenarios process all
   1,000 values per call, so 1,000 calls/s is a million operations a second.
@@ -219,12 +219,12 @@ The input strings were allocated before measuring. A v5 `Money` builds its
 for a typical price. A cache of 100,000 prices costs about 13 MB, or 15 MB
 once every amount has been read.
 
-## Where others are faster
+## Library by library
 
-- **Plain numbers** are 1.2–54× faster at everything except `split`, where
+- **Plain numbers** are 1.1–54× faster at everything except `split`, where
   v5 is 1.7× faster than the hand-rolled version, and formatting, where
-  `mint.formatter()` comes within 10% of them. They aren't exact: multiplying by 1.13 and
-  rounding with `Math.round` got 9 of 1,000 values wrong, all at a half cent.
+  `mint.formatter()` comes within 5% of them. They aren't exact: multiplying
+  by 1.13 and rounding with `Math.round` got 9 of 1,000 values wrong, all at a half cent.
   `95950.50 × 1.13` is `108424.065`, which as a float is
   `108424.06499999999`, so it rounds to `108424.06` instead of `108424.07`.
   Adding the 1,000 amounts gives `49840995.00000001` before `toFixed(2)`
@@ -264,9 +264,7 @@ For hot loops, two habits close most of the gap:
 
 - Use `mint.sum(list)` instead of chaining `add()`.
 - Create one `mint.formatter(locales, options)` and reuse it instead of
-  calling `format()` with options each time. If you do call `format()`,
-  pass the same options object rather than a new literal each time: it
-  then reuses its formatter and runs about twice as fast.
+  calling `format()` with options each time.
 
 ## Reproducing
 

@@ -59,7 +59,7 @@ Measured on an Apple M5 Pro with Node 24, against dinero.js, currency.js,
 big.js and plain numbers:
 
 - A 50-line cart (line totals, tax, total, all formatted) takes about 21 µs,
-  1.9× faster than dinero.js and 2.6× faster than currency.js.
+  1.8–1.9× faster than dinero.js and 2.6× faster than currency.js.
 - A reusable `mint.formatter()` is within 5% of a cached `Intl.NumberFormat`.
 - Parsing is 1.3× faster than dinero.js, `toMinor()` matches it, and
   `split()` is 6× faster than its `allocate`.
@@ -70,8 +70,8 @@ big.js and plain numbers:
 
 currency.js is 1.4–2.1× faster at division, comparison and `toMinor()`,
 because it works on floats and rounds every result. See
-[Performance](./docs/PERFORMANCE.md) for every scenario, where other
-libraries are faster, and how to rerun the benchmarks.
+[Performance](./docs/PERFORMANCE.md) for every scenario, a library-by-library
+comparison, and how to rerun the benchmarks.
 
 ## Docs
 
