@@ -896,6 +896,8 @@ error instanceof CurrencyMismatchError; // => true
 
 React components and hooks live in
 [@bloombug/react-money](https://github.com/macdonaldr93/bloombug-react-money).
+See [React](REACT.md) for getting started, server rendering and Server
+Components.
 
 ## Examples
 

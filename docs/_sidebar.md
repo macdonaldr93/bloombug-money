@@ -1,4 +1,5 @@
 - [Guide](/)
 - [Integrations](INTEGRATIONS.md)
+- [React](REACT.md)
 - [Upgrading from v4](MIGRATING-v5.md)
 - [Performance](PERFORMANCE.md)
