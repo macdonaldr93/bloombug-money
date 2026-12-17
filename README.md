@@ -1,5 +1,3 @@
-<img src="docs/logo.png" alt="" width="96" height="96">
-
 # @bloombug/money
 
 ![NPM](https://img.shields.io/npm/l/@bloombug/money)

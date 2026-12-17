@@ -1,5 +1,3 @@
-![@bloombug/money logo](logo.png ':size=120')
-
 # @bloombug/money
 
 > Exact, immutable money for JavaScript and TypeScript, with human- and API-friendly decimals
