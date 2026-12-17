@@ -668,6 +668,15 @@ describe('Mint', () => {
         expect(() => mint.sum('12' as never, 'USD')).toThrow(TypeError);
       });
 
+      it('rejects a list that is not iterable, or Money as the currency', () => {
+        const message = /take an iterable of Money/;
+        expect(() => mint.sum(null as never)).toThrow(message);
+        expect(() => mint.sum(usd('1') as never)).toThrow(message);
+        expect(() => mint.sum(usd('1') as never, usd('2') as never)).toThrow(
+          message
+        );
+      });
+
       it('accepts Money from another Mint with the same definition', () => {
         const other = new Mint({ currencies: { USD }, roundingMode: 'trunc' });
         const total = mint.sum([usd('1'), other.Money('2', 'USD')]);
@@ -757,6 +766,14 @@ describe('Mint', () => {
         expect(() => pick(1 as never)).toThrow(TypeError);
         expect(() => pick(usd('1'), 1 as never)).toThrow(TypeError);
         expect(() => mint[name](usd('1') as never)).toThrow(TypeError);
+      });
+
+      it('throws a clear TypeError for Money spread as arguments', () => {
+        const message = /take an iterable of Money/;
+        expect(() => mint[name](usd('1') as never, usd('2') as never)).toThrow(
+          message
+        );
+        expect(() => mint[name]({} as never)).toThrow(message);
       });
 
       it('returns Money of this Mint, also for Money from another Mint', () => {

@@ -260,8 +260,9 @@ total > Money('1'); // throws TypeError
 ### Totals, minimums and maximums
 
 The Mint has helpers for lists of money: `sum`, `min` and `max` take any
-iterable, such as an array, a `Set` or a generator. `sum` adds exactly. An
-empty list gives zero in the currency you pass (or the default currency).
+iterable, such as an array, a `Set` or a generator. `sum` adds exactly.
+`min([])` and `max([])` return zero, like `sum([])`, in the currency you pass
+or the default currency; with neither they throw `MissingCurrencyError`.
 
 ```js
 import { Mint, USD } from '@bloombug/money';
@@ -280,8 +281,9 @@ max(items).amount; // => '12.00'
 ```
 
 All items must share a currency, and match the currency you pass if you
-pass one. The result belongs to the Mint you called, so it uses that Mint's
-defaults even when the items came from another Mint.
+pass one. The result is a new Money of the Mint you called, so it uses that
+Mint's defaults even when the items came from another Mint; `min` and `max`
+don't return one of the items themselves.
 
 ## Rounding and allocation
 

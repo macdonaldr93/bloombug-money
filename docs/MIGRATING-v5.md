@@ -203,6 +203,8 @@ Money('30').divide(Money('2')); // throws TypeError
 
 New in v5: `abs()`, `round()`, `isPositive()`, `isNegative()`, `allocate()`,
 `split()` and the Mint helpers `zero()`, `sum()`, `min()` and `max()`.
+`min()` and `max()` take an iterable and return a new Money of the Mint they're
+called on, not one of the items.
 
 ## Exchange rates
 

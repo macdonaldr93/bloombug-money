@@ -387,37 +387,65 @@ export class Money {
   }
 }
 
-/** How aggregateMoney() combines the values in a list. */
-export type Aggregate = 'sum' | 'min' | 'max';
+/**
+ * Adds every Money in `list` into one Money of `mint`. Items must share a
+ * currency (and match `currency` when given); an empty list is
+ * `mint.zero(currency)`.
+ * @internal Not exported from the package; use mint.sum().
+ */
+export function sumMoney(
+  list: Iterable<Money>,
+  currency: Currency | undefined,
+  mint: Mint
+): Money {
+  let target = currency;
+  let total: Decimal | undefined;
+  for (const item of list) {
+    target = checkItem(item, target, mint);
+    const value = item[VALUE];
+    total = total === undefined ? value : assertWithinLimits(add(total, value));
+  }
+  return total === undefined || target === undefined
+    ? mint.zero(currency)
+    : createMoney(total, target, mint);
+}
 
 /**
- * The sum, smallest or largest of `list` as one Money of `mint`. Items must
- * share a currency (and match `currency` when given); an empty list is
- * `mint.zero(currency)`. Ties keep the first item's value.
- * @internal Not exported from the package; use mint.sum(), min() or max().
+ * The smallest (`sign` -1) or largest (`sign` 1) Money in `list`, as one
+ * Money of `mint`, with the same rules as sumMoney().
+ * @internal Not exported from the package; use mint.min() or mint.max().
  */
-export function aggregateMoney(
+export function extremeMoney(
   list: Iterable<Money>,
   currency: Currency | undefined,
   mint: Mint,
-  aggregate: Aggregate
+  sign: -1 | 1
 ): Money {
   let target = currency;
-  let result: Decimal | undefined;
+  let best: Decimal | undefined;
   for (const item of list) {
-    if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
-    target ??= mint.getCurrency(item.currency);
-    assertSameCurrency(target, item.currency);
+    target = checkItem(item, target, mint);
     const value = item[VALUE];
-    if (result === undefined) result = value;
-    else if (aggregate === 'sum')
-      result = assertWithinLimits(add(result, value));
-    else if (compare(value, result) === (aggregate === 'min' ? -1 : 1)) {
-      result = value;
-    }
+    if (best === undefined || compare(value, best) === sign) best = value;
   }
-  if (result === undefined || target === undefined) return mint.zero(currency);
-  return createMoney(result, target, mint);
+  return best === undefined || target === undefined
+    ? mint.zero(currency)
+    : createMoney(best, target, mint);
+}
+
+/**
+ * Throws unless `item` is Money in `target`; returns `target`, or the
+ * Mint's currency for `item` when there is no target yet.
+ */
+function checkItem(
+  item: unknown,
+  target: Currency | undefined,
+  mint: Mint
+): Currency {
+  if (!(item instanceof Money)) throw new TypeError('Expected a Money value');
+  const currency = target ?? mint.getCurrency(item.currency);
+  assertSameCurrency(currency, item.currency);
+  return currency;
 }
 
 /**

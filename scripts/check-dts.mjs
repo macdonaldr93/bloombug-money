@@ -6,15 +6,16 @@ import { pathToFileURL } from 'node:url';
 import { FILES, TYPE_ONLY_CLASSES, valueExports } from './fix-dts.mjs';
 
 const INTERNAL_NAMES = [
-  'aggregateMoney',
   'createMoney',
   'describeInput',
+  'extremeMoney',
   'formatterCacheSize',
   'getFormatter',
   'localeTagMemoSize',
   'parseScalar',
   'registeredCurrency',
   'resolveCurrency',
+  'sumMoney',
 ];
 
 /**
