@@ -1,7 +1,6 @@
-import { Big, RoundingMode } from 'bigdecimal.js';
-import fc from 'fast-check';
+import { readFileSync } from 'node:fs';
 import { type AllocationStrategy, allocateMinor } from './allocate';
-import { type Decimal, parseDecimal, sign, toPlainString } from './decimal';
+import { parseDecimal } from './decimal';
 import { InvalidAllocationError } from './errors';
 
 const w = (...values: (string | number)[]) =>
@@ -93,69 +92,44 @@ describe('allocateMinor', () => {
   });
 });
 
-/** The straightforward decimal version on bigdecimal.js: floor each exact share at 40 digits. */
-function referenceAllocate(
-  total: bigint,
-  weights: Decimal[],
-  strategy: AllocationStrategy
-): bigint[] {
-  const ratios = weights.map((x) => Big(toPlainString(x)));
-  const sum = ratios.reduce((a, b) => a.add(b), Big(0));
-  const negative = total < 0n;
-  const absTotal = Big(negative ? -total : total);
-  const exact = ratios.map((x) =>
-    absTotal.multiply(x).divide(sum, 40, RoundingMode.DOWN)
-  );
-  const shares = exact.map((e) => e.setScale(0, RoundingMode.DOWN).toBigInt());
-  const remainders = exact.map((e, i) => e.subtract(Big(shares[i])));
-  let leftover = absTotal.toBigInt() - shares.reduce((a, b) => a + b, 0n);
-  const eligible = ratios
-    .map((_, i) => i)
-    .filter((i) => ratios[i].signum() > 0);
-  const order =
-    strategy === 'roundRobin'
-      ? eligible
-      : strategy === 'roundRobinReverse'
-        ? [...eligible].reverse()
-        : [...eligible].sort((a, b) => {
-            const order = remainders[b].compareTo(remainders[a]);
-            return order !== 0 ? order : a - b;
-          });
-  for (const i of order) {
-    if (leftover === 0n) break;
-    shares[i] += 1n;
-    leftover -= 1n;
+/**
+ * Shares recorded from the straightforward decimal computation on an
+ * independent decimal implementation (floor each exact share at 40 digits,
+ * leftovers in strategy order), for totals up to 10^20 and up to 12 weights
+ * with up to 60 digits at scales from -1000 to 1000, plus nearest near-ties
+ * whose remainders agree to 5–60 digits. Never regenerate them from
+ * allocateMinor's own output.
+ */
+const allocationVectors = (
+  JSON.parse(
+    readFileSync(
+      new URL('../test/fixtures/decimal-vectors.json', import.meta.url),
+      'utf8'
+    )
+  ) as {
+    allocate: [
+      total: string,
+      weights: string[],
+      shares: Record<AllocationStrategy, string[]>,
+    ][];
   }
-  return negative ? shares.map((x) => -x) : shares;
-}
+).allocate;
 
 describe('allocateMinor matches the plain decimal computation', () => {
-  const weight = fc
-    .tuple(
-      fc.oneof(
-        fc.bigInt({ min: 0n, max: 1000n }),
-        fc.bigInt({ min: 0n, max: 10n ** 60n })
-      ),
-      fc.oneof(
-        fc.integer({ min: -3, max: 8 }),
-        fc.integer({ min: -1000, max: 1000 })
-      )
-    )
-    .map(([c, e]) => parseDecimal(`${c}e${e}`));
-  it('for weights at mixed scales in every strategy', () => {
-    fc.assert(
-      fc.property(
-        fc.bigInt({ min: -(10n ** 20n), max: 10n ** 20n }),
-        fc.array(weight, { minLength: 1, maxLength: 12 }),
-        fc.constantFrom(...strategies),
-        (total, weights, strategy) => {
-          fc.pre(weights.some((x) => sign(x) > 0));
-          expect(allocateMinor(total, weights, strategy)).toEqual(
-            referenceAllocate(total, weights, strategy)
-          );
-        }
-      ),
-      { numRuns: 1000 }
-    );
+  it.each(strategies)('for weights at mixed scales (%s)', (strategy) => {
+    expect(allocationVectors.length).toBeGreaterThan(0);
+    const cases = allocationVectors.map(([total, weights, shares]) => ({
+      total,
+      weights,
+      shares: shares[strategy],
+    }));
+    expect(
+      cases.map((c) => ({
+        ...c,
+        shares: allocateMinor(BigInt(c.total), w(...c.weights), strategy).map(
+          String
+        ),
+      }))
+    ).toEqual(cases);
   });
 });

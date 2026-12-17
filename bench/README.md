@@ -52,8 +52,8 @@ The libraries:
 
 - `@bloombug/money` 5, from `dist/`, plus rows for `mint.sum()` and
   `mint.formatter()`.
-- `@bloombug/money` 4.1.0, installed under the alias `money-v4`. It uses the
-  `bigdecimal.js` already in this repo's `node_modules`.
+- `@bloombug/money` 4.1.0, installed under the alias `money-v4`, with its own
+  `bigdecimal.js` dependency.
 - `dinero.js` 2.0.2 with its number calculator and with its bigint one.
 - `currency.js` 2.0.4.
 - `big.js` 7.0.1, with `Intl.NumberFormat` for formatting.

@@ -57,7 +57,6 @@
     "currencies:check": "node scripts/generate-currencies.mjs --check",
     "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build",
     "check:package": "publint --pack npm && attw --pack . --profile node16",
-    "test:oracle": "vitest run --mode oracle test/decimal-oracle.test.ts",
     "bench": "npm run build && vitest bench --run --config vitest.bench.config.ts",
     "bench:memory": "npm run build && node --expose-gc bench/memory.ts"
   },
@@ -71,7 +70,6 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
     "big.js": "7.0.1",
-    "bigdecimal.js": "1.7.2",
     "currency.js": "2.0.4",
     "dinero.js": "2.0.2",
     "eslint": "10.17.0",

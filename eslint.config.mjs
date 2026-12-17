@@ -39,9 +39,8 @@ export default defineConfig(
   },
   {
     // All decimal arithmetic goes through src/decimal.ts, which is native.
+    // bigdecimal.js is still installed for the v4 benchmark, so keep it out.
     files: ['src/**/*.ts', 'test/**/*.ts'],
-    // ...except the differential tests that check it against bigdecimal.js.
-    ignores: ['test/decimal-oracle.test.ts', 'src/allocate.test.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -50,7 +49,7 @@ export default defineConfig(
             {
               name: 'bigdecimal.js',
               message:
-                'bigdecimal.js is a dev-only test oracle; use src/decimal.ts.',
+                'bigdecimal.js is only here for the v4 benchmark; use src/decimal.ts.',
             },
           ],
         },
@@ -76,7 +75,7 @@ export default defineConfig(
       // Property tests assert through fast-check, which throws on a failing run.
       'vitest/expect-expect': [
         'error',
-        { assertFunctionNames: ['expect', 'fc.assert'] },
+        { assertFunctionNames: ['expect', 'expectVectors', 'fc.assert'] },
       ],
     },
   },

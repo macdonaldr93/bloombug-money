@@ -683,5 +683,4 @@ React components and hooks live in
 **@bloombug/money** is inspired by Shopify's
 [money gem](https://github.com/Shopify/money), Ruby's
 [money gem](https://github.com/RubyMoney/money) and
-[Dinero.js](https://github.com/dinerojs/dinero.js). Its decimal arithmetic
-is tested against [bigdecimal.js](https://github.com/srknzl/bigdecimal.js).
+[Dinero.js](https://github.com/dinerojs/dinero.js).

@@ -3,3 +3,4 @@ coverage
 docs/index.html
 package-lock.json
 src/currencies/iso-4217.ts
+test/fixtures/decimal-vectors.json

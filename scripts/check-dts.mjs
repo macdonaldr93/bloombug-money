@@ -1,5 +1,5 @@
-// Fails if the built type declarations leak internals: a bigdecimal.js import
-// or a name marked @internal in the source.
+// Fails if the built type declarations leak internals: a name marked
+// @internal in the source.
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -21,7 +21,6 @@ const INTERNAL_NAMES = [
  */
 export function findLeaks(text) {
   const leaks = [];
-  if (/\bbigdecimal\.js\b/.test(text)) leaks.push('references bigdecimal.js');
   if (text.includes('@internal')) leaks.push('contains an @internal comment');
   for (const name of INTERNAL_NAMES) {
     if (new RegExp(`\\b${name}\\b`).test(text)) {
