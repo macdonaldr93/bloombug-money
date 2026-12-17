@@ -374,6 +374,37 @@ shares.map((m) => m.amount); // => ['33.33', '33.33', '33.34']
 Ratios must not be negative or all zero, and there must be at least one;
 otherwise `InvalidAllocationError` is thrown.
 
+### Limits
+
+Sizes are capped so hostile or runaway input can't use unbounded time or
+memory:
+
+- An amount, factor or rate string is at most 1,100 characters, with at most
+  1,000 digits and at most 1,000 decimal places (or a positive
+  exponent up to 1,000). Past that it throws `InvalidAmountError`.
+- A result, or a stored amount once padded to its currency's decimal places,
+  may have twice that: 2,000 digits and 2,000 decimal places. Past that it
+  throws `ResultTooLargeError`.
+- `split()` and `allocate()` take at most 100,000 parts.
+- Custom currencies need an `exponent` from 0 to 18 and a `base` from 2 to
+  1,000.
+
+Exact multiplication adds the factor's decimal places every time, so
+compounding without rounding grows each step. Multiplying by `'1.000137'`
+adds six places a step and throws `ResultTooLargeError` after 333 steps.
+Round between steps:
+
+```js
+import { Mint, USD } from '@bloombug/money';
+
+const { Money } = new Mint({ currencies: { USD }, defaultCurrency: USD });
+let balance = Money('1000');
+
+for (let day = 0; day < 365; day++)
+  balance = balance.multiply('1.000137').round();
+balance.amount; // => '1051.10'
+```
+
 ## Converting currencies
 
 Conversion is always explicit. With a rate in hand, call `convert`. The rate is
