@@ -11,7 +11,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        node: [22, 24]
+        node: [22, 24, 26]
         os: [ubuntu-latest]
         include:
           - node: 22
@@ -35,5 +35,5 @@ jobs:
       - run: npm run check:package
       - name: Run the getting-started example against the build
         working-directory: examples/getting-started
-        run: npm install --no-audit --no-fund && node main.js
+        run: npm install --no-audit --no-fund --ignore-scripts && node main.js
       - run: npm run size
