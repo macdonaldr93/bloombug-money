@@ -1,18 +1,7 @@
+import { Big, RoundingMode } from 'bigdecimal.js';
 import fc from 'fast-check';
 import { type AllocationStrategy, allocateMinor } from './allocate';
-import {
-  add,
-  cmp,
-  type Decimal,
-  divToScale,
-  fromBigInt,
-  mul,
-  parseDecimal,
-  roundToScale,
-  sign,
-  sub,
-  toBigInt,
-} from './decimal';
+import { type Decimal, parseDecimal, sign, toPlainString } from './decimal';
 import { InvalidAllocationError } from './errors';
 
 const w = (...values: (string | number)[]) =>
@@ -104,29 +93,32 @@ describe('allocateMinor', () => {
   });
 });
 
-/** The straightforward decimal version: floor each exact share at 40 digits. */
+/** The straightforward decimal version on bigdecimal.js: floor each exact share at 40 digits. */
 function referenceAllocate(
   total: bigint,
   weights: Decimal[],
   strategy: AllocationStrategy
 ): bigint[] {
-  const sum = weights.reduce(add, fromBigInt(0n));
+  const ratios = weights.map((x) => Big(toPlainString(x)));
+  const sum = ratios.reduce((a, b) => a.add(b), Big(0));
   const negative = total < 0n;
-  const absTotal = fromBigInt(negative ? -total : total);
-  const exact = weights.map((x) =>
-    divToScale(mul(absTotal, x), sum, 40, 'down')
+  const absTotal = Big(negative ? -total : total);
+  const exact = ratios.map((x) =>
+    absTotal.multiply(x).divide(sum, 40, RoundingMode.DOWN)
   );
-  const shares = exact.map((e) => toBigInt(roundToScale(e, 0, 'down')));
-  const remainders = exact.map((e, i) => sub(e, fromBigInt(shares[i])));
-  let leftover = toBigInt(absTotal) - shares.reduce((a, b) => a + b, 0n);
-  const eligible = weights.map((_, i) => i).filter((i) => sign(weights[i]) > 0);
+  const shares = exact.map((e) => e.setScale(0, RoundingMode.DOWN).toBigInt());
+  const remainders = exact.map((e, i) => e.subtract(Big(shares[i])));
+  let leftover = absTotal.toBigInt() - shares.reduce((a, b) => a + b, 0n);
+  const eligible = ratios
+    .map((_, i) => i)
+    .filter((i) => ratios[i].signum() > 0);
   const order =
     strategy === 'roundRobin'
       ? eligible
       : strategy === 'roundRobinReverse'
         ? [...eligible].reverse()
         : [...eligible].sort((a, b) => {
-            const order = cmp(remainders[b], remainders[a]);
+            const order = remainders[b].compareTo(remainders[a]);
             return order !== 0 ? order : a - b;
           });
   for (const i of order) {

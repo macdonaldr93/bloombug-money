@@ -1,4 +1,5 @@
 import {
+  alignedCoefficients,
   checkRoundingMode,
   cmp,
   type Decimal,
@@ -27,6 +28,19 @@ import {
 } from './errors';
 
 const d = (input: string): Decimal => parseDecimal(input);
+
+describe('alignedCoefficients', () => {
+  it('brings every coefficient to the largest scale', () => {
+    expect(
+      alignedCoefficients([d('1.5'), d('2'), d('0.25'), d('3e2')])
+    ).toEqual([150n, 200n, 25n, 30000n]);
+  });
+
+  it('keeps zero and a single value as they are', () => {
+    expect(alignedCoefficients([d('0'), d('1.10')])).toEqual([0n, 110n]);
+    expect(alignedCoefficients([d('-7.5')])).toEqual([-75n]);
+  });
+});
 
 describe('cmp', () => {
   it.each([

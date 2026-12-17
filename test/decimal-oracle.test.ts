@@ -366,18 +366,6 @@ describe('decimal.ts matches bigdecimal.js', { timeout }, () => {
     expect(both.map(([native]) => native)).toEqual(both.map(([, big]) => big));
   });
 
-  it('divToScale in every mode', () => {
-    fc.assert(
-      fc.property(divisionPair, scale, mode, ([x, y], s, m) => {
-        fc.pre(oracle.parse(y).signum() !== 0);
-        sameDecimal(
-          () => D.divToScale(D.parseDecimal(x), D.parseDecimal(y), s, m),
-          () => oracle.parse(x).divide(oracle.parse(y), s, BIG_MODES[m])
-        );
-      })
-    );
-  });
-
   it('toMinorUnits and exactMinorUnits', () => {
     fc.assert(
       fc.property(decimalString, base, exponent, mode, (x, b, e, m) => {
@@ -525,19 +513,6 @@ describe(
                 bigOf(b),
                 new MathContext(p, BIG_MODES[m])
               )
-          );
-        }),
-        limitRuns(500)
-      );
-    });
-
-    it('divToScale in every mode', () => {
-      fc.assert(
-        fc.property(raw, raw, bigScale, mode, (a, b, s, m) => {
-          fc.pre(b[0] !== 0n);
-          sameDecimal(
-            () => D.divToScale(fromRaw(a), fromRaw(b), s, m),
-            () => bigOf(a).divide(bigOf(b), s, BIG_MODES[m])
           );
         }),
         limitRuns(500)

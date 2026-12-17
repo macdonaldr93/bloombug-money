@@ -311,18 +311,6 @@ export function roundToScale(
   return decimal(divideRounded(value.coefficient, divisor, mode), scale);
 }
 
-/** Divides, rounding to `scale` decimal places. */
-export function divToScale(
-  a: Decimal,
-  b: Decimal,
-  scale: number,
-  mode: RoundingMode
-): Decimal {
-  checkRoundingMode(mode);
-  const [n, d] = quotientTerms(parts(a), parts(b), scale);
-  return decimal(divideRounded(n, d, mode), scale);
-}
-
 /**
  * Divides, rounding to `context.precision` significant digits.
  *
@@ -417,6 +405,29 @@ export function isZero(a: Decimal): boolean {
 export function isInteger(a: Decimal): boolean {
   const { coefficient, scale } = parts(a);
   return scale <= 0 || coefficient % pow10(scale) === 0n;
+}
+
+/**
+ * The coefficients of `values` brought to the largest scale among them, so
+ * they are integers in the same ratio as the values. Each distinct power of
+ * ten is computed once, so many values at mixed scales don't recompute
+ * thousand-digit powers.
+ */
+export function alignedCoefficients(values: readonly Decimal[]): bigint[] {
+  const all = values.map(parts);
+  let scale = -Infinity;
+  for (const value of all) if (value.scale > scale) scale = value.scale;
+  const powers = new Map<number, bigint>();
+  return all.map(({ coefficient, scale: own }) => {
+    const shift = scale - own;
+    if (shift === 0 || coefficient === 0n) return coefficient;
+    let power = powers.get(shift);
+    if (power === undefined) {
+      power = pow10(shift);
+      powers.set(shift, power);
+    }
+    return coefficient * power;
+  });
 }
 
 // ── integers

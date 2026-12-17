@@ -1,4 +1,4 @@
-import { type Decimal, decimalParts } from './decimal';
+import { alignedCoefficients, type Decimal } from './decimal';
 import { describeInput, InvalidAllocationError } from './errors';
 
 export type AllocationStrategy = 'roundRobin' | 'roundRobinReverse' | 'nearest';
@@ -10,10 +10,9 @@ const SHARE_UNIT = 10n ** 40n;
  * Splits an integer number of minor units by relative weights without losing or inventing units.
  * Each share is floored; leftover units go one at a time to non-zero-weight parts in strategy order.
  *
- * Works on integers: every weight is brought to the largest weight scale, with
- * each distinct power of ten computed once, so many weights at mixed scales
- * don't recompute thousand-digit powers. Share i is then total·c_i / Σc,
- * floored at 40 decimal places, exactly as the decimal division would be.
+ * Works on integers: with the weights as aligned coefficients c, share i is
+ * total·c_i / Σc, floored at 40 decimal places, exactly as the decimal
+ * division would be.
  */
 export function allocateMinor(
   total: bigint,
@@ -21,25 +20,10 @@ export function allocateMinor(
   strategy: AllocationStrategy = 'roundRobin'
 ): bigint[] {
   if (weights.length === 0) throw new InvalidAllocationError('no ratios given');
-  const parts = weights.map(decimalParts);
-  let scale = parts[0].scale;
-  for (const part of parts) {
-    if (part.coefficient < 0n) {
-      throw new InvalidAllocationError('ratios must not be negative');
-    }
-    if (part.scale > scale) scale = part.scale;
+  const coefficients = alignedCoefficients(weights);
+  if (coefficients.some((c) => c < 0n)) {
+    throw new InvalidAllocationError('ratios must not be negative');
   }
-  const powers = new Map<number, bigint>();
-  const coefficients = parts.map(({ coefficient, scale: own }) => {
-    const shift = scale - own;
-    if (shift === 0 || coefficient === 0n) return coefficient;
-    let power = powers.get(shift);
-    if (power === undefined) {
-      power = 10n ** BigInt(shift);
-      powers.set(shift, power);
-    }
-    return coefficient * power;
-  });
   const sum = coefficients.reduce((a, b) => a + b, 0n);
   if (sum === 0n) {
     throw new InvalidAllocationError('ratios must not all be zero');

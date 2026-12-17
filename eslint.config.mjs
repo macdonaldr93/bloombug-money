@@ -39,8 +39,8 @@ export default defineConfig(
   {
     // All decimal arithmetic goes through src/decimal.ts, which is native.
     files: ['src/**/*.ts', 'test/**/*.ts'],
-    // ...except the differential test that checks it against bigdecimal.js.
-    ignores: ['test/decimal-oracle.test.ts'],
+    // ...except the differential tests that check it against bigdecimal.js.
+    ignores: ['test/decimal-oracle.test.ts', 'src/allocate.test.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
