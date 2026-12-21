@@ -1,5 +1,6 @@
 // Smoke-tests the build through the package's own exports map: imports the
-// ESM entry, requires the CommonJS entry, and runs a small scenario in each.
+// ESM entry, requires the CommonJS entry, bundles the package for browsers,
+// and runs a small scenario in each.
 // Then checks the dual-package hazard: where Node can require() ES modules,
 // require() and import must share one copy of the library; elsewhere each
 // still loads its own build. When require(esm) is on, it reruns itself with
@@ -9,6 +10,7 @@
    JSON.parse(), import() and require() return any; the JSDoc casts type them. */
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -38,6 +40,9 @@ if (missing.length > 0) {
   smoke(cjs);
   console.log('require() OK');
 
+  smoke(await bundled());
+  console.log('Bundled for browsers OK');
+
   if (process.features.require_module) {
     // The "module-sync" condition sends require() to the ESM build too.
     assert.ok(cjs.Mint === esm.Mint, 'require() and import loaded two copies');
@@ -61,6 +66,28 @@ if (missing.length > 0) {
     assert.throws(() => one.add(two), /Money from another copy/);
     console.log('require() falls back to the CommonJS build');
   }
+}
+
+/**
+ * The package as a browser bundler resolves it, bundled and minified the way
+ * an app would ship it.
+ * @returns {Promise<Library>}
+ */
+async function bundled() {
+  const result = await build({
+    stdin: { contents: `export * from '${pkg.name}';`, resolveDir: root },
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    platform: 'browser',
+    write: false,
+    logLevel: 'error',
+  });
+  const code = Buffer.from(result.outputFiles[0].contents).toString('base64');
+  const library = /** @type {Library} */ (
+    await import(`data:text/javascript;base64,${code}`)
+  );
+  return library;
 }
 
 /**
