@@ -55,6 +55,15 @@ describe('errors', () => {
     expect(Object.keys(error)).toStrictEqual(['name', ...fields]);
   });
 
+  it('describes a code or mode that is not a string without quoting it', () => {
+    const currency = new InvalidCurrencyError(42, 'bad');
+    expect(currency.code).toBe('42');
+    expect(currency.message).toBe('Invalid currency definition for 42: bad');
+    const mode = new InvalidRoundingModeError(42);
+    expect(mode.mode).toBe('number');
+    expect(mode.message).toBe('Unknown rounding mode number');
+  });
+
   it('formats messages', () => {
     expect(new CurrencyMismatchError('USD', 'CAD').message).toBe(
       'Cannot combine USD with CAD. Convert one of them first.'
