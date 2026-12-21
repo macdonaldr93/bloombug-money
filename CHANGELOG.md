@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [5.1.1] - 2026-12-20
 
 ### Added
 
@@ -199,7 +199,7 @@ once 5.0.0 is published.
 - `isMoney` is safe to call with `null` and primitives.
 - Examples and docs no longer show operations mutating Money.
 
-[Unreleased]: https://github.com/macdonaldr93/bloombug-money/compare/v5.1.0...HEAD
+[5.1.1]: https://github.com/macdonaldr93/bloombug-money/compare/v5.1.0...v5.1.1
 [5.1.0]: https://github.com/macdonaldr93/bloombug-money/compare/v5.0.1...v5.1.0
 [5.0.1]: https://github.com/macdonaldr93/bloombug-money/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/macdonaldr93/bloombug-money/compare/v4.1.1...v5.0.0
