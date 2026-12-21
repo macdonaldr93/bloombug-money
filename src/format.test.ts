@@ -722,6 +722,39 @@ describe('format() with a reused options object', () => {
     }
   });
 
+  it('makes a new formatter when anything differs from the last call', () => {
+    const USD6 = { ...USD, exponent: 6 };
+    const six = new Mint({ currencies: { USD: USD6 }, defaultCurrency: USD6 });
+    const m = Money('1.5', 'USD');
+    const code = { currencyDisplay: 'code' } as const;
+    const sign = { roundingMode: 'floor', signDisplay: 'always' } as const;
+    // Other places for the same code.
+    expect(plain(m.format('en-US', code))).toBe('USD 1.50');
+    expect(plain(six.Money('1.5').format('en-US', code))).toBe('USD 1.500000');
+    // The second call's options are a prefix of the first's.
+    expect(plain(m.format('en-US', { ...sign, ...code }))).toBe('+USD 1.50');
+    expect(m.format('en-US', sign)).toBe('+$1.50');
+    // Only the last value differs.
+    expect(m.format('en-US', { ...sign, signDisplay: 'always' })).toBe(
+      '+$1.50'
+    );
+    expect(m.format('en-US', { ...sign, signDisplay: 'never' })).toBe('$1.50');
+    // Every value differs.
+    expect(
+      plain(Money('-1.5', 'USD').format('en-US', { ...code, ...sign }))
+    ).toBe('-USD 1.50');
+    expect(
+      Money('-1.5', 'USD').format('en-US', {
+        currencyDisplay: 'name',
+        roundingMode: 'ceil',
+        signDisplay: 'never',
+      })
+    ).toBe('1.50 US dollars');
+    // The same value under another name.
+    expect(m.format('en-US', { minimumFractionDigits: 3 })).toBe('$1.500');
+    expect(m.format('en-US', { maximumFractionDigits: 3 })).toBe('$1.50');
+  });
+
   it('sees changes to the same options object', () => {
     const options: CurrencyFormatOptions = { currencyDisplay: 'code' };
     const m = Money('1234.5', 'USD');
