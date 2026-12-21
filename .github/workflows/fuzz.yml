@@ -1,0 +1,31 @@
+name: Fuzz
+on:
+  schedule:
+    # Mondays at 06:41 UTC, off the hour when scheduled runs queue up.
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    name: Property tests with a random seed
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Prints the seed, so a failure can be replayed locally with FUZZ_SEED
+      # and FUZZ_RUNS.
+      - name: Run the property tests
+        run: |
+          export FUZZ_SEED=$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')
+          echo "FUZZ_SEED=$FUZZ_SEED FUZZ_RUNS=$FUZZ_RUNS"
+          npx vitest run test/properties.test.ts src/allocate.test.ts src/decimal.test.ts src/format.test.ts
+        env:
+          FUZZ_RUNS: 20000
