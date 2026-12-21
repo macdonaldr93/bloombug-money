@@ -664,6 +664,18 @@ describe('cacheKey', () => {
     }
   );
 
+  it('keeps an empty slot apart from the slot after it', async () => {
+    vi.resetModules();
+    const fresh = await import('./format');
+    function freshKey(options: object) {
+      return fresh.cacheKey(['en-US'], 'USD', 2, options, 'currency');
+    }
+    // The first gets slot 0 and the second slot 1, both holding n3.
+    expect(freshKey({ minimumFractionDigits: 3 })).not.toBe(
+      freshKey({ maximumFractionDigits: 3 })
+    );
+  });
+
   it('falls back to the sorted JSON key past 64 option names', async () => {
     vi.resetModules();
     const fresh = await import('./format');
