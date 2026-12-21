@@ -107,24 +107,24 @@
       "name": "One currency",
       "path": "dist/index.js",
       "import": "{ USD }",
-      "limit": "100 B"
+      "limit": "45 B"
     },
     {
       "name": "All currencies",
       "path": "dist/index.js",
       "import": "{ currencies }",
-      "limit": "1 kB"
+      "limit": "760 B"
     },
     {
       "name": "Mint and Money",
       "path": "dist/index.js",
       "import": "{ Mint }",
-      "limit": "7 kB"
+      "limit": "7.2 kB"
     },
     {
       "name": "CommonJS",
       "path": "dist/index.cjs",
-      "limit": "10 kB"
+      "limit": "9.6 kB"
     }
   ],
   "publishConfig": {
