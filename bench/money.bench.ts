@@ -15,7 +15,7 @@ const RUN = { time: 1000, warmupTime: 200 };
 interface Row {
   name: string;
   operation: Operation;
-  inexact?: string;
+  inexact?: string | undefined;
 }
 
 function rows(id: ScenarioId): Row[] {
