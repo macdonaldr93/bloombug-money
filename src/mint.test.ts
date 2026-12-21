@@ -67,6 +67,12 @@ describe('Mint', () => {
       );
     });
 
+    it.each([1, 1000])('accepts divisionPrecision %d', (divisionPrecision) => {
+      expect(
+        new Mint({ currencies, divisionPrecision }).divisionPrecision
+      ).toBe(divisionPrecision);
+    });
+
     it('rejects an unknown rounding mode', () => {
       expect(
         () => new Mint({ currencies, roundingMode: 'nope' as never })
