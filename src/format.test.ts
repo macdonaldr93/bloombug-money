@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { runs } from '../test/helpers';
 import { BHD, BYR, CAD, CLF, IQD, JPY, KWD, USD } from './currencies';
 import type { Currency } from './currency';
 import {
@@ -685,7 +686,7 @@ describe('cacheKey', () => {
       fc.property(options, options, (a, b) => {
         expect(key(a) === key(b)).toBe(defined(a) === defined(b));
       }),
-      { numRuns: 2000 }
+      runs(2000)
     );
   });
 });

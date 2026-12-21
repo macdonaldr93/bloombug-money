@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
+import { runs } from '../test/helpers';
 import { type AllocationStrategy, allocateMinor, splitMinor } from './allocate';
 import { parseDecimal } from './decimal';
 import { InvalidAllocationError } from './errors';
@@ -169,7 +170,7 @@ describe('splitMinor', () => {
             );
           }
         ),
-        { numRuns: 500 }
+        runs(500)
       );
     }
   );

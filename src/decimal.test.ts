@@ -1,4 +1,5 @@
 import fc from 'fast-check';
+import { runs } from '../test/helpers';
 import {
   alignedCoefficients,
   assertRoundingMode,
@@ -307,7 +308,7 @@ describe('parseDecimal edge cases', () => {
           });
         }
       ),
-      { numRuns: 2000 }
+      runs(2000)
     );
   });
 

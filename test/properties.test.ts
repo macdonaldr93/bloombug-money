@@ -11,13 +11,14 @@ import {
   type MoneyV2,
   USD,
 } from '../src';
+import { runs } from './helpers';
 
 const XB5: Currency = { isoCode: 'XB5', exponent: 1, base: 5 };
 const mint = new Mint({
   currencies: { ...currencies, XB5 },
   defaultCurrency: USD,
 });
-const params = { numRuns: 200 };
+const params = runs(200);
 
 /** Decimal strings like '-123456e-4', within parse limits and up to 6 fraction digits. */
 const decimalString = fc
