@@ -21,7 +21,8 @@
     "intl",
     "allocation",
     "exchange-rate",
-    "dinero"
+    "dinero",
+    "bloombug"
   ],
   "homepage": "https://macdonaldr93.github.io/bloombug-money/",
   "bugs": "https://github.com/macdonaldr93/bloombug-money/issues",
