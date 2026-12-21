@@ -74,6 +74,11 @@ describe('Money#format', () => {
     expect(Money('0.00005', 'CLF').format()).toBe('CLF\u00a00.0001');
   });
 
+  it('rejects a comma-joined tag after the same tags as an array', () => {
+    expect(Money('1', 'USD').format(['en-US', 'de-DE'])).toBe('$1.00');
+    expect(() => Money('1', 'USD').format(['en-US,de-DE'])).toThrow(RangeError);
+  });
+
   it('formats three- and four-place currencies in other locales', () => {
     expect(Money('1234.5', 'KWD').format('de-DE')).toBe('1.234,500\u00a0KWD');
     expect(Money('1234.5', 'CLF').format('de-DE')).toBe('1.234,5000\u00a0CLF');
