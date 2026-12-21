@@ -352,6 +352,9 @@ describe('Mint', () => {
         thrown(() => mint.getCurrency({ isoCode: 'USD', exponent: 2, base: 5 }))
       ).toMatchObject({ left: 'USD', right: 'USD', detail: 'base 10 vs 5' });
       expect(
+        thrown(() => mint.getCurrency({ isoCode: 'USD', exponent: 3, base: 5 }))
+      ).toMatchObject({ detail: 'exponent 2 vs 3, base 10 vs 5' });
+      expect(
         thrown(() =>
           mint.getCurrency({ isoCode: 'USD', exponent: '\u202e' as never })
         )
