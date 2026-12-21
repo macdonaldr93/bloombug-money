@@ -239,6 +239,19 @@ describe('Mint', () => {
       expect(mint.defaultCurrency).toBe(USD);
     });
 
+    it('keeps frozen plain currencies as-is, with a base or no prototype', () => {
+      const fives = Object.freeze({ isoCode: 'XB5', exponent: 1, base: 5 });
+      const bare = Object.freeze(
+        Object.assign(Object.create(null) as object, {
+          isoCode: 'NUL',
+          exponent: 2,
+        })
+      );
+      const mint = new Mint({ currencies: { XB5: fives, NUL: bare } });
+      expect(mint.getCurrency('XB5')).toBe(fives);
+      expect(mint.getCurrency('NUL')).toBe(bare);
+    });
+
     it('copies a frozen currency that has a getter', () => {
       const tricky = Object.freeze({
         isoCode: 'USD',
