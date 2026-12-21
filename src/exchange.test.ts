@@ -214,6 +214,12 @@ describe('Exchange', () => {
     expect(exchange.convert(Money('1', 'USD'), CAD).amount).toBe('1.3542');
   });
 
+  it('throws TypeError for anything but Money', () => {
+    expect(() => exchange.convert({} as never, 'JPY')).toThrow(
+      new TypeError('Expected a Money value')
+    );
+  });
+
   it('returns the input for the same currency', () => {
     const m = Money('19.99', 'USD');
     expect(exchange.convert(m, 'USD')).toBe(m);
