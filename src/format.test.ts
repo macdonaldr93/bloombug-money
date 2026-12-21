@@ -1109,6 +1109,10 @@ describe('Mint#formatter', () => {
     expect(() => fmt({ amount: '1', currencyCode: 'USD' } as never)).toThrow(
       TypeError
     );
+    // A look-alike with a real currency, which could otherwise be formatted.
+    expect(() => fmt({ currency: USD, amount: '1.00' } as never)).toThrow(
+      'Expected a Money value'
+    );
   });
 
   it('works when destructured', () => {
