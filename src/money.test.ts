@@ -482,6 +482,13 @@ describe('Money', () => {
       expect(Money('5', 'USD').abs().amount).toBe('5.00');
     });
 
+    it('returns the same Money from abs() for a non-negative amount', () => {
+      for (const amount of ['0', '5']) {
+        const m = Money(amount, 'USD');
+        expect(m.abs()).toBe(m);
+      }
+    });
+
     it("uses the Mint's divisionPrecision", () => {
       const small = new Mint({ currencies: { USD }, divisionPrecision: 5 });
       const a = small.Money('100', 'USD');
