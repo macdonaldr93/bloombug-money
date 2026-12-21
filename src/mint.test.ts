@@ -778,7 +778,10 @@ describe('Mint', () => {
         expect(() => mint.sum([{ amount: '1' } as never], 'USD')).toThrow(
           TypeError
         );
-        expect(() => mint.sum('12' as never, 'USD')).toThrow(TypeError);
+        // A string is iterable, so it is rejected as a list, not per character.
+        expect(() => mint.sum('12' as never, 'USD')).toThrow(
+          /take an iterable of Money/
+        );
       });
 
       it('rejects a list that is not iterable, or Money as the currency', () => {
