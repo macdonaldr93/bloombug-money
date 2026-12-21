@@ -91,16 +91,25 @@ describe('allocateMinor', () => {
     expect(allocateMinor(0n, w(1, 2))).toEqual([0n, 0n]);
   });
 
-  it.each<[string, () => unknown]>([
-    ['no ratios', () => allocateMinor(10n, [])],
-    ['a negative ratio', () => allocateMinor(10n, w(-1, 2))],
-    ['all-zero ratios', () => allocateMinor(10n, w(0, 0))],
+  it.each<[string, () => unknown, string]>([
+    ['no ratios', () => allocateMinor(10n, []), 'no ratios given'],
+    [
+      'a negative ratio',
+      () => allocateMinor(10n, w(-1, 2)),
+      'ratios must not be negative',
+    ],
+    [
+      'all-zero ratios',
+      () => allocateMinor(10n, w(0, 0)),
+      'ratios must not all be zero',
+    ],
     [
       'an unknown strategy',
       () => allocateMinor(10n, w(1, 1), 'bogus' as never),
+      'unknown strategy "bogus"',
     ],
-  ])('throws InvalidAllocationError for %s', (_, fn) => {
-    expect(fn).toThrow(InvalidAllocationError);
+  ])('throws InvalidAllocationError for %s', (_, fn, reason) => {
+    expect(fn).toThrow(new InvalidAllocationError(reason));
   });
 
   it('describes an unknown strategy without calling user code', () => {
