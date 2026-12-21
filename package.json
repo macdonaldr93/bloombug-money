@@ -24,11 +24,11 @@
     "dinero",
     "bloombug"
   ],
-  "homepage": "https://macdonaldr93.github.io/bloombug-money/",
-  "bugs": "https://github.com/macdonaldr93/bloombug-money/issues",
+  "homepage": "https://rymacs.github.io/bloombug-money/",
+  "bugs": "https://github.com/rymacs/bloombug-money/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/macdonaldr93/bloombug-money.git"
+    "url": "git+https://github.com/rymacs/bloombug-money.git"
   },
   "author": "Ryan Macdonald <hi@ryanmacdonald.ca>",
   "license": "MIT",

@@ -1,6 +1,6 @@
 window.$docsify = {
   name: '@bloombug/money',
-  repo: 'macdonaldr93/bloombug-money',
+  repo: 'rymacs/bloombug-money',
   coverpage: true,
   loadSidebar: true,
   subMaxLevel: 2,

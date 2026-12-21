@@ -895,14 +895,14 @@ error instanceof CurrencyMismatchError; // => true
 ## React
 
 React components and hooks live in
-[@bloombug/react-money](https://github.com/macdonaldr93/bloombug-react-money).
+[@bloombug/react-money](https://github.com/rymacs/bloombug-react-money).
 See [React](REACT.md) for getting started, server rendering and Server
 Components.
 
 ## Examples
 
-- [Examples in this repository](https://github.com/macdonaldr93/bloombug-money/tree/main/examples)
-- [Storefront](https://github.com/macdonaldr93/bloombug-examples/tree/main/storefront):
+- [Examples in this repository](https://github.com/rymacs/bloombug-money/tree/main/examples)
+- [Storefront](https://github.com/rymacs/bloombug-examples/tree/main/storefront):
   a Shopify-style product page and cart in React, with prices from
   `@bloombug/money` through `@bloombug/react-money` and a Liquid section
   rendered by `@bloombug/liquidlite`

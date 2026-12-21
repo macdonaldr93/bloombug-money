@@ -1,7 +1,7 @@
 # Contributing
 
 Thanks for helping out. Bug reports and pull requests are welcome on
-[GitHub](https://github.com/macdonaldr93/bloombug-money).
+[GitHub](https://github.com/rymacs/bloombug-money).
 
 ## Setup
 
