@@ -504,6 +504,16 @@ describe('Money', () => {
         '0.33333'
       );
     });
+
+    it('keeps the integer digits when rounding carries to a power of ten', () => {
+      const short = new Mint({ currencies: { USD }, divisionPrecision: 3 });
+      expect(short.Money('9.999', 'USD').ratio(short.Money('1', 'USD'))).toBe(
+        '10'
+      );
+      expect(short.Money('19.999', 'USD').ratio(short.Money('2', 'USD'))).toBe(
+        '10'
+      );
+    });
   });
   describe('round', () => {
     const huge = '123456789012345678901234567890123456.785';
