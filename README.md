@@ -74,3 +74,7 @@ are faster, and how to rerun the benchmarks.
 - [React](./docs/REACT.md): components and hooks from
   [@bloombug/react-money](https://github.com/macdonaldr93/bloombug-react-money)
 - [Examples](./examples)
+- [Storefront example](https://github.com/macdonaldr93/bloombug-examples/tree/main/storefront):
+  a Shopify-style product page and cart in React, with prices from
+  `@bloombug/money` through `@bloombug/react-money` and a Liquid section
+  rendered by `@bloombug/liquidlite`
