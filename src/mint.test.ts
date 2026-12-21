@@ -559,6 +559,15 @@ describe('Mint', () => {
   describe('fromMinor', () => {
     const mint = new Mint({ currencies });
 
+    it('tells a fraction apart from an unsafe integer', () => {
+      expect(() => mint.fromMinor(1.5, 'USD')).toThrow(
+        '1.5 is not a whole number of minor units'
+      );
+      expect(() => mint.fromMinor(2 ** 60, 'USD')).toThrow(
+        /is not a safe integer/
+      );
+    });
+
     it.each<[number | bigint | string, string, string]>([
       [1999, 'USD', '19.99'],
       [1999n, 'JPY', '1999'],
