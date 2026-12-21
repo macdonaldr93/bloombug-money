@@ -1,4 +1,4 @@
-import * as library from '../src';
+import * as library from '@bloombug/money';
 import {
   type AllocationStrategy,
   type Currency,
@@ -12,7 +12,7 @@ import {
   StaticRateProvider,
   UnknownCurrencyError,
   USD,
-} from '../src';
+} from '@bloombug/money';
 import * as app from './fixtures/money';
 
 const mint = new Mint({ currencies: { USD }, defaultCurrency: USD });

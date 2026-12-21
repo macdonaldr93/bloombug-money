@@ -6,6 +6,8 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
+    // The type tests import the package by name; test:dist points it at dist.
+    "paths": { "@bloombug/money": ["./src/index.ts"] },
     "types": ["node", "vitest/globals"],
     "allowJs": true,
     "checkJs": true,

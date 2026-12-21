@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.dist.json",
+  "compilerOptions": {
+    "paths": { "@bloombug/money": ["../dist/index.d.cts"] }
+  }
+}

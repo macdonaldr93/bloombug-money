@@ -1,0 +1,8 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["types.test-d.ts"],
+  "compilerOptions": {
+    "paths": { "@bloombug/money": ["../dist/index.d.ts"] },
+    "skipLibCheck": false
+  }
+}
