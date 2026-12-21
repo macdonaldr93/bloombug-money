@@ -39,8 +39,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:types
-      - run: npm run build
-      - run: node scripts/check-dist.mjs
+      - run: npm run test:dist
       - run: npm run check:package
       - name: Run the getting-started example against the build
         working-directory: examples/getting-started

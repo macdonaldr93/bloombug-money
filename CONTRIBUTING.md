@@ -25,7 +25,7 @@ npm run lint        # eslint and prettier (`npm run format` fixes formatting)
 npm run typecheck
 npm run build
 npm run size        # bundle size limits
-npm run test:dist   # build, then load dist through the package exports
+npm run test:dist   # build, then run the public tests against dist
 npm run test:types  # type tests
 ```
 
