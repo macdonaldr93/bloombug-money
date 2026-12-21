@@ -1,7 +1,7 @@
 # @bloombug/money
 
 [![npm](https://img.shields.io/npm/v/@bloombug/money)](https://www.npmjs.com/package/@bloombug/money)
-[![CI](https://img.shields.io/github/actions/workflow/status/macdonaldr93/bloombug-money/main.yml?branch=main&label=CI)](https://github.com/macdonaldr93/bloombug-money/actions/workflows/main.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/rymacs/bloombug-money/main.yml?branch=main&label=CI)](https://github.com/rymacs/bloombug-money/actions/workflows/main.yml)
 [![Node](https://img.shields.io/node/v/@bloombug/money)](https://nodejs.org/)
 [![License](https://img.shields.io/npm/l/@bloombug/money)](./LICENSE)
 
@@ -65,16 +65,16 @@ are faster, and how to rerun the benchmarks.
 
 ## Docs
 
-- [Guide and API](https://macdonaldr93.github.io/bloombug-money/#/)
+- [Guide and API](https://rymacs.github.io/bloombug-money/#/)
 - [Upgrading from v4](./docs/MIGRATING-v5.md)
 - [Integrations](./docs/INTEGRATIONS.md): Stripe, Shopify, databases and
   server-rendered apps
 - [Performance](./docs/PERFORMANCE.md): benchmarks against other money
   libraries
 - [React](./docs/REACT.md): components and hooks from
-  [@bloombug/react-money](https://github.com/macdonaldr93/bloombug-react-money)
+  [@bloombug/react-money](https://github.com/rymacs/bloombug-react-money)
 - [Examples](./examples)
-- [Storefront example](https://github.com/macdonaldr93/bloombug-examples/tree/main/storefront):
+- [Storefront example](https://github.com/rymacs/bloombug-examples/tree/main/storefront):
   a Shopify-style product page and cart in React, with prices from
   `@bloombug/money` through `@bloombug/react-money` and a Liquid section
   rendered by `@bloombug/liquidlite`

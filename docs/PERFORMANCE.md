@@ -2,7 +2,7 @@
 
 How fast `@bloombug/money` is, how much memory its values take, and how it
 compares with other ways of handling money in JavaScript. The benchmarks live
-in [`bench/`](https://github.com/macdonaldr93/bloombug-money/tree/main/bench)
+in [`bench/`](https://github.com/rymacs/bloombug-money/tree/main/bench)
 and anyone can rerun them.
 
 ## Summary
@@ -271,7 +271,7 @@ For hot loops, two habits close most of the gap:
 You need Node 22.19 or later (24.11 or later on Node 24).
 
 ```shell
-git clone https://github.com/macdonaldr93/bloombug-money.git
+git clone https://github.com/rymacs/bloombug-money.git
 cd bloombug-money
 npm ci
 npm run bench          # speed, about 90 seconds

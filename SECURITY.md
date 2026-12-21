@@ -43,7 +43,7 @@ A way for input alone to get around any of these is a vulnerability.
 ## Reporting a vulnerability
 
 Please report vulnerabilities privately through GitHub's
-[private vulnerability reporting](https://github.com/macdonaldr93/bloombug-money/security/advisories/new),
+[private vulnerability reporting](https://github.com/rymacs/bloombug-money/security/advisories/new),
 not in a public issue. Include the version, a description of the problem and,
 if you can, a small example that reproduces it. You'll get a reply when the
 report has been looked at, and credit in the advisory if you'd like it.
