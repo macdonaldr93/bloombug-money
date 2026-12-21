@@ -133,19 +133,8 @@ export function formatWithOptions(
 ): string {
   const value = amount as Intl.StringNumericLiteral;
   const record = opts as Record<string, unknown>;
-  const seen = remembered.get(currency);
-  if (seen !== undefined) {
-    let i = 3;
-    let same = seen[1] === locale && seen[2] === places;
-    for (const name in record) {
-      if (!same) break;
-      same = seen[i] === name && seen[i + 1] === record[name];
-      i += 2;
-    }
-    if (same && i === seen.length) {
-      return (seen[0] as Intl.NumberFormat).format(value);
-    }
-  }
+  const seen = rememberedFormatter(currency, locale, places, record);
+  if (seen !== undefined) return seen.format(value);
   if (!WELL_FORMED_CURRENCY.test(currency)) {
     return formatMoney(amount, locale, currency, places, opts);
   }
@@ -156,14 +145,41 @@ export function formatWithOptions(
     opts,
     'currency'
   );
-  const facts: unknown[] = [nf, locale, places];
+  remember(currency, [nf, locale, places], record);
+  return nf.format(value);
+}
+
+/** The formatter remembered for `currency`, if it was made for these exact names and values. */
+function rememberedFormatter(
+  currency: string,
+  locale: string,
+  places: number,
+  record: Record<string, unknown>
+): Intl.NumberFormat | undefined {
+  const seen = remembered.get(currency);
+  if (seen === undefined) return undefined;
+  let i = 3;
+  let same = seen[1] === locale && seen[2] === places;
+  for (const name in record) {
+    if (!same) break;
+    same = seen[i] === name && seen[i + 1] === record[name];
+    i += 2;
+  }
+  return same && i === seen.length ? (seen[0] as Intl.NumberFormat) : undefined;
+}
+
+/** Remembers `facts` and the option names and values, or forgets the currency when a value could change. */
+function remember(
+  currency: string,
+  facts: unknown[],
+  record: Record<string, unknown>
+): void {
   for (const name in record) facts.push(name, record[name]);
   if (facts.every((fact, i) => i === 0 || isStable(fact))) {
     remembered.set(currency, facts);
   } else {
     remembered.delete(currency);
   }
-  return nf.format(value);
 }
 
 /** Locales and options checked once, for formatting many amounts. */
@@ -341,36 +357,44 @@ export function cacheKey(
   const record = options as Record<string, unknown>;
   const slots: string[] = [];
   for (const name in record) {
-    const value = record[name];
-    let slot = optionSlots.get(name);
-    if (slot === undefined) {
-      if (optionSlots.size >= MAX_OPTION_SLOTS) {
-        return jsonKey(tags, currency, places, record, style);
-      }
-      slot = optionSlots.size;
-      optionSlots.set(name, slot);
-    }
-    switch (typeof value) {
-      case 'undefined':
-        continue;
-      case 'boolean':
-        slots[slot] = value ? 't' : 'f';
-        break;
-      case 'number':
-        slots[slot] = `n${value}`;
-        break;
-      case 'string':
-        slots[slot] = `s${value.length}:${value}`;
-        break;
-      case 'bigint':
-      case 'function':
-      case 'object':
-      case 'symbol':
-        return undefined;
-    }
+    const slot = slotOf(name);
+    if (slot === undefined)
+      return jsonKey(tags, currency, places, record, style);
+    const text = slotText(record[name]);
+    if (text === null) return undefined;
+    if (text !== undefined) slots[slot] = text;
   }
   // Canonical tags and currency codes have no commas, so ',' separates them.
   return `#${style},${currency},${places},${tags.length},${tags.join(',')},${slots.join(',')}`;
+}
+
+/** The slot for option `name`, undefined once the slots are used up. */
+function slotOf(name: string): number | undefined {
+  let slot = optionSlots.get(name);
+  if (slot === undefined && optionSlots.size < MAX_OPTION_SLOTS) {
+    slot = optionSlots.size;
+    optionSlots.set(name, slot);
+  }
+  return slot;
+}
+
+/** A slot's text: undefined leaves the slot empty, null means the value can't be in a key. */
+function slotText(value: unknown): string | undefined | null {
+  switch (typeof value) {
+    case 'undefined':
+      return undefined;
+    case 'boolean':
+      return value ? 't' : 'f';
+    case 'number':
+      return `n${value}`;
+    case 'string':
+      return `s${value.length}:${value}`;
+    case 'bigint':
+    case 'function':
+    case 'object':
+    case 'symbol':
+      return null;
+  }
 }
 
 /** The generic key: undefined options dropped, the rest sorted by name. */

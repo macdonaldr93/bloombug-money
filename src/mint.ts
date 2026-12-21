@@ -64,6 +64,48 @@ function isObject(value: unknown): value is object {
 }
 
 /**
+ * The validated currencies, keyed as given, and each also in `byFoldedCode`
+ * by its uppercased code. Throws InvalidCurrencyError.
+ */
+function register(
+  currencies: MintConfig['currencies'],
+  byFoldedCode: Map<string, Currency>
+): Record<string, Currency> {
+  if (!isObject(currencies) || Object.keys(currencies).length === 0) {
+    throw new InvalidCurrencyError(undefined, 'needs at least one currency');
+  }
+  const registry: Record<string, Currency> = {};
+  for (const [key, currency] of Object.entries(currencies)) {
+    const valid = validateCurrency(key, currency);
+    // isoCode matches CODE_PATTERN, so this uppercases ASCII letters only.
+    const folded = key.toUpperCase();
+    const clash = byFoldedCode.get(folded);
+    if (clash) {
+      throw new InvalidCurrencyError(
+        key,
+        `isoCode differs only in case from '${clash.isoCode}'`
+      );
+    }
+    byFoldedCode.set(folded, valid);
+    // Assignment would set the prototype for a '__proto__' key.
+    Object.defineProperty(registry, key, { value: valid, enumerable: true });
+  }
+  return registry;
+}
+
+function assertDivisionPrecision(divisionPrecision: number): void {
+  if (
+    !Number.isInteger(divisionPrecision) ||
+    divisionPrecision < 1 ||
+    divisionPrecision > MAX_PRECISION
+  ) {
+    throw new RangeError(
+      `Invalid Mint divisionPrecision ${describeInput(divisionPrecision)}: must be an integer between 1 and ${MAX_PRECISION}`
+    );
+  }
+}
+
+/**
  * Creates Money for a fixed set of currencies, with shared defaults for
  * currency, locale, division precision and rounding. A Mint is frozen after
  * construction and is not meant to be subclassed: its methods are
@@ -94,34 +136,8 @@ export class Mint {
     divisionPrecision = 34,
     roundingMode = 'halfExpand',
   }: MintConfig) {
-    if (!isObject(currencies) || Object.keys(currencies).length === 0) {
-      throw new InvalidCurrencyError(undefined, 'needs at least one currency');
-    }
-    const registry: Record<string, Currency> = {};
-    for (const [key, currency] of Object.entries(currencies)) {
-      const valid = validateCurrency(key, currency);
-      // isoCode matches CODE_PATTERN, so this uppercases ASCII letters only.
-      const folded = key.toUpperCase();
-      const clash = this.#byFoldedCode.get(folded);
-      if (clash) {
-        throw new InvalidCurrencyError(
-          key,
-          `isoCode differs only in case from '${clash.isoCode}'`
-        );
-      }
-      this.#byFoldedCode.set(folded, valid);
-      // Assignment would set the prototype for a '__proto__' key.
-      Object.defineProperty(registry, key, { value: valid, enumerable: true });
-    }
-    if (
-      !Number.isInteger(divisionPrecision) ||
-      divisionPrecision < 1 ||
-      divisionPrecision > MAX_PRECISION
-    ) {
-      throw new RangeError(
-        `Invalid Mint divisionPrecision ${describeInput(divisionPrecision)}: must be an integer between 1 and ${MAX_PRECISION}`
-      );
-    }
+    const registry = register(currencies, this.#byFoldedCode);
+    assertDivisionPrecision(divisionPrecision);
     assertRoundingMode(roundingMode);
     if (typeof defaultLocale !== 'string') {
       throw new TypeError('Expected defaultLocale to be a locale tag string');

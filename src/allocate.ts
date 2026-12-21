@@ -16,16 +16,7 @@ export function allocateMinor(
   weights: Decimal[],
   strategy: AllocationStrategy = 'roundRobin'
 ): bigint[] {
-  if (weights.length === 0) throw new InvalidAllocationError('no ratios given');
-  const coefficients = alignedCoefficients(weights);
-  if (coefficients.some((c) => c < 0n)) {
-    throw new InvalidAllocationError('ratios must not be negative');
-  }
-  const sum = coefficients.reduce((a, b) => a + b, 0n);
-  if (sum === 0n) {
-    throw new InvalidAllocationError('ratios must not all be zero');
-  }
-
+  const [coefficients, sum] = validCoefficients(weights);
   const negative = total < 0n;
   const absTotal = negative ? -total : total;
   const nearest = strategy === 'nearest';
@@ -49,6 +40,20 @@ export function allocateMinor(
     leftover -= 1n;
   }
   return negative ? shares.map((s) => -s) : shares;
+}
+
+/** The weights as aligned coefficients, and their sum, once they are known to be usable. */
+function validCoefficients(weights: Decimal[]): [bigint[], bigint] {
+  if (weights.length === 0) throw new InvalidAllocationError('no ratios given');
+  const coefficients = alignedCoefficients(weights);
+  if (coefficients.some((c) => c < 0n)) {
+    throw new InvalidAllocationError('ratios must not be negative');
+  }
+  const sum = coefficients.reduce((a, b) => a + b, 0n);
+  if (sum === 0n) {
+    throw new InvalidAllocationError('ratios must not all be zero');
+  }
+  return [coefficients, sum];
 }
 
 /**

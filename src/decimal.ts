@@ -344,6 +344,23 @@ function awayFromZero(
     case 'trunc':
       return false;
     case 'halfCeil':
+    case 'halfFloor':
+    case 'halfExpand':
+    case 'halfTrunc':
+    case 'halfEven':
+      return halfAwayFromZero(mode, negative, half, quotient);
+  }
+}
+
+/** awayFromZero() for the modes that round to nearest, which differ only at a tie. */
+function halfAwayFromZero(
+  mode: Exclude<RoundingMode, 'ceil' | 'floor' | 'expand' | 'trunc'>,
+  negative: boolean,
+  half: number,
+  quotient: bigint
+): boolean {
+  switch (mode) {
+    case 'halfCeil':
       return half > 0 || (half === 0 && !negative);
     case 'halfFloor':
       return half > 0 || (half === 0 && negative);
@@ -415,10 +432,7 @@ export function divide(
   if (x.coefficient === 0n) return decimal(0n, preferredScale);
 
   const { divisionPrecision: p, roundingMode: mode } = context;
-  let scale =
-    p +
-    preferredScale -
-    (digitCount(x.coefficient) - digitCount(y.coefficient));
+  let scale = firstScale(x, y, p);
   let [n, d] = quotientTerms(x, y, scale);
   if (d < 0n) [n, d] = [-n, -d];
   let quotient = n / d;
@@ -432,16 +446,29 @@ export function divide(
     scale -= 1;
   }
 
-  if (remainder !== 0n) {
-    quotient = roundQuotient(quotient, remainder, d, mode);
-    // Rounding 99…9 up carries into an extra digit; the dropped digit is 0.
-    if (absolute(quotient) >= limit) {
-      quotient /= 10n;
-      scale -= 1;
-    }
-    return decimal(quotient, scale);
-  }
-  return stripZerosTo(quotient, scale, preferredScale);
+  if (remainder === 0n) return stripZerosTo(quotient, scale, preferredScale);
+  return roundedToLimit(
+    roundQuotient(quotient, remainder, d, mode),
+    scale,
+    limit
+  );
+}
+
+/** The scale at which x / y has p or p + 1 digits; see divide(). */
+function firstScale(x: DecimalValue, y: DecimalValue, p: number): number {
+  const digits = digitCount(x.coefficient) - digitCount(y.coefficient);
+  return p + x.scale - y.scale - digits;
+}
+
+/** A rounded p-digit quotient. Rounding 99…9 up carries into an extra digit; the dropped digit is 0. */
+function roundedToLimit(
+  quotient: bigint,
+  scale: number,
+  limit: bigint
+): Decimal {
+  return absolute(quotient) >= limit
+    ? decimal(quotient / 10n, scale - 1)
+    : decimal(quotient, scale);
 }
 
 /** Drops trailing zeros from an exact value while its scale is above `minScale`. */

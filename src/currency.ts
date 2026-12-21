@@ -73,6 +73,29 @@ export function validateCurrency(key: string, c: Currency): Currency {
     throw new InvalidCurrencyError(key, 'must be an object');
   }
   const { isoCode, exponent, base } = c;
+  assertFields(key, isoCode, exponent, base);
+  const valid = isFrozenPlainCurrency(c)
+    ? c
+    : Object.freeze(
+        base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
+      );
+  const needed = decimalPlaces(valid);
+  if (needed > MAX_DECIMAL_PLACES) {
+    throw new InvalidCurrencyError(
+      key,
+      `base and exponent need ${needed} decimal places; at most ${MAX_DECIMAL_PLACES}`
+    );
+  }
+  return valid;
+}
+
+/** Checks each field as read once, in the order the messages name them. */
+function assertFields(
+  key: string,
+  isoCode: string,
+  exponent: number,
+  base: number | undefined
+): void {
   if (typeof isoCode !== 'string' || !CODE_PATTERN.test(isoCode)) {
     throw new InvalidCurrencyError(
       key,
@@ -88,33 +111,22 @@ export function validateCurrency(key: string, c: Currency): Currency {
       'exponent must be an integer between 0 and 18'
     );
   }
-  if (
-    base !== undefined &&
-    !(
-      Number.isInteger(base) &&
-      base >= 2 &&
-      base <= 1000 &&
-      isTerminatingDecimalBase(base)
-    )
-  ) {
+  if (base !== undefined && !isValidBase(base)) {
     throw new InvalidCurrencyError(
       key,
       'base must be an integer between 2 and 1000 whose minor units are finite decimals'
     );
   }
-  const valid = isFrozenPlainCurrency(c)
-    ? c
-    : Object.freeze(
-        base === undefined ? { isoCode, exponent } : { isoCode, exponent, base }
-      );
-  const needed = decimalPlaces(valid);
-  if (needed > MAX_DECIMAL_PLACES) {
-    throw new InvalidCurrencyError(
-      key,
-      `base and exponent need ${needed} decimal places; at most ${MAX_DECIMAL_PLACES}`
-    );
-  }
-  return valid;
+}
+
+/** An integer from 2 to 1000 whose minor units are finite decimals. */
+function isValidBase(base: number): boolean {
+  return (
+    Number.isInteger(base) &&
+    base >= 2 &&
+    base <= 1000 &&
+    isTerminatingDecimalBase(base)
+  );
 }
 
 /** True if `c` is a frozen plain object whose own properties are all known data fields. */
