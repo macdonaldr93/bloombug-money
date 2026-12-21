@@ -45,6 +45,7 @@ describe('Lru', () => {
     lru.set('a', 1);
     lru.set('a', 2);
     expect(lru.size).toBe(1);
+    expect(lru.get('a')).toBe(2);
     lru.set('b', 3);
     lru.set('c', 4);
     lru.set('a', 5);
