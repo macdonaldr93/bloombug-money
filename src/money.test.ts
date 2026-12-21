@@ -406,7 +406,11 @@ describe('Money', () => {
       const Ctor = MoneyClass as unknown as new (...args: unknown[]) => unknown;
       const [value, currency] = [parseDecimal('1'), USD];
 
-      expect(() => new Ctor(value, currency, mint)).toThrow(TypeError);
+      expect(() => new Ctor(value, currency, mint)).toThrow(
+        new TypeError(
+          'Money cannot be constructed directly. Use mint.Money(), mint.fromMinor() or mint.fromJSON().'
+        )
+      );
       expect(() => new Ctor(undefined, value, currency, mint)).toThrow(
         TypeError
       );
