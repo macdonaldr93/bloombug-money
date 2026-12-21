@@ -688,6 +688,7 @@ describe('cacheKey', () => {
     expect(freshKey({ o0: 1 })?.startsWith('#')).toBe(true);
     expect(freshKey({ o64: 1 })?.startsWith('[')).toBe(true);
     expect(freshKey({ o64: 1, o0: 2 })).toBe(freshKey({ o0: 2, o64: 1 }));
+    expect(freshKey({ o64: 1, o0: 2 })).not.toBe(freshKey({ o64: 1, o0: 3 }));
     expect(freshKey({ o64: 1, o0: {} })).toBeUndefined();
   });
 
