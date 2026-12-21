@@ -181,6 +181,15 @@ describe('errors', () => {
       );
     });
 
+    it.each([undefined, ''])(
+      'leaves out the parentheses when detail is %j',
+      (detail) => {
+        expect(new CurrencyMismatchError('USD', 'USD', detail).message).toBe(
+          'Cannot combine two definitions of USD.'
+        );
+      }
+    );
+
     it('leaves detail out for different codes', () => {
       const error = new CurrencyMismatchError('USD', 'CAD');
       expect(error.detail).toBeUndefined();
