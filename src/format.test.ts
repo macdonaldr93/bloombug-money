@@ -110,6 +110,16 @@ describe('Money#format', () => {
     ).toBe('$20');
   });
 
+  it('uses both fraction-digit bounds as given', () => {
+    const m = Money('1.5', 'USD');
+    expect(
+      m.format('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 3 })
+    ).toBe('$1.5');
+    expect(
+      m.format('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+    ).toBe('$2');
+  });
+
   describe('one fraction-digit bound', () => {
     const iqd = new Mint({ currencies: { IQD }, defaultLocale: 'en-US' });
     const USD4 = { ...USD, exponent: 4 };
