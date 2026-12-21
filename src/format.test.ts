@@ -147,6 +147,16 @@ describe('Money#format', () => {
       ).toBe('$1.20');
     });
 
+    it('leaves a bound that is not a number to Intl', () => {
+      const XYZ = { isoCode: 'XYZ', exponent: 4 };
+      const xyz = new Mint({ currencies: { XYZ }, defaultCurrency: XYZ });
+      const min = { minimumFractionDigits: '1' } as never;
+      const max = { maximumFractionDigits: '3' } as never;
+      // Intl reads the strings, and its own two places fill the other bound.
+      expect(xyz.Money('1.2345').format('en-US', min)).toBe('XYZ\u00a01.23');
+      expect(xyz.Money('1.2').format('en-US', max)).toBe('XYZ\u00a01.20');
+    });
+
     it('treats a bound set to undefined as not given', () => {
       const m = iqd.Money('1.234', 'IQD');
       expect(
