@@ -1009,6 +1009,19 @@ describe('Money', () => {
       ).toThrow(InvalidAllocationError);
     });
 
+    it('gives the reason for a rejected allocate() or split()', () => {
+      const m = Money('1', 'USD');
+      expect(() => m.allocate('x' as never)).toThrow(
+        'Invalid allocation: ratios must be an array'
+      );
+      expect(() => m.allocate(new Array<number>(100_001).fill(1))).toThrow(
+        'Invalid allocation: at most 100000 ratios'
+      );
+      expect(() => m.split(0)).toThrow(
+        'Invalid allocation: parts must be an integer between 1 and 100000'
+      );
+    });
+
     it('rejects a non-array', () => {
       expect(() => Money('1', 'USD').allocate('1' as never)).toThrow(
         InvalidAllocationError
