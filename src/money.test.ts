@@ -980,6 +980,13 @@ describe('Money', () => {
       );
     });
 
+    it('allows exactly 100000 parts or ratios', () => {
+      expect(Money('1000', 'USD').split(100_000)).toHaveLength(100_000);
+      expect(
+        Money('1000', 'USD').allocate(new Array<number>(100_000).fill(1))
+      ).toHaveLength(100_000);
+    });
+
     it('rejects more than 100000 ratios', () => {
       expect(() =>
         Money('1', 'USD').allocate(new Array<number>(100_001).fill(1))
