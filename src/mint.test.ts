@@ -135,6 +135,23 @@ describe('Mint', () => {
       });
     });
 
+    it('rejects a definition that is not an object, or a code that is not a string', () => {
+      expect(
+        thrown(() => new Mint({ currencies: { USD: 5 as never } }))
+      ).toMatchObject({ code: 'USD', reason: 'must be an object' });
+      expect(
+        thrown(
+          () =>
+            new Mint({
+              currencies: { '1': { isoCode: 1, exponent: 2 } as never },
+            })
+        )
+      ).toMatchObject({
+        code: '1',
+        reason: 'isoCode must be 1-16 letters, digits or underscores',
+      });
+    });
+
     it('rejects a currency needing more decimal places than Intl can show', () => {
       // 256 = 2^8, so exponent 13 needs 8 * 13 = 104 places; Intl allows 100.
       expect(
