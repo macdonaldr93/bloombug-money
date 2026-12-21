@@ -319,6 +319,11 @@ describe('Money', () => {
       );
     });
 
+    it('carries the mark that another copy of the library looks for', () => {
+      const marked = Money('1') as unknown as Record<symbol, () => boolean>;
+      expect(marked[Symbol.for('@bloombug/money.Money')]()).toBe(true);
+    });
+
     describe('objects that only inherit from Money', () => {
       const real = Money('1');
       const forged = Object.defineProperties(
