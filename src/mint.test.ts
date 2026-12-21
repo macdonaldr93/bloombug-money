@@ -613,7 +613,12 @@ describe('Mint', () => {
 
     it('rejects things that are not MoneyV2', () => {
       expect(() => mint.fromJSON(null as never)).toThrow(InvalidAmountError);
-      expect(() => mint.fromJSON('1.00' as never)).toThrow(InvalidAmountError);
+      expect(() => mint.fromJSON('1.00' as never)).toThrow(
+        new InvalidAmountError('1.00', 'is not a MoneyV2 object')
+      );
+      expect(() =>
+        mint.fromJSON({ amount: '1', currencyCode: 5 } as never)
+      ).toThrow('object is not a MoneyV2 object');
     });
 
     it('says that a missing amount is required', () => {
@@ -664,7 +669,7 @@ describe('Mint', () => {
             MissingCurrencyError
           );
           expect(() => m.fromJSON(input as never)).toThrow(
-            'MoneyV2 object has no currencyCode'
+            /^MoneyV2 object has no currencyCode$/
           );
         }
       }
