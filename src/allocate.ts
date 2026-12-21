@@ -92,12 +92,8 @@ function distributionOrder(
         return x === y ? a - b : x < y ? 1 : -1;
       });
     default:
-      return invalidStrategy(strategy);
+      throw new InvalidAllocationError(
+        `unknown strategy ${describeInput(strategy satisfies never)}`
+      );
   }
-}
-
-function invalidStrategy(strategy: never): never {
-  throw new InvalidAllocationError(
-    `unknown strategy ${describeInput(strategy)}`
-  );
 }

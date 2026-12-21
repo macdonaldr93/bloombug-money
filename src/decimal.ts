@@ -202,7 +202,9 @@ function parseString(text: string, input: unknown): Decimal {
   if (match === null) throw new InvalidAmountError(input);
   const [, sign, integer, fraction = '', exponent = '0'] = match;
   const scale = fraction.length - Number(exponent);
-  if (Math.abs(scale) > MAX_SCALE) throw tooLargeOrPrecise(input);
+  if (Math.abs(scale) > MAX_SCALE) {
+    throw new InvalidAmountError(input, 'is too large or too precise');
+  }
   const magnitude = BigInt(integer + fraction);
   return guard(decimal(sign === '-' ? -magnitude : magnitude, scale), input);
 }
@@ -241,10 +243,6 @@ function parseShortPlain(text: string): Decimal | undefined {
     negative ? -magnitude : magnitude,
     point < 0 ? 0 : length - point - 1
   );
-}
-
-function tooLargeOrPrecise(input: unknown): InvalidAmountError {
-  return new InvalidAmountError(input, 'is too large or too precise');
 }
 
 /** Parses an exchange rate, which must be a positive decimal. */
@@ -622,7 +620,9 @@ function exceeds(value: Decimal, maxScale: number, maxDigits: number): boolean {
 }
 
 function guard(value: Decimal, input: unknown): Decimal {
-  if (exceeds(value, MAX_SCALE, MAX_DIGITS)) throw tooLargeOrPrecise(input);
+  if (exceeds(value, MAX_SCALE, MAX_DIGITS)) {
+    throw new InvalidAmountError(input, 'is too large or too precise');
+  }
   return value;
 }
 

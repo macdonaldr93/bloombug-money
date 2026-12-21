@@ -70,15 +70,23 @@ export function validateCurrency(key: string, c: Currency): Currency {
   // Checked as unknown: JavaScript callers can pass anything here.
   const value: unknown = c;
   if (typeof value !== 'object' || value === null) {
-    invalidCurrency(key, 'must be an object');
+    throw new InvalidCurrencyError(key, 'must be an object');
   }
   const { isoCode, exponent, base } = c;
   if (typeof isoCode !== 'string' || !CODE_PATTERN.test(isoCode)) {
-    invalidCurrency(key, 'isoCode must be 1-16 letters, digits or underscores');
+    throw new InvalidCurrencyError(
+      key,
+      'isoCode must be 1-16 letters, digits or underscores'
+    );
   }
-  if (isoCode !== key) invalidCurrency(key, 'isoCode must equal its key');
+  if (isoCode !== key) {
+    throw new InvalidCurrencyError(key, 'isoCode must equal its key');
+  }
   if (!Number.isInteger(exponent) || exponent < 0 || exponent > 18) {
-    invalidCurrency(key, 'exponent must be an integer between 0 and 18');
+    throw new InvalidCurrencyError(
+      key,
+      'exponent must be an integer between 0 and 18'
+    );
   }
   if (
     base !== undefined &&
@@ -89,7 +97,7 @@ export function validateCurrency(key: string, c: Currency): Currency {
       isTerminatingDecimalBase(base)
     )
   ) {
-    invalidCurrency(
+    throw new InvalidCurrencyError(
       key,
       'base must be an integer between 2 and 1000 whose minor units are finite decimals'
     );
@@ -101,7 +109,7 @@ export function validateCurrency(key: string, c: Currency): Currency {
       );
   const needed = decimalPlaces(valid);
   if (needed > MAX_DECIMAL_PLACES) {
-    invalidCurrency(
+    throw new InvalidCurrencyError(
       key,
       `base and exponent need ${needed} decimal places; at most ${MAX_DECIMAL_PLACES}`
     );
@@ -122,10 +130,6 @@ function isFrozenPlainCurrency(c: Currency): boolean {
       CURRENCY_KEYS.has(name) &&
       'value' in descriptors[name]
   );
-}
-
-function invalidCurrency(key: string, reason: string): never {
-  throw new InvalidCurrencyError(key, reason);
 }
 
 /** Same code, exponent and minor-unit base: Mints can register different definitions under one code. */

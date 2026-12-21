@@ -438,7 +438,7 @@ export class Money {
   }
 
   #assertSameCurrency(other: Money): void {
-    if (!isMoney(other)) throw notMoney(other);
+    if (!isMoney(other)) throw new TypeError(notMoney(other));
     assertSameCurrency(this.currency, other.currency);
   }
 
@@ -527,7 +527,7 @@ function checkItem(
   target: Currency | undefined,
   mint: Mint
 ): Currency {
-  if (!isMoney(item)) throw notMoney(item);
+  if (!isMoney(item)) throw new TypeError(notMoney(item));
   const currency = target ?? mint.getCurrency(item.currency);
   assertSameCurrency(currency, item.currency);
   return currency;
@@ -542,7 +542,7 @@ export function registeredCurrency(
   money: Money,
   to: Currency | string
 ): Currency {
-  if (!isMoney(money)) throw notMoney(money);
+  if (!isMoney(money)) throw new TypeError(notMoney(money));
   return money[RESOLVE](to);
 }
 
@@ -563,7 +563,7 @@ export function moneyFormatter(
     { format: (amount: string) => string; decimal: boolean }
   >(MAX_FORMATTER_CURRENCIES);
   return (money) => {
-    if (!isMoney(money)) throw notMoney(money);
+    if (!isMoney(money)) throw new TypeError(notMoney(money));
     const { currency } = money;
     let entry = byCurrency.get(currency);
     if (entry === undefined) {
@@ -594,16 +594,14 @@ function amountForDisplay(
   return decimal ? money.amount : money.round(mode).amount;
 }
 
-/** The TypeError for a value that isn't Money, naming a second copy of the library when it is the cause. */
-function notMoney(value: unknown): TypeError {
-  return new TypeError(
-    typeof value === 'object' &&
-      value !== null &&
-      MONEY_MARK in value &&
-      !(value instanceof Money)
-      ? 'Expected Money from this copy of @bloombug/money, got Money from another copy; install one copy, or pass toJSON() between them'
-      : 'Expected a Money value'
-  );
+/** The TypeError message for a value that isn't Money, naming a second copy of the library when it is the cause. */
+function notMoney(value: unknown): string {
+  return typeof value === 'object' &&
+    value !== null &&
+    MONEY_MARK in value &&
+    !(value instanceof Money)
+    ? 'Expected Money from this copy of @bloombug/money, got Money from another copy; install one copy, or pass toJSON() between them'
+    : 'Expected a Money value';
 }
 
 /**
