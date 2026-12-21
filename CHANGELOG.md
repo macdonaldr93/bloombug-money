@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- SECURITY.md describes the security model: which input is untrusted, the
+  size limits and bounded caches that protect against it, and what is trusted
+  as host code.
+- The README and the docs site link the
+  [storefront example](https://github.com/macdonaldr93/bloombug-examples/tree/main/storefront),
+  a product page and cart in React built with `@bloombug/money`,
+  `@bloombug/react-money` and `@bloombug/liquidlite`.
+- More npm keywords, so the package is easier to find.
+
 ## [5.1.0] - 2026-12-17
 
 ### Changed
@@ -186,6 +199,7 @@ once 5.0.0 is published.
 - `isMoney` is safe to call with `null` and primitives.
 - Examples and docs no longer show operations mutating Money.
 
+[Unreleased]: https://github.com/macdonaldr93/bloombug-money/compare/v5.1.0...HEAD
 [5.1.0]: https://github.com/macdonaldr93/bloombug-money/compare/v5.0.1...v5.1.0
 [5.0.1]: https://github.com/macdonaldr93/bloombug-money/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/macdonaldr93/bloombug-money/compare/v4.1.1...v5.0.0
