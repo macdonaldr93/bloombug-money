@@ -98,7 +98,9 @@ describe('Mint', () => {
       (defaultLocale) => {
         expect(
           () => new Mint({ currencies, defaultLocale: defaultLocale as never })
-        ).toThrow(TypeError);
+        ).toThrow(
+          new TypeError('Expected defaultLocale to be a locale tag string')
+        );
       }
     );
 
