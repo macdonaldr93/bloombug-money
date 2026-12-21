@@ -11,7 +11,17 @@
     "typescript",
     "moneyv2",
     "stripe",
-    "javascript"
+    "javascript",
+    "monetary",
+    "amount",
+    "immutable",
+    "bigint",
+    "formatting",
+    "currency-format",
+    "intl",
+    "allocation",
+    "exchange-rate",
+    "dinero"
   ],
   "homepage": "https://macdonaldr93.github.io/bloombug-money/",
   "bugs": "https://github.com/macdonaldr93/bloombug-money/issues",
