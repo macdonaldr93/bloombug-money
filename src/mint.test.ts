@@ -213,8 +213,12 @@ describe('Mint', () => {
 
       const money = mint.Money(1, 'USD');
       expect(money.amount).toBe('1.00');
-      expect(money.currency).toEqual({ isoCode: 'USD', exponent: 2 });
-      expect(mint.defaultCurrency).toEqual({ isoCode: 'USD', exponent: 2 });
+      // Strict, so a copy with an extra `base: undefined` key fails.
+      expect(money.currency).toStrictEqual({ isoCode: 'USD', exponent: 2 });
+      expect(mint.defaultCurrency).toStrictEqual({
+        isoCode: 'USD',
+        exponent: 2,
+      });
     });
 
     it('reads each field once, so getters cannot bypass validation', () => {
