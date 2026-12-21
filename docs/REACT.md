@@ -5,7 +5,9 @@ puts a Mint where your components can reach it and renders Money as text. It
 works with React 18.3 or 19, in the browser, on the server and in Server
 Components. This page covers the basics; the
 [full guide](https://github.com/macdonaldr93/bloombug-react-money/blob/main/docs/README.md)
-has every option, framework setup and error.
+has every option, framework setup and error. The
+[storefront example](https://github.com/macdonaldr93/bloombug-examples/tree/main/storefront)
+shows it in a full app: a product page and cart with a Mint per market.
 
 The samples on this page need React and @bloombug/react-money, so they're
 marked `no-run` here; they run as part of that package's test suite.

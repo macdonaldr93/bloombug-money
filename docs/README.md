@@ -901,7 +901,11 @@ Components.
 
 ## Examples
 
-[View examples on GitHub](https://github.com/macdonaldr93/bloombug-money/tree/main/examples)
+- [Examples in this repository](https://github.com/macdonaldr93/bloombug-money/tree/main/examples)
+- [Storefront](https://github.com/macdonaldr93/bloombug-examples/tree/main/storefront):
+  a Shopify-style product page and cart in React, with prices from
+  `@bloombug/money` through `@bloombug/react-money` and a Liquid section
+  rendered by `@bloombug/liquidlite`
 
 ## Acknowledgements
 
