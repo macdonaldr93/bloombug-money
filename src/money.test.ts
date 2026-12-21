@@ -319,6 +319,15 @@ describe('Money', () => {
       );
     });
 
+    it.each([5, 'USD', null, undefined])(
+      'rejects %s with the usual message',
+      (value) => {
+        expect(() => Money('1').add(value as never)).toThrow(
+          new TypeError('Expected a Money value')
+        );
+      }
+    );
+
     it('carries the mark that another copy of the library looks for', () => {
       const marked = Money('1') as unknown as Record<symbol, () => boolean>;
       expect(marked[Symbol.for('@bloombug/money.Money')]()).toBe(true);
