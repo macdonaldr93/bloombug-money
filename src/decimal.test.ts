@@ -97,6 +97,8 @@ describe('parseDecimal', () => {
     ['undefined', undefined],
     ['{}', {}],
     ['1101 digits', '1'.repeat(1101)],
+    // One significant digit, so only the length limit rejects it.
+    ['1101 characters', `${'0'.repeat(1100)}1`],
   ])('invalid %s', (_label, input) => {
     it('throws InvalidAmountError', () => {
       expect(() => parseDecimal(input)).toThrow(InvalidAmountError);
