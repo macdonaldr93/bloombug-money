@@ -5,7 +5,7 @@ import type { Money } from '../src';
  * The seed for property tests. fast-check prints it with a failure, and
  * FUZZ_SEED=n reruns that failure or tries other cases.
  */
-export const seed = Number(process.env.FUZZ_SEED ?? 20_261_220);
+const seed = Number(process.env.FUZZ_SEED ?? 20_261_220);
 
 /**
  * fast-check settings with the pinned seed. FUZZ_RUNS replaces `numRuns`, so

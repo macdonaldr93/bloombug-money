@@ -91,10 +91,10 @@ export interface DecimalContext {
 }
 
 /** Inputs longer than this are rejected before parsing. */
-export const MAX_INPUT_LENGTH = 1100;
+const MAX_INPUT_LENGTH = 1100;
 /** Largest |scale| and digit count accepted, so values can't explode when printed. */
 export const MAX_SCALE = 1000;
-export const MAX_DIGITS = 1000;
+const MAX_DIGITS = 1000;
 
 /**
  * Sign, integer digits, fraction digits and exponent. The lookahead requires
@@ -104,7 +104,7 @@ export const MAX_DIGITS = 1000;
 const DECIMAL = /^([+-]?)(?=\.?\d)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,9}))?$/;
 
 /** True if `mode` is one of the RoundingMode names, matched exactly. */
-export function isRoundingMode(mode: unknown): mode is RoundingMode {
+function isRoundingMode(mode: unknown): mode is RoundingMode {
   return (
     typeof mode === 'string' &&
     (ROUNDING_MODES as readonly string[]).includes(mode)

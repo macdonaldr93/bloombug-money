@@ -47,7 +47,6 @@ import {
 import { Lru } from './lru';
 import type { Mint, MoneyV2 } from './mint';
 
-export type { AllocationStrategy } from './allocate';
 export type { CurrencyFormatOptions } from './format';
 
 /** Upper bound on the number of parts, so a single call can't allocate unbounded memory. */

@@ -66,6 +66,7 @@ describe('An app module', () => {
     const total: app.Money = app.Money('1');
     expectTypeOf(total).toEqualTypeOf<Money>();
     expectTypeOf(app.fromMinor(100)).toEqualTypeOf<app.Money>();
+    expectTypeOf(app.fromJSON).returns.toEqualTypeOf<app.Money>();
   });
 });
 

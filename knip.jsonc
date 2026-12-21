@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["bench/*.ts", "scripts/**/*.mjs"],
+  // The docsify page loads it with a script tag.
+  "ignore": ["docs/config.js"],
+}
