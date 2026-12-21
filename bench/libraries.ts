@@ -54,7 +54,9 @@ export interface Library {
 
 /** Keeps results reachable so the engine can't drop the work. */
 let sink: unknown;
-export const lastResult = () => sink;
+export function lastResult() {
+  return sink;
+}
 
 function op<T>(run: () => T, describe: (result: T) => string[]): Operation {
   return {
@@ -77,7 +79,9 @@ function each<T, R>(
   };
 }
 
-const strings = (list: readonly unknown[]) => list.map(String);
+function strings(list: readonly unknown[]) {
+  return list.map(String);
+}
 
 // Intl formatters for the libraries that leave formatting to the caller. They
 // are created once, as a careful caller would.
@@ -99,15 +103,23 @@ function current(): Library {
   });
   const { Money, sum, fromJSON, formatter } = mint;
   const values = AMOUNTS.map((amount) => Money(amount));
-  const amounts = (list: readonly V5.Money[]) => list.map((m) => m.amount);
-  const one = (m: V5.Money) => [m.amount];
+  function amounts(list: readonly V5.Money[]) {
+    return list.map((m) => m.amount);
+  }
+  function one(m: V5.Money) {
+    return [m.amount];
+  }
   const de = { currencyDisplay: 'code' } as const;
-  const cart = (format: (m: V5.Money) => string) => () => {
-    const lines = CART.map((line) => Money(line.price).multiply(line.quantity));
-    const subtotal = sum(lines);
-    const tax = subtotal.multiply(TAX_RATE).round();
-    return [...lines, subtotal, tax, subtotal.add(tax)].map(format);
-  };
+  function cart(format: (m: V5.Money) => string) {
+    return () => {
+      const lines = CART.map((line) =>
+        Money(line.price).multiply(line.quantity)
+      );
+      const subtotal = sum(lines);
+      const tax = subtotal.multiply(TAX_RATE).round();
+      return [...lines, subtotal, tax, subtotal.add(tax)].map(format);
+    };
+  }
   return {
     name: '@bloombug/money 5',
     scenarios: {
@@ -173,16 +185,25 @@ function current(): Library {
 
 // dinero.js takes integer minor units. Every input has two decimal places, so
 // dropping the point gives cents; real code would need a proper parser.
-const toCents = (amount: string) => amount.replace('.', '');
+function toCents(amount: string) {
+  return amount.replace('.', '');
+}
 
 function dineroNumber(): Library {
   type D = dn.Dinero<number>;
-  const usd = (amount: string) =>
-    dn.dinero({ amount: Number(toCents(amount)), currency: dn.USD });
-  const decimal = (d: D) => dn.toDecimal(d);
-  const decimals = (list: readonly D[]) => list.map(decimal);
-  const format = (nf: Intl.NumberFormat) => (d: D) =>
-    dn.toDecimal(d, ({ value }) => nf.format(value as Numeric));
+  function usd(amount: string) {
+    return dn.dinero({ amount: Number(toCents(amount)), currency: dn.USD });
+  }
+  function decimal(d: D) {
+    return dn.toDecimal(d);
+  }
+  function decimals(list: readonly D[]) {
+    return list.map(decimal);
+  }
+  function format(nf: Intl.NumberFormat) {
+    return (d: D) =>
+      dn.toDecimal(d, ({ value }) => nf.format(value as Numeric));
+  }
   const markup = { amount: 113, scale: 2 };
   const taxRate = { amount: 13, scale: 2 };
   const values = AMOUNTS.map(usd);
@@ -248,21 +269,32 @@ function dineroNumber(): Library {
 
 function dineroBigint(): Library {
   type D = db.Dinero<bigint>;
-  const usd = (amount: string) =>
-    db.dinero({ amount: BigInt(toCents(amount)), currency: USD_BIGINT });
-  const decimal = (d: D) => db.toDecimal(d);
-  const decimals = (list: readonly D[]) => list.map(decimal);
-  const format = (nf: Intl.NumberFormat) => (d: D) =>
-    db.toDecimal(d, ({ value }) => nf.format(value as Numeric));
+  function usd(amount: string) {
+    return db.dinero({ amount: BigInt(toCents(amount)), currency: USD_BIGINT });
+  }
+  function decimal(d: D) {
+    return db.toDecimal(d);
+  }
+  function decimals(list: readonly D[]) {
+    return list.map(decimal);
+  }
+  function format(nf: Intl.NumberFormat) {
+    return (d: D) =>
+      db.toDecimal(d, ({ value }) => nf.format(value as Numeric));
+  }
   const markup = { amount: 113n, scale: 2n };
   const taxRate = { amount: 13n, scale: 2n };
   const values = AMOUNTS.map(usd);
   // JSON has no bigint, so the snapshot's bigints travel as strings.
   const bigintFields = new Set(['amount', 'scale', 'base', 'exponent']);
-  const replacer = (_key: string, value: unknown) =>
-    typeof value === 'bigint' ? value.toString() : value;
-  const reviver = (key: string, value: unknown) =>
-    typeof value === 'string' && bigintFields.has(key) ? BigInt(value) : value;
+  function replacer(_key: string, value: unknown) {
+    return typeof value === 'bigint' ? value.toString() : value;
+  }
+  function reviver(key: string, value: unknown) {
+    return typeof value === 'string' && bigintFields.has(key)
+      ? BigInt(value)
+      : value;
+  }
   return {
     name: 'dinero.js 2.0.2 (bigint)',
     scenarios: {
@@ -328,7 +360,9 @@ function dineroBigint(): Library {
 
 function currencyJs(): Library {
   const values = AMOUNTS.map((amount) => currency(amount));
-  const decimals = (list: readonly currency[]) => list.map(String);
+  function decimals(list: readonly currency[]) {
+    return list.map(String);
+  }
   return {
     name: 'currency.js 2.0.4',
     scenarios: {
@@ -396,19 +430,24 @@ function currencyJs(): Library {
 }
 
 function bigJs(): Library {
-  const cents = (b: Big) => b.round(2, Big.roundHalfUp);
-  const decimals = (list: readonly Big[]) => list.map((b) => b.toFixed(2));
-  const format = (nf: Intl.NumberFormat) => (b: Big) =>
-    nf.format(b.toFixed(2) as Numeric);
+  function cents(b: Big) {
+    return b.round(2, Big.roundHalfUp);
+  }
+  function decimals(list: readonly Big[]) {
+    return list.map((b) => b.toFixed(2));
+  }
+  function format(nf: Intl.NumberFormat) {
+    return (b: Big) => nf.format(b.toFixed(2) as Numeric);
+  }
   // big.js has no allocation, so this is the usual largest-first split.
-  const split = (b: Big, parts: number) => {
+  function split(b: Big, parts: number) {
     const minor = b.times(100);
     const base = minor.div(parts).round(0, Big.roundDown);
     const rest = minor.minus(base.times(parts)).toNumber();
     return Array.from({ length: parts }, (_, i) =>
       (i < rest ? base.plus(1) : base).div(100)
     );
-  };
+  }
   const values = AMOUNTS.map((amount) => new Big(amount));
   return {
     name: 'big.js 7.0.1',
@@ -472,9 +511,13 @@ function bigJs(): Library {
 }
 
 function plainNumber(): Library {
-  const cents = (x: number) => Math.round(x * 100) / 100;
-  const decimals = (list: readonly number[]) => list.map((x) => x.toFixed(2));
-  const split = (x: number, parts: number) => {
+  function cents(x: number) {
+    return Math.round(x * 100) / 100;
+  }
+  function decimals(list: readonly number[]) {
+    return list.map((x) => x.toFixed(2));
+  }
+  function split(x: number, parts: number) {
     const minor = Math.round(x * 100);
     const base = Math.floor(minor / parts);
     const rest = minor - base * parts;
@@ -482,7 +525,7 @@ function plainNumber(): Library {
       { length: parts },
       (_, i) => (i < rest ? base + 1 : base) / 100
     );
-  };
+  }
   const values = AMOUNTS.map(Number);
   const markup = Number(MARKUP);
   const taxRate = Number(TAX_RATE);

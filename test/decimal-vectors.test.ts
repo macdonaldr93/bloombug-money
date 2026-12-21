@@ -70,10 +70,11 @@ const MODES = [
 // ── decoding
 
 /** Expands d{n}, the digit d repeated n times. */
-const unpack = (text: string) =>
-  text.replace(/(\d)\{(\d+)\}/g, (_, d: string, n: string) =>
+function unpack(text: string) {
+  return text.replace(/(\d)\{(\d+)\}/g, (_, d: string, n: string) =>
     d.repeat(Number(n))
   );
+}
 
 function decodeInput(input: Input): unknown {
   if ('s' in input) return input.s;
@@ -142,7 +143,9 @@ function outcome(run: () => D.Decimal): unknown {
   }
 }
 
-const parse = (text: string) => D.parseDecimal(unpack(text));
+function parse(text: string) {
+  return D.parseDecimal(unpack(text));
+}
 
 /** Builds coefficient·10^-scale through the public API, past the parse limits. */
 function fromRaw([coefficient, scale]: Raw): D.Decimal {

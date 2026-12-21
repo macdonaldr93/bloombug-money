@@ -200,13 +200,16 @@ function parseString(text: string, input: unknown): Decimal {
   }
   const match = DECIMAL.exec(text);
   if (match === null) throw new InvalidAmountError(input);
-  const [, sign, integer, fraction = '', exponent = '0'] = match;
+  const [, signText, integer, fraction = '', exponent = '0'] = match;
   const scale = fraction.length - Number(exponent);
   if (Math.abs(scale) > MAX_SCALE) {
     throw new InvalidAmountError(input, 'is too large or too precise');
   }
   const magnitude = BigInt(integer + fraction);
-  return guard(decimal(sign === '-' ? -magnitude : magnitude, scale), input);
+  return guard(
+    decimal(signText === '-' ? -magnitude : magnitude, scale),
+    input
+  );
 }
 
 /** Longest input parseShortPlain() reads: a sign, a point and 15 digits. */
@@ -665,11 +668,11 @@ export function assertWithinLimits(value: Decimal): Decimal {
 
 /** Inserts a decimal point `scale` digits from the right of `digits` (scale ≥ 0). */
 function withPoint(negative: boolean, digits: string, scale: number): string {
-  const sign = negative ? '-' : '';
-  if (scale === 0) return sign + digits;
+  const minus = negative ? '-' : '';
+  if (scale === 0) return minus + digits;
   const padded = digits.padStart(scale + 1, '0');
   const point = padded.length - scale;
-  return `${sign}${padded.slice(0, point)}.${padded.slice(point)}`;
+  return `${minus}${padded.slice(0, point)}.${padded.slice(point)}`;
 }
 
 /** Plain-notation string with at least `minScale` decimals and no trailing zeros beyond that. */

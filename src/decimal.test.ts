@@ -30,7 +30,9 @@ import {
   ResultTooLargeError,
 } from './errors';
 
-const d = (input: string): Decimal => parseDecimal(input);
+function d(input: string): Decimal {
+  return parseDecimal(input);
+}
 
 describe('alignedCoefficients', () => {
   it('brings every coefficient to the largest scale', () => {
@@ -72,7 +74,7 @@ describe('parseDecimal', () => {
     ['1.5E-7', '0.00000015'],
     [19.99, '19.99'],
     [0.1 + 0.2, '0.30000000000000004'],
-    [10n ** 30n, '1' + '0'.repeat(30)],
+    [10n ** 30n, `1${'0'.repeat(30)}`],
   ])('valid %s', (input, expected) => {
     it(`parses to ${expected}`, () => {
       expect(toPlainString(parseDecimal(input))).toBe(expected);
@@ -190,7 +192,9 @@ describe('assertRoundingMode', () => {
   });
 
   it('describes non-string modes by type without calling user code', () => {
-    const mode = () => 0;
+    function mode() {
+      return 0;
+    }
     const toString = vi.fn(() => 'halfExpand');
     mode.toString = toString;
 
@@ -297,13 +301,13 @@ describe('parseDecimal edge cases', () => {
         fc.constantFrom('', '-', '+'),
         fc.stringMatching(/^\d{0,12}$/),
         fc.option(fc.stringMatching(/^\d{0,12}$/)),
-        (sign, integer, fraction) => {
-          const text = `${sign}${integer}${fraction === null ? '' : `.${fraction}`}`;
+        (signText, integer, fraction) => {
+          const text = `${signText}${integer}${fraction === null ? '' : `.${fraction}`}`;
           const digits = integer + (fraction ?? '');
           fc.pre(digits !== ''); // no digits: rejected, tested above
           const magnitude = BigInt(digits);
           expect(decimalParts(d(text))).toEqual({
-            coefficient: sign === '-' ? -magnitude : magnitude,
+            coefficient: signText === '-' ? -magnitude : magnitude,
             scale: fraction?.length ?? 0,
           });
         }
@@ -541,15 +545,16 @@ describe('no negative zero', () => {
 });
 
 describe('divide', () => {
-  const quotient = (
+  function quotient(
     a: string,
     b: string,
     precision = 34,
     mode: RoundingMode = 'halfExpand'
-  ) =>
-    toPlainString(
+  ) {
+    return toPlainString(
       divide(d(a), d(b), { divisionPrecision: precision, roundingMode: mode })
     );
+  }
 
   it.each([
     ['1', '4', '0.25'],

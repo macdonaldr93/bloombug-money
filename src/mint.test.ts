@@ -115,8 +115,9 @@ describe('Mint', () => {
   });
 
   describe('currency validation', () => {
-    const make = (currency: Currency) =>
-      new Mint({ currencies: { [currency.isoCode]: currency } });
+    function make(currency: Currency) {
+      return new Mint({ currencies: { [currency.isoCode]: currency } });
+    }
 
     it('rejects codes with odd characters', () => {
       expect(
@@ -632,7 +633,9 @@ describe('Mint', () => {
     const mint = new Mint({ currencies: { ...currencies, XB5 } });
     const withDefault = new Mint({ currencies, defaultCurrency: USD });
     const { Money } = mint;
-    const usd = (a: string) => Money(a, 'USD');
+    function usd(a: string) {
+      return Money(a, 'USD');
+    }
 
     describe('zero', () => {
       it('is Money(0) in the given or default currency', () => {
@@ -769,7 +772,9 @@ describe('Mint', () => {
     });
 
     describe.each(['min', 'max'] as const)('%s', (name) => {
-      const pick = (...list: ReturnType<typeof usd>[]) => mint[name](list);
+      function pick(...list: ReturnType<typeof usd>[]) {
+        return mint[name](list);
+      }
 
       it('returns an equal Money for one item', () => {
         const a = usd('1');

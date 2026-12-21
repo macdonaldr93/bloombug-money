@@ -11,7 +11,9 @@ export const AMOUNTS: readonly string[] = Array.from(
 );
 
 /** Each value is compared with the value at the mirrored index. */
-export const mirror = (index: number) => SIZE - 1 - index;
+export function mirror(index: number) {
+  return SIZE - 1 - index;
+}
 
 export interface CartLine {
   price: string;

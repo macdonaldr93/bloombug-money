@@ -12,10 +12,13 @@ interface Case {
   expected: Shares;
 }
 
-const split3 = (total: Money, strategy: AllocationStrategy) =>
-  total.split(3, { strategy });
-const by = (ratios: number[]) => (total: Money, strategy: AllocationStrategy) =>
-  total.allocate(ratios, { strategy });
+function split3(total: Money, strategy: AllocationStrategy) {
+  return total.split(3, { strategy });
+}
+function by(ratios: number[]) {
+  return (total: Money, strategy: AllocationStrategy) =>
+    total.allocate(ratios, { strategy });
+}
 
 const cases: Case[] = [
   {

@@ -164,7 +164,9 @@ describe('Charge and Refund', () => {
 
 describe('Checkout Session', () => {
   const { currency, total_details, line_items } = checkoutSession;
-  const read = (amount: number) => fromStripe({ amount, currency });
+  function read(amount: number) {
+    return fromStripe({ amount, currency });
+  }
 
   it('totals subtotal - discount + shipping + tax', () => {
     const total = read(checkoutSession.amount_subtotal)

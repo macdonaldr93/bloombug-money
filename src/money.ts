@@ -501,18 +501,18 @@ export function extremeMoney(
   list: Iterable<Money>,
   currency: Currency | undefined,
   mint: Mint,
-  sign: -1 | 1
+  order: -1 | 1
 ): Money {
   let target = currency;
   let best: Decimal | undefined;
   for (const item of list) {
     target = checkItem(item, target, mint);
     const value = item[VALUE];
-    if (best === undefined || compare(value, best) === sign) best = value;
+    if (best === undefined || compare(value, best) === order) best = value;
   }
   if (best === undefined || target === undefined) {
     throw new RangeError(
-      `${sign < 0 ? 'min' : 'max'}() needs at least one Money`
+      `${order < 0 ? 'min' : 'max'}() needs at least one Money`
     );
   }
   return createMoney(copy(best), target, mint);

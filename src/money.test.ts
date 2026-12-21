@@ -112,7 +112,7 @@ describe('Money', () => {
 
   describe('same code from different Mints', () => {
     const other = new Mint({
-      currencies: { USD: { isoCode: 'USD', exponent: 6 }, XB5: XB5 },
+      currencies: { USD: { isoCode: 'USD', exponent: 6 }, XB5 },
     });
     const base10 = new Mint({
       currencies: { XB5: { isoCode: 'XB5', exponent: 1 } },
@@ -539,26 +539,28 @@ describe('Money', () => {
 
   describe('round with negative amounts', () => {
     type Row = [string, string, Record<RoundingMode, string>];
-    const row = (
+    function row(
       input: string,
       code: string,
       [expand, trunc, ceil, floor, halfExpand, halfTrunc, halfEven]: string[]
-    ): Row => [
-      input,
-      code,
-      {
-        expand,
-        trunc,
-        ceil,
-        floor,
-        halfExpand,
-        halfTrunc,
-        // Every input is negative: ties go towards zero or away from it.
-        halfCeil: halfTrunc,
-        halfFloor: halfExpand,
-        halfEven,
-      },
-    ];
+    ): Row {
+      return [
+        input,
+        code,
+        {
+          expand,
+          trunc,
+          ceil,
+          floor,
+          halfExpand,
+          halfTrunc,
+          // Every input is negative: ties go towards zero or away from it.
+          halfCeil: halfTrunc,
+          halfFloor: halfExpand,
+          halfEven,
+        },
+      ];
+    }
     // prettier-ignore
     const rows: Row[] = [
       //                    expand   trunc    ceil     floor    halfExpand halfTrunc halfEven
@@ -711,7 +713,7 @@ describe('Money', () => {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- testing numeric coercion
       ['unary +', () => +loose],
       ['== 5', () => (loose as unknown) == 5],
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion -- testing string concatenation
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-conversion, prefer-template -- testing string concatenation
       ["'' +", () => '' + (m as unknown as string)],
       ['valueOf()', () => m.valueOf()],
       ['Number()', () => Number(m)],

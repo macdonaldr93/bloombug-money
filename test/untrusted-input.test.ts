@@ -182,14 +182,14 @@ describe('untrusted currency codes', () => {
 
 describe('untrusted currency registries', () => {
   it('registers a __proto__ key from JSON as an own currency', () => {
-    const mint = new Mint({
+    const jsonMint = new Mint({
       currencies: JSON.parse(
         '{"__proto__":{"isoCode":"__proto__","exponent":2}}'
       ) as Record<string, { isoCode: string; exponent: number }>,
     });
-    expect(Object.keys(mint.currencies)).toEqual(['__proto__']);
-    expect(Object.getPrototypeOf(mint.currencies)).toBe(Object.prototype);
-    expect(mint.Money('1', '__proto__').toJSON()).toEqual({
+    expect(Object.keys(jsonMint.currencies)).toEqual(['__proto__']);
+    expect(Object.getPrototypeOf(jsonMint.currencies)).toBe(Object.prototype);
+    expect(jsonMint.Money('1', '__proto__').toJSON()).toEqual({
       amount: '1.00',
       currencyCode: '__proto__',
     });
@@ -284,12 +284,12 @@ describe('untrusted locales', () => {
 });
 
 describe('Money values', () => {
-  const VALUE_OF = (money: object) => {
+  function decimalOf(money: object) {
     const [value] = Object.getOwnPropertySymbols(money).map(
       (key) => (money as Record<symbol, unknown>)[key]
     );
     return value;
-  };
+  }
 
   it.each([
     ['max()', (x: ReturnType<typeof Money>) => mint.max([x])],
@@ -300,7 +300,7 @@ describe('Money values', () => {
     const x = Money('1.25');
     const y = derive(x);
     expect(y.equals(x)).toBe(true);
-    expect(VALUE_OF(y)).not.toBe(VALUE_OF(x));
+    expect(decimalOf(y)).not.toBe(decimalOf(x));
   });
 
   it('returns the same Money from abs() of a non-negative amount', () => {

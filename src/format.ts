@@ -205,14 +205,15 @@ export function prepareFormat(
   // XXX is ISO 4217's "no currency"; this only checks that Intl accepts the
   // options. Cached, so making formatters with the same options is cheap.
   const key = cacheKey(tags, 'XXX', 2, opts, 'currency');
-  const make = () =>
-    createFormatter(
+  function make() {
+    return createFormatter(
       tags.length > 0 ? tags : undefined,
       'XXX',
       2,
       opts,
       'currency'
     );
+  }
   if (key === undefined) make();
   else memo(cache, key, make);
   return { tags, options: opts, key };
@@ -289,11 +290,11 @@ function canonicalTags(locales: Locales): readonly string[] {
 }
 
 /** Gets or makes a value; make() runs before the set, so a throw (an invalid tag, say) caches nothing. */
-function memo<T>(cache: Lru<string, T>, key: string, make: () => T): T {
-  let value = cache.get(key);
+function memo<T>(store: Lru<string, T>, key: string, make: () => T): T {
+  let value = store.get(key);
   if (value === undefined) {
     value = make();
-    cache.set(key, value);
+    store.set(key, value);
   }
   return value;
 }
@@ -316,14 +317,15 @@ function cachedFormatter(
   options: CurrencyFormatOptions,
   style: Style
 ): Intl.NumberFormat {
-  const make = () =>
-    createFormatter(
+  function make() {
+    return createFormatter(
       tags.length > 0 ? tags : undefined,
       currency,
       places,
       options,
       style
     );
+  }
   const key = cacheKey(tags, currency, places, options, style);
   return key === undefined ? make() : memo(cache, key, make);
 }

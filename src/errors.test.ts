@@ -118,7 +118,9 @@ describe('errors', () => {
 
   describe('describeInput', () => {
     it('names functions and symbols without calling user code', () => {
-      const fn = () => 0;
+      function fn() {
+        return 0;
+      }
       const toString = vi.fn(() => 'hostile');
       fn.toString = toString;
 
@@ -218,7 +220,9 @@ describe('errors', () => {
     });
 
     it('describes anything else safely', () => {
-      const fn = () => 0;
+      function fn() {
+        return 0;
+      }
       const toString = vi.fn(() => 'halfExpand');
       fn.toString = toString;
       expect(new InvalidRoundingModeError(fn).mode).toBe('function');

@@ -5,8 +5,9 @@ import { type AllocationStrategy, allocateMinor, splitMinor } from './allocate';
 import { parseDecimal } from './decimal';
 import { InvalidAllocationError } from './errors';
 
-const w = (...values: (string | number)[]) =>
-  values.map((v) => parseDecimal(v));
+function w(...values: (string | number)[]) {
+  return values.map((v) => parseDecimal(v));
+}
 const strategies: AllocationStrategy[] = [
   'roundRobin',
   'roundRobinReverse',
@@ -46,7 +47,9 @@ describe('allocateMinor', () => {
     // With a = 10^50 the exact shares a / (3a + 1) and (a + 1) / (3a + 1)
     // first differ at the 51st decimal place.
     const a = 10n ** 50n;
-    const near = (...weights: bigint[]) => w(...weights.map(String));
+    function near(...weights: bigint[]) {
+      return w(...weights.map(String));
+    }
     expect(allocateMinor(1n, near(a, a + 1n, a), 'nearest')).toEqual([
       0n,
       1n,

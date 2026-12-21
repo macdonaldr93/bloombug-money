@@ -11,13 +11,17 @@ import {
  * @param {string} code
  * @param {string} units
  */
-const entry = (name, code, units) =>
-  `<CcyNtry><CtryNm>X</CtryNm><CcyNm>${name}</CcyNm><Ccy>${code}</Ccy><CcyNbr>1</CcyNbr><CcyMnrUnts>${units}</CcyMnrUnts></CcyNtry>`;
+function entry(name, code, units) {
+  return `<CcyNtry><CtryNm>X</CtryNm><CcyNm>${name}</CcyNm><Ccy>${code}</Ccy><CcyNbr>1</CcyNbr><CcyMnrUnts>${units}</CcyMnrUnts></CcyNtry>`;
+}
 /** @param {string[]} entries */
-const list = (...entries) =>
-  `<?xml version="1.0"?><ISO_4217 Pblshd="2026-01-01"><CcyTbl>${entries.join('')}</CcyTbl></ISO_4217>`;
+function list(...entries) {
+  return `<?xml version="1.0"?><ISO_4217 Pblshd="2026-01-01"><CcyTbl>${entries.join('')}</CcyTbl></ISO_4217>`;
+}
 /** @param {string} xml */
-const parse = (xml) => parseList(xml, { minCurrencies: 0 });
+function parse(xml) {
+  return parseList(xml, { minCurrencies: 0 });
+}
 
 describe('parseList', () => {
   it('reads the publication date and sorts by code', () => {
@@ -151,14 +155,16 @@ describe('renderModule', () => {
 
 describe('assertNothingDropped', () => {
   /** @param {string[]} codes */
-  const module = (...codes) =>
-    renderModule(
+  function module(...codes) {
+    return renderModule(
       '2026-01-01',
       codes.map((code) => ({ code, exponent: 2, name: code }))
     );
+  }
   /** @param {string[]} codes */
-  const currencies = (...codes) =>
-    codes.map((code) => ({ code, exponent: 2, name: code }));
+  function currencies(...codes) {
+    return codes.map((code) => ({ code, exponent: 2, name: code }));
+  }
 
   it('reads the exported codes of a currency module', () => {
     expect(exportedCodes(module('EUR', 'USD'))).toEqual(['EUR', 'USD']);

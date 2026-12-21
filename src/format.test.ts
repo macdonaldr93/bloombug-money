@@ -24,8 +24,9 @@ const mint = new Mint({
 const { Money } = mint;
 
 /** The text formatToParts() parts spell. */
-const text = (parts: Intl.NumberFormatPart[]) =>
-  parts.map((part) => part.value).join('');
+function text(parts: Intl.NumberFormatPart[]) {
+  return parts.map((part) => part.value).join('');
+}
 
 describe('Money#format', () => {
   it('formats with the Mint default locale', () => {
@@ -359,7 +360,9 @@ describe('Money#format non-decimal minor units', () => {
     roundingMode: 'halfExpand',
   });
   /** Just the number: drops the currency code and spacing. */
-  const num = (s: string) => s.replace(/XFV|XB5|XBT|[^\d.,-]/g, '');
+  function num(s: string) {
+    return s.replace(/XFV|XB5|XBT|[^\d.,-]/g, '');
+  }
 
   it.each<[string, string, string]>([
     // Intl would round 0.25 to 0.3, which is not a whole number of fifths
@@ -521,8 +524,9 @@ describe('Money#formatToParts', () => {
 
 describe('getFormatter cache', () => {
   it('keeps a formatter in use while one-off formatters pass the cap', () => {
-    const use = () =>
-      getFormatter('en-US', 'USD', 2, { currencyDisplay: 'code' });
+    function use() {
+      return getFormatter('en-US', 'USD', 2, { currencyDisplay: 'code' });
+    }
     const inUse = use();
     const later: Intl.NumberFormat[] = [];
     for (let i = 0; i < 1000; i++) {
@@ -569,8 +573,9 @@ describe('getFormatter cache', () => {
 });
 
 describe('cacheKey', () => {
-  const key = (options: object) =>
-    cacheKey(['en-US'], 'USD', 2, options, 'currency');
+  function key(options: object) {
+    return cacheKey(['en-US'], 'USD', 2, options, 'currency');
+  }
   // Every Intl.NumberFormat option in ECMA-402 (2023).
   const KNOWN = [
     'localeMatcher',
@@ -652,8 +657,9 @@ describe('cacheKey', () => {
   it('falls back to the sorted JSON key past 64 option names', async () => {
     vi.resetModules();
     const fresh = await import('./format');
-    const freshKey = (options: object) =>
-      fresh.cacheKey(['en-US'], 'USD', 2, options, 'currency');
+    function freshKey(options: object) {
+      return fresh.cacheKey(['en-US'], 'USD', 2, options, 'currency');
+    }
     for (let i = 0; i < 64; i++) {
       expect(freshKey({ [`o${i}`]: 1 })?.startsWith('#')).toBe(true);
     }
@@ -676,12 +682,13 @@ describe('cacheKey', () => {
     const options = fc.dictionary(fc.constantFrom(...KNOWN), value, {
       maxKeys: 5,
     });
-    const defined = (o: Record<string, unknown>) =>
-      JSON.stringify(
+    function defined(o: Record<string, unknown>) {
+      return JSON.stringify(
         Object.entries(o)
           .filter(([, v]) => v !== undefined)
           .sort(([a], [b]) => (a < b ? -1 : 1))
       );
+    }
     fc.assert(
       fc.property(options, options, (a, b) => {
         expect(key(a) === key(b)).toBe(defined(a) === defined(b));
@@ -692,7 +699,9 @@ describe('cacheKey', () => {
 });
 
 describe('format() with a reused options object', () => {
-  const plain = (text: string) => text.replace(/\s/g, ' ');
+  function plain(formatted: string) {
+    return formatted.replace(/\s/g, ' ');
+  }
 
   it('matches for a new options object with the same values on every call', () => {
     const m = Money('1234.5', 'USD');
@@ -785,7 +794,9 @@ describe('format() with a reused options object', () => {
   it('reads an object or function value afresh on every call', () => {
     const m = Money('1.23456', 'USD');
     let digits = 1;
-    const valueOf = () => digits;
+    function valueOf() {
+      return digits;
+    }
     const object = { maximumFractionDigits: { valueOf } };
     const fn = { maximumFractionDigits: Object.assign(() => 0, { valueOf }) };
     for (const options of [object, fn] as unknown as CurrencyFormatOptions[]) {
@@ -852,13 +863,13 @@ describe('format() fast path', () => {
     '12345678901234567.89',
   ];
 
-  const outcome = (fn: () => string): string => {
+  function outcome(fn: () => string): string {
     try {
       return fn();
     } catch (error) {
       return `${(error as Error).name}: ${(error as Error).message}`;
     }
-  };
+  }
 
   it.each(MODES)('matches the options path exactly (%s)', (mode) => {
     const modal = new Mint({
@@ -1054,8 +1065,9 @@ describe('Mint#formatter', () => {
 });
 
 describe('Mint#formatter identity', () => {
-  const fresh = () =>
-    new Mint({ currencies: { USD, JPY }, defaultCurrency: USD });
+  function fresh() {
+    return new Mint({ currencies: { USD, JPY }, defaultCurrency: USD });
+  }
 
   it('returns the same function for equal locales and option values', () => {
     const m = fresh();
