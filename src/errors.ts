@@ -26,16 +26,20 @@ export class MoneyError extends Error {
  * `detail` says how they differ, e.g. 'exponent 2 vs 6'.
  */
 export class CurrencyMismatchError extends MoneyError {
-  constructor(
-    readonly left: string,
-    readonly right: string,
-    readonly detail?: string
-  ) {
+  declare readonly left: string;
+  declare readonly right: string;
+  declare readonly detail?: string | undefined;
+
+  constructor(left: string, right: string, detail?: string) {
     super(
       left === right
         ? `Cannot combine two definitions of ${left}${detail !== undefined && detail !== '' ? ` (${detail})` : ''}.`
         : `Cannot combine ${left} with ${right}. Convert one of them first.`
     );
+    this.left = left;
+    this.right = right;
+    // Assigned even when undefined, so every instance has the same own keys.
+    this.detail = detail;
     this.name = 'CurrencyMismatchError';
   }
 }
@@ -47,18 +51,17 @@ export class CurrencyMismatchError extends MoneyError {
  * message; '' when the Mint has no currencies.
  */
 export class InvalidCurrencyError extends MoneyError {
-  readonly code: string;
+  declare readonly reason: string;
+  declare readonly code: string;
 
-  constructor(
-    code: unknown,
-    readonly reason: string
-  ) {
+  constructor(code: unknown, reason: string) {
     const plain = typeof code === 'string' && CODE_PATTERN.test(code);
     super(
       code === undefined
         ? `Invalid Mint config: ${reason}`
         : `Invalid currency definition for ${plain ? `'${code}'` : describeInput(code)}: ${reason}`
     );
+    this.reason = reason;
     this.name = 'InvalidCurrencyError';
     this.code = code === undefined ? '' : plain ? code : describeInput(code);
   }
@@ -89,14 +92,23 @@ export class InvalidRoundingModeError extends MoneyError {
  * first that differs; `left` and `right` are its values.
  */
 export class MintMismatchError extends MoneyError {
+  declare readonly setting:
+    'roundingMode' | 'divisionPrecision' | 'defaultLocale';
+
+  declare readonly left: string | number;
+  declare readonly right: string | number;
+
   constructor(
-    readonly setting: 'roundingMode' | 'divisionPrecision' | 'defaultLocale',
-    readonly left: string | number,
-    readonly right: string | number
+    setting: 'roundingMode' | 'divisionPrecision' | 'defaultLocale',
+    left: string | number,
+    right: string | number
   ) {
     super(
       `Cannot combine Money from Mints with different ${setting} (${describeInput(left)} vs ${describeInput(right)}).`
     );
+    this.setting = setting;
+    this.left = left;
+    this.right = right;
     this.name = 'MintMismatchError';
   }
 }
@@ -136,11 +148,13 @@ export class UnknownCurrencyError extends MoneyError {
 
 /** The RateProvider has no rate for the pair. */
 export class UnknownRateError extends MoneyError {
-  constructor(
-    readonly from: string,
-    readonly to: string
-  ) {
+  declare readonly from: string;
+  declare readonly to: string;
+
+  constructor(from: string, to: string) {
     super(`No conversion rate known for '${from}' -> '${to}'`);
+    this.from = from;
+    this.to = to;
     this.name = 'UnknownRateError';
   }
 }

@@ -36,10 +36,13 @@ export interface Decimal {
 
 /** The concrete shape behind Decimal: value = coefficient × 10^-scale. */
 class DecimalValue {
-  constructor(
-    readonly coefficient: bigint,
-    readonly scale: number
-  ) {}
+  declare readonly coefficient: bigint;
+  declare readonly scale: number;
+
+  constructor(coefficient: bigint, scale: number) {
+    this.coefficient = coefficient;
+    this.scale = scale;
+  }
 }
 
 function decimal(coefficient: bigint, scale: number): Decimal {

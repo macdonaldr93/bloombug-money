@@ -41,6 +41,19 @@ describe('errors', () => {
     });
   });
 
+  it.each([
+    [new CurrencyMismatchError('USD', 'CAD'), ['left', 'right', 'detail']],
+    [new InvalidCurrencyError('USD', 'bad'), ['reason', 'code']],
+    [
+      new MintMismatchError('roundingMode', 'halfExpand', 'floor'),
+      ['setting', 'left', 'right'],
+    ],
+    [new UnknownRateError('USD', 'CAD'), ['from', 'to']],
+  ])('keeps the own keys of each error in order (%#)', (error, fields) => {
+    // toEqual, logs and JSON.stringify(error) show these keys in this order.
+    expect(Object.keys(error)).toStrictEqual(['name', ...fields]);
+  });
+
   it('formats messages', () => {
     expect(new CurrencyMismatchError('USD', 'CAD').message).toBe(
       'Cannot combine USD with CAD. Convert one of them first.'

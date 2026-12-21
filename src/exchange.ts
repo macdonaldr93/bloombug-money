@@ -66,7 +66,10 @@ export class StaticRateProvider implements RateProvider {
  * exchange.convert(Money('19.99', 'USD'), 'JPY').amount; // '3022.488'
  */
 export class Exchange {
-  constructor(readonly provider: RateProvider) {
+  declare readonly provider: RateProvider;
+
+  constructor(provider: RateProvider) {
+    this.provider = provider;
     Object.freeze(this);
   }
 
