@@ -470,7 +470,9 @@ describe('Money', () => {
       '%s rejects Money as the scalar',
       (method) => {
         expect(() => Money('1')[method](Money('2') as never)).toThrow(
-          TypeError
+          new TypeError(
+            'Expected a number, string or bigint, not Money. To divide money by money, use ratio().'
+          )
         );
       }
     );
