@@ -152,6 +152,15 @@ describe('errors', () => {
       expect(text).toBe(`"a${escaped}b"`);
     });
 
+    it('shows bigints up to 10^40 and strings up to 64 characters in full', () => {
+      expect(describeInput(10n ** 40n)).toBe(`1${'0'.repeat(40)}n`);
+      expect(describeInput(-(10n ** 40n) - 1n)).toBe(
+        'bigint (too large to show)'
+      );
+      expect(describeInput('x'.repeat(62))).toBe(`"${'x'.repeat(62)}"`);
+      expect(describeInput('x'.repeat(63))).toBe(`"${'x'.repeat(60)}...`);
+    });
+
     it('caps very long strings', () => {
       expect(describeInput('x'.repeat(1_400_000)).length).toBeLessThan(70);
     });
