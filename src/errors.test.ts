@@ -13,6 +13,7 @@ import {
   UnknownCurrencyError,
   UnknownRateError,
 } from './errors';
+import { growth } from '../test/helpers';
 
 describe('errors', () => {
   describe.each([
@@ -154,16 +155,18 @@ describe('errors', () => {
 
     it('describes a huge bigint without stringifying it', () => {
       const huge = 7n * 10n ** 1_000_000n;
-      const start = performance.now();
-      const text = describeInput(huge);
       const error = new InvalidAmountError(
         -huge,
         'is too large or too precise'
       );
-      const elapsed = performance.now() - start;
-      expect(text).toBe('bigint (too large to show)');
+      expect(describeInput(huge)).toBe('bigint (too large to show)');
       expect(error.message.length).toBeLessThan(100);
-      expect(elapsed).toBeLessThan(5);
+      // Printing it would take longer the more digits it has; this doesn't.
+      function describeHuge(n: number) {
+        const big = 7n * 10n ** BigInt(n);
+        return () => describeInput(big);
+      }
+      expect(growth(describeHuge, 100_000)).toBeLessThan(3);
     });
   });
 

@@ -12,20 +12,18 @@ import {
   UnknownRateError,
   USD,
 } from '../src';
-import { thrown } from './helpers';
+import { growth, thrown } from './helpers';
 
 const mint = new Mint({ currencies, defaultCurrency: USD });
 const { Money, fromMinor, fromJSON } = mint;
 
-/** Fails if `fn` takes longer than a generous bound, so pathological input can't hang. */
-function quickly<T>(fn: () => T): T {
-  const start = performance.now();
-  try {
-    return fn();
-  } finally {
-    expect(performance.now() - start).toBeLessThan(1000);
-  }
-}
+// Times are compared with each other, never with a fixed time a slow machine
+// could miss. growth() is about 1 for work that ignores the input's size, 10
+// for linear work and 100 for quadratic.
+/** Rejected before reading the whole input. */
+const CONSTANT = 3;
+/** No worse than linear, so hostile input can't make work grow faster than it does. */
+const LINEAR = 30;
 
 describe('untrusted amounts', () => {
   it.each([
@@ -125,17 +123,35 @@ describe('very long or large amounts', () => {
     ['a huge exponent', '1e999999999'],
     ['a tiny exponent', '1e-999999999'],
     ['an over-long exponent', '1e9999999999'],
-  ])('rejects %s quickly with InvalidAmountError', (_, input) => {
-    quickly(() => {
-      expect(() => Money(input)).toThrow(InvalidAmountError);
-      expect(() => fromMinor(input)).toThrow(InvalidAmountError);
-    });
+  ])('rejects %s with InvalidAmountError', (_, input) => {
+    expect(() => Money(input)).toThrow(InvalidAmountError);
+    expect(() => fromMinor(input)).toThrow(InvalidAmountError);
   });
 
-  it('rejects a bigint with 100,000 digits quickly, with a short message', () => {
-    const error = quickly(() => thrown(() => Money(10n ** 100_000n)));
+  it('rejects a bigint with 100,000 digits, with a short message', () => {
+    const error = thrown(() => Money(10n ** 100_000n));
     expect(error).toBeInstanceOf(InvalidAmountError);
     expect((error as Error).message.length).toBeLessThan(100);
+  });
+
+  it.each([
+    ['digits', (n: number) => '1'.repeat(n)],
+    ['decimal places', (n: number) => `0.${'0'.repeat(n)}1`],
+    ['exponent digits', (n: number) => `1e${'9'.repeat(n)}`],
+  ])('rejects long runs of %s without reading them all', (_, make) => {
+    function reject(n: number) {
+      const input = make(n);
+      return () => Money(input);
+    }
+    expect(growth(reject, 100_000)).toBeLessThan(CONSTANT);
+  });
+
+  it('rejects huge bigints without reading them all', () => {
+    function reject(n: number) {
+      const input = 10n ** BigInt(n);
+      return () => Money(input);
+    }
+    expect(growth(reject, 10_000)).toBeLessThan(CONSTANT);
   });
 });
 
@@ -171,12 +187,18 @@ describe('untrusted currency codes', () => {
     expect(() => Money('1', currency as never)).toThrow(UnknownCurrencyError);
   });
 
-  it('rejects a megabyte-long code quickly, with a bounded code field', () => {
-    const error = quickly(() =>
-      thrown(() => Money('1', 'X'.repeat(1_000_000)))
-    );
+  it('rejects a megabyte-long code, with a bounded code field', () => {
+    const error = thrown(() => Money('1', 'X'.repeat(1_000_000)));
     expect(error).toBeInstanceOf(UnknownCurrencyError);
     expect((error as UnknownCurrencyError).code.length).toBeLessThanOrEqual(64);
+  });
+
+  it('rejects long codes without reading them all', () => {
+    function reject(n: number) {
+      const code = 'X'.repeat(n);
+      return () => Money('1', code);
+    }
+    expect(growth(reject, 100_000)).toBeLessThan(CONSTANT);
   });
 });
 
@@ -250,19 +272,19 @@ describe('untrusted rounding modes and strategies', () => {
 
 describe('untrusted allocation sizes', () => {
   it.each([1e9, 100_001, NaN, Infinity, -1, 1.5])(
-    'rejects splitting into %d parts quickly',
+    'rejects splitting into %d parts',
     (parts) => {
-      quickly(() => {
-        expect(() => Money('1').split(parts)).toThrow(InvalidAllocationError);
-      });
+      expect(() => Money('1').split(parts)).toThrow(InvalidAllocationError);
     }
   );
 
-  it('rejects more than 100,000 ratios quickly', () => {
-    const ratios = new Array<number>(100_001).fill(1);
-    quickly(() => {
-      expect(() => Money('1').allocate(ratios)).toThrow(InvalidAllocationError);
-    });
+  it('rejects more than 100,000 ratios without reading them all', () => {
+    function reject(n: number) {
+      const ratios = new Array<number>(100_001 * n).fill(1);
+      return () => Money('1').allocate(ratios);
+    }
+    expect(reject(1)).toThrow(InvalidAllocationError);
+    expect(growth(reject, 1)).toBeLessThan(CONSTANT);
   });
 
   it('rejects ratios that are not an array or not amounts', () => {
@@ -274,12 +296,16 @@ describe('untrusted allocation sizes', () => {
 });
 
 describe('untrusted locales', () => {
-  it('rejects a megabyte-long locale quickly with RangeError', () => {
-    quickly(() => {
-      expect(() => Money('1').format('a'.repeat(1_000_000))).toThrow(
-        RangeError
-      );
-    });
+  it('rejects a megabyte-long locale with RangeError', () => {
+    expect(() => Money('1').format('a'.repeat(1_000_000))).toThrow(RangeError);
+  });
+
+  it('rejects long locales in linear time', () => {
+    function reject(n: number) {
+      const locale = 'a'.repeat(n);
+      return () => Money('1').format(locale);
+    }
+    expect(growth(reject, 100_000)).toBeLessThan(LINEAR);
   });
 });
 
@@ -306,5 +332,46 @@ describe('Money values', () => {
   it('returns the same Money from abs() of a non-negative amount', () => {
     const x = Money('1.25');
     expect(x.abs()).toBe(x);
+  });
+});
+
+describe('scaling', () => {
+  it('parses amounts up to the length limit in linear time', () => {
+    function parse(n: number) {
+      const input = '1'.repeat(n);
+      return () => Money(input);
+    }
+    expect(growth(parse, 100)).toBeLessThan(LINEAR);
+  });
+
+  it('splits into up to 100,000 parts in linear time', () => {
+    function split(n: number) {
+      return () => Money('1').split(n);
+    }
+    expect(growth(split, 10_000)).toBeLessThan(LINEAR);
+  });
+
+  it('allocates by up to 100,000 ratios in linear time', () => {
+    function allocate(n: number) {
+      const ratios = new Array<number>(n).fill(1);
+      return () => Money('1000').allocate(ratios);
+    }
+    expect(growth(allocate, 10_000)).toBeLessThan(LINEAR);
+  });
+
+  it('sums in linear time', () => {
+    function sum(n: number) {
+      const list = Array.from({ length: n }, () => Money('1.25'));
+      return () => mint.sum(list);
+    }
+    expect(growth(sum, 10_000)).toBeLessThan(LINEAR);
+  });
+
+  it('formats long amounts in linear time', () => {
+    function format(n: number) {
+      const money = Money('1'.repeat(n));
+      return () => money.format();
+    }
+    expect(growth(format, 90)).toBeLessThan(LINEAR);
   });
 });
