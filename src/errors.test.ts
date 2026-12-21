@@ -81,6 +81,10 @@ describe('errors', () => {
       'amount is required'
     );
     expect(new InvalidAmountError(null).message).toBe('amount is required');
+    expect(new MissingCurrencyError().message).toBe(
+      'No currency given and the Mint has no defaultCurrency'
+    );
+    expect(new DivisionByZeroError().message).toBe('Division by zero');
     expect(new InvalidAllocationError('no ratios').message).toBe(
       'Invalid allocation: no ratios'
     );
