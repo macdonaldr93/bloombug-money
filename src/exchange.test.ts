@@ -161,6 +161,18 @@ describe('StaticRateProvider rate validation', () => {
     }
   );
 
+  it('says what is wrong with a malformed table', () => {
+    expect(() => new StaticRateProvider(null as never)).toThrow(
+      new TypeError('Expected rate table to be an object')
+    );
+    expect(() => new StaticRateProvider({ USD: 5 } as never)).toThrow(
+      new TypeError('Expected rates for "USD" to be an object')
+    );
+    expect(
+      () => new StaticRateProvider({ USD: { JPY: null } } as never)
+    ).toThrow('null is not a rate');
+  });
+
   it('accepts positive decimal rates in any notation', () => {
     const p = new StaticRateProvider({ USD: { JPY: '1.512e2', CAD: '.5' } });
     expect(p.getRate('USD', 'JPY')).toBe('1.512e2');
