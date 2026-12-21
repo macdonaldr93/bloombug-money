@@ -1182,6 +1182,20 @@ describe('Mint#formatter identity', () => {
     );
   });
 
+  it('checks object-valued options when the formatter is made', () => {
+    const m = fresh();
+    function display(value: string) {
+      return {
+        currencyDisplay: { toString: () => value },
+      } as unknown as CurrencyFormatOptions;
+    }
+    expect(() => m.formatter('en-US', display('bogus'))).toThrow(RangeError);
+    expect(m.formatter('en-US', display('code'))(m.Money('1'))).toMatch(
+      /^USD\s1\.00$/
+    );
+    expect(() => m.formatter('en-US', display('bogus'))).toThrow(RangeError);
+  });
+
   it('keeps a function in use while one-off formatters pass the cap', () => {
     const m = fresh();
     const inUse = m.formatter('en-US');
