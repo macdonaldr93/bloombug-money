@@ -163,6 +163,25 @@ describe('Mint', () => {
       ).not.toThrow();
     });
 
+    it('accepts the limits: exponent 18, and bases 2 and 1000', () => {
+      expect(make({ isoCode: 'XAA', exponent: 18 }).getCurrency('XAA')).toEqual(
+        { isoCode: 'XAA', exponent: 18 }
+      );
+      for (const base of [2, 1000]) {
+        expect(() => make({ isoCode: 'XAB', exponent: 1, base })).not.toThrow();
+      }
+    });
+
+    it.each([1, 1024])('rejects base %d', (base) => {
+      expect(
+        thrown(() => make({ isoCode: 'XAB', exponent: 1, base }))
+      ).toMatchObject({
+        name: 'InvalidCurrencyError',
+        reason:
+          'base must be an integer between 2 and 1000 whose minor units are finite decimals',
+      });
+    });
+
     it('keeps its own copy, unaffected by later mutation', () => {
       const usd = { isoCode: 'USD', exponent: 2 };
       const mint = new Mint({ currencies: { USD: usd }, defaultCurrency: usd });
